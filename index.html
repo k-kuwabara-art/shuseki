@@ -87,6 +87,7 @@
   .notebtn { height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font-size: 13px; color: var(--sub); cursor: pointer; }
   .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
   .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
+  .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
   .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
   .foot a { color: var(--sub); }
   #toast {
@@ -259,9 +260,31 @@ async function init() {
   } catch (e) { showError(e); }
 }
 
-/** 出荷日の一覧を読み直す */
+// ===== 端末に残す前回の内容（開いた瞬間に出して、裏で最新に入れ替える） =====
+const CK = 'shuseki.c.';
+function cacheSave(k, v) { try { localStorage.setItem(CK + k, JSON.stringify(v)); } catch (e) {} }
+function cacheLoad(k) { try { return JSON.parse(localStorage.getItem(CK + k)); } catch (e) { return null; } }
+function cachePrune(ids) {
+  try {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(CK + 'd') && !ids.includes(k.slice(CK.length + 1))) localStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+/** 出荷日の一覧と、選んでいる日のリストを 1 回で読み直す */
 async function loadDates() {
-  const r = await api('listFiles');
+  const c = cacheLoad('boot');
+  if (c && !S.data) showBoot(c, true);           // 前回の内容をすぐ出す
+  const r = await api('boot', { ymd: S.picked ? S.fileId : '' });
+  cacheSave('boot', { files: r.files, staff: r.staff, today: r.today, pick: r.pick });
+  if (r.data) cacheSave('d' + r.pick, r.data);
+  cachePrune(r.files.map(f => f.id));
+  showBoot(r, false);
+  prefetch(r);
+}
+
+function showBoot(r, stale) {
   S.files = r.files; S.staffList = r.staff;
   renderStaff();
   const sel = $('#date');
@@ -271,10 +294,35 @@ async function loadDates() {
     return;
   }
   sel.innerHTML = S.files.map(f => `<option value="${esc(f.id)}">${esc(dateLabel(f.date))}</option>`).join('');
-  const keep = S.files.find(f => f.id === S.fileId);
-  const pick = keep || S.files.find(f => f.date === r.today) || S.files.find(f => f.date > r.today) || S.files[S.files.length - 1];
-  sel.value = pick.id; S.fileId = pick.id;
-  await loadFile();
+  const keep = S.picked && S.files.find(f => f.id === S.fileId);
+  const id = keep ? S.fileId : (S.files.find(f => f.id === r.pick) || S.files[S.files.length - 1]).id;
+  sel.value = id; S.fileId = id;
+  const fresh = !stale && r.data && r.data.fileId === id;
+  const d = fresh ? r.data : cacheLoad('d' + id);
+  if (d) setData(d, !fresh);
+  if (!fresh && !stale) loadFile(!!d);
+}
+
+/** 近い出荷日を先に読んでおく（日付を切り替えたときにすぐ出るように） */
+async function prefetch(r) {
+  if (prefetch.done) return; prefetch.done = true;
+  const ids = r.files.map(f => f.id);
+  const i = Math.max(0, ids.indexOf(r.pick));
+  const want = ids.slice(Math.max(0, i - 1), i + 5).filter(id => id !== r.pick);
+  for (const id of want) {
+    try { const d = await api('getFileData', id); cacheSave('d' + id, d); } catch (e) { break; }
+  }
+}
+
+function setData(d, stale) {
+  if (!d || d.fileId !== S.fileId) return;        // 途中で日付が変わった
+  if (Object.keys(S.busy).length) return;         // 書き込み中は上書きしない
+  S.data = d; S.stale = !!stale;
+  if (!d.sheets.some(s => s.name === S.sheet)) {
+    const saved = localStorage.getItem('shuseki.sheet');
+    S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
+  }
+  render();
 }
 
 function renderStaff() {
@@ -288,18 +336,18 @@ function renderStaff() {
 }
 
 async function loadFile(silent) {
-  if (!silent) $('#list').innerHTML = '<div class="loading">読み込み中…</div>';
+  const id = S.fileId;
+  const c = cacheLoad('d' + id);
+  if (!silent) { if (c) setData(c, true); else $('#list').innerHTML = '<div class="loading">読み込み中…</div>'; }
   try {
-    const d = await api('getFileData', S.fileId);
-    if (d.fileId !== S.fileId) return;              // 途中で日付が変わった
-    if (Object.keys(S.busy).length) return;         // 書き込み中は上書きしない
-    S.data = d;
-    if (!d.sheets.some(s => s.name === S.sheet)) {
-      const saved = localStorage.getItem('shuseki.sheet');
-      S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
-    }
-    render();
-  } catch (e) { if (!silent) showError(e); }
+    const d = await api('getFileData', id);
+    cacheSave('d' + id, d);
+    setData(d, false);
+  } catch (e) {
+    if (silent) return;
+    if (c) { S.stale = false; render(); toast('最新を読み込めませんでした（前回の内容を表示しています）', true); }
+    else showError(e);
+  }
 }
 
 function showError(e) {
@@ -343,7 +391,7 @@ function render() {
 
   if (!items.length) {
     const msg = all && done === all ? '🎉 このシートはすべて完了しました' : '該当する品目はありません';
-    $('#list').innerHTML = `<div class="empty">${msg}</div>` + foot();
+    $('#list').innerHTML = staleBar() + `<div class="empty">${msg}</div>` + foot();
     return;
   }
 
@@ -354,7 +402,7 @@ function render() {
     if (!grp) groups.push(grp = { k: g, factory: i.factory, mDate: i.mDate, items: [] });
     grp.items.push(i);
   });
-  $('#list').innerHTML = groups.map(g => {
+  $('#list').innerHTML = staleBar() + groups.map(g => {
     const allInGroup = sh.items.filter(i => i.factory === g.factory && i.mDate === g.mDate);
     const rest = allInGroup.filter(i => !i.done).length;
     return `<section class="group"><div class="ghead">${esc(g.factory || '（工場名なし）')}<span class="gsub">M工程日 ${esc(shortDate(g.mDate) || '—')}</span><span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>${g.items.map(itemHtml).join('')}</section>`;
@@ -377,6 +425,8 @@ function itemHtml(i) {
     <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>
   </div>`;
 }
+
+function staleBar() { return S.stale ? '<div class="stale">前回の内容を表示中・最新を読み込んでいます…</div>' : ''; }
 
 function foot() {
   const d = S.data;
@@ -401,6 +451,7 @@ async function setItemDone(sheet, it, to) {
   try {
     const upd = await api('setDone', { key: it.key, fileId: S.fileId, sheet: sheet, row: it.row, edi: it.edi, done: to, staff: S.staff });
     Object.assign(it, upd);
+    cacheSave('d' + S.fileId, S.data);
     return true;
   } catch (e) {
     Object.assign(it, prev);
@@ -428,7 +479,7 @@ async function editNote(row) {
   const k = key(it); S.busy[k] = true; render();
   try {
     const upd = await api('setNote', { key: it.key, fileId: S.fileId, sheet: S.sheet, row: it.row, edi: it.edi, note: v });
-    Object.assign(it, upd); toast('備考を保存しました');
+    Object.assign(it, upd); cacheSave('d' + S.fileId, S.data); toast('備考を保存しました');
   } catch (e) { toast((e && e.message) || '保存できませんでした', true); }
   finally { delete S.busy[k]; render(); }
 }
@@ -738,7 +789,7 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'toggle') toggle(row);
   if (b.dataset.act === 'note') editNote(row);
 });
-$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.data = null; clearRecent(); loadFile(); });
+$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); });
 $('#maker').addEventListener('change', e => { S.maker = e.target.value; clearRecent(); render(); });
 $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
 $('#staff').addEventListener('change', e => {
