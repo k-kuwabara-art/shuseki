@@ -524,7 +524,8 @@ function findMatches(t) {
   S.data.sheets.forEach(sh => sh.items.forEach(it => {
     if (nz(it.edi) !== nz(t.edi)) return;
     if (t.place && nz(it.place) !== nz(t.place)) return;
-    if (t.mDate && nd(it.mDate) !== nd(t.mDate)) return;
+    // タグの日付（現品票アプリの M工程日）は、集積の M工程日・本社出荷日のどちらに合ってもよい
+    if (t.mDate && nd(it.mDate) !== nd(t.mDate) && nd(it.shipDate) !== nd(t.mDate)) return;
     out.push({ sheet: sh.name, row: it.row });
   }));
   return out;
@@ -533,16 +534,49 @@ function findMatches(t) {
 function onCode(text) {
   const now = Date.now();
   if (text === SC.last && now - SC.lastAt < 3000) return;   // 同じタグの連続読取を無視
-  if (SC.cur && SC.cur.state === 'confirm' && text === SC.cur.tag.raw) return;
+  if (SC.cur && ['confirm', 'looking', 'other'].includes(SC.cur.state) && text === SC.cur.tag.raw) return;
   SC.last = text; SC.lastAt = now;
   flashHit();
   const tag = parseTag(text);
   if (!tag.edi || !tag.place) { SC.cur = { state: 'ng', tag, msg: '集積タグのQRではないようです' }; beep(false); addLog(tag, 'ng', '対象外'); showScan(); return; }
+  matchTag(tag);
+}
+
+/** 今の出荷日のリストで照合。無ければ、ほかの出荷日に無いか探す */
+function matchTag(tag) {
   const ms = findMatches(tag);
-  if (!ms.length) { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); showScan(); return; }
+  if (!ms.length) { SC.cur = { state: 'looking', tag }; showScan(); lookOther(tag); return; }
   if (ms.length > 1) {
     const open = ms.filter(m => !findItem(m.sheet, m.row).done);
     if (open.length !== 1) { SC.cur = { state: 'multi', tag, matches: ms }; beep(true); showScan(); return; }
+    ms.splice(0, ms.length, open[0]);
+  }
+  handleMatch(tag, ms[0]);
+}
+
+/** 選んでいる出荷日に無かったタグを、ほかの出荷日のリストから探す */
+async function lookOther(tag) {
+  let dates = [];
+  try { dates = (await api('findTag', { edi: tag.edi, place: tag.place, date: tag.mDate })).filter(d => d !== S.fileId); }
+  catch (e) { /* 探せなかったときは「ありません」と同じ扱い */ }
+  if (!SC.cur || SC.cur.tag !== tag) return;                  // その間に別のタグを読んだ
+  const known = dates.filter(d => S.files.some(f => f.id === d));
+  if (known.length) { SC.cur = { state: 'other', tag, dates: known }; beep(false); addLog(tag, 'warn', '別の出荷日'); }
+  else { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); }
+  showScan();
+}
+
+/** 出荷日を切り替えて、同じタグをもう一度照合する */
+async function switchDate(tag, d) {
+  SC.cur = { state: 'looking', tag }; showScan();
+  $('#date').value = d; S.fileId = d; S.data = null; clearRecent();
+  await loadFile(true);
+  if (!S.data || S.data.fileId !== d) { SC.cur = { state: 'ng', tag, msg: 'リストを読み込めませんでした。もう一度読み取ってください' }; SC.last = ''; showScan(); return; }
+  const ms = findMatches(tag);
+  if (!ms.length) { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); showScan(); return; }
+  if (ms.length > 1) {
+    const open = ms.filter(m => !findItem(m.sheet, m.row).done);
+    if (open.length !== 1) { SC.cur = { state: 'multi', tag, matches: ms }; showScan(); return; }
     ms.splice(0, ms.length, open[0]);
   }
   handleMatch(tag, ms[0]);
@@ -581,6 +615,13 @@ function showScan() {
     el.innerHTML = `<div class="sres${c.qtyDiff ? ' warn' : ''}"><div class="head">この品目を完了にしますか？</div>${itemSummary(it, c.m.sheet)}
       ${c.qtyDiff ? `<div class="qtywarn">⚠ タグの数量 ${esc(c.tag.qty)} ／ リストの数量 ${esc(it.qty)}</div>` : ''}
       <div class="acts"><button class="bigok" data-sact="ok">✓ 完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'looking') {
+    el.innerHTML = `<div class="sres"><div class="head">ほかの出荷日を探しています…</div><div class="edi">${esc(c.tag.edi)}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>日付 <b>${esc(c.tag.mDate)}</b></span></div></div>`;
+  } else if (c.state === 'other') {
+    el.innerHTML = `<div class="sres warn"><div class="head">今の出荷日（${esc(dateLabel(S.fileId))}）にはありません</div><div class="edi">${esc(c.tag.edi)}</div>
+      <div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>日付 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div>
+      <div class="row2">次の出荷日のリストにあります：</div>
+      <div class="acts">${c.dates.map(d => `<button class="bigok" data-sact="go" data-d="${esc(d)}">${esc(dateLabel(d))}に切り替える</button>`).join('')}<button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'saving' && it) {
     el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
   } else if (c.state === 'done' && it) {
@@ -629,6 +670,7 @@ function scannerClick(b) {
   if (b.dataset.sact === 'ok' && c.state === 'confirm') return doneFromScan(c.tag, c.m);
   if (b.dataset.sact === 'cancel') { SC.cur = null; SC.last = ''; return showScan(); }
   if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
+  if (b.dataset.sact === 'go' && c.state === 'other') return switchDate(c.tag, b.dataset.d);
 }
 
 $('#photo').addEventListener('change', async e => {
