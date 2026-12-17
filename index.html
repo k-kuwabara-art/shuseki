@@ -19,10 +19,21 @@
     -webkit-tap-highlight-color: transparent;
   }
   button, select, input { font: inherit; color: inherit; }
-  header {
-    position: sticky; top: 0; z-index: 10; background: #fff;
-    border-bottom: 1px solid var(--line); padding: 10px 16px 8px;
-  }
+  /* 上に固定：操作の帯（紺）＋ リスト切替の帯（白） */
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  header { background: #1f2a3d; color: #fff; padding: 10px 16px; }
+  header .ctl { background: #2c3950; color: #fff; border-color: #44536e; }
+  header .ctl option { color: #1c2230; background: #fff; }
+  header #staff.need { background: #7a1f1a; border-color: #ff8a80; color: #fff; }
+  header .btn { background: #2c3950; color: #fff; border-color: #44536e; }
+  .listbar { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; }
+  .listbar .tabs { margin-top: 0; }
+  .filterbar { max-width: 1100px; margin: 0 auto; padding: 12px 16px 0; }
+  .filterbar .filters { margin-top: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  /* 下に固定：QR 読取 */
+  .actbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; justify-content: center; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+  .scanbig { width: 100%; max-width: 560px; height: 62px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
+  .scanbig:active { filter: brightness(.9); }
   .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .title { font-weight: 700; font-size: 19px; margin-right: auto; }
   .ctl { height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: #fff; }
@@ -51,7 +62,7 @@
   .chip.on { background: #e3ecfa; border-color: var(--accent); color: var(--accent); font-weight: 700; }
   .filters input[type=search] { height: 40px; flex: 1; min-width: 160px; }
   .filters select { height: 40px; }
-  main { padding: 12px 16px 90px; max-width: 1100px; margin: 0 auto; }
+  main { padding: 12px 16px 120px; max-width: 1100px; margin: 0 auto; }
   .group { margin-bottom: 14px; }
   .ghead {
     display: flex; gap: 10px; align-items: baseline; padding: 6px 2px; font-weight: 700; font-size: 16px;
@@ -91,7 +102,7 @@
   .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
   .foot a { color: var(--sub); }
   #toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%);
     background: #222; color: #fff; padding: 14px 20px; border-radius: 10px; font-size: 16px;
     max-width: 90vw; display: none; z-index: 50; box-shadow: 0 4px 16px rgba(0,0,0,.25);
   }
@@ -143,24 +154,30 @@
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
 <body>
-<header>
-  <div class="bar">
-    <div class="title">集積チェック</div>
-    <select id="date" class="ctl" aria-label="本社出荷日"></select>
-    <select id="staff" class="ctl" aria-label="担当者"></select>
-    <button id="scan" class="btn scanbtn">📷 QR読取</button>
-    <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻ 更新</button>
-  </div>
-  <div class="tabs" id="tabs"></div>
-  <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+<div class="top">
+  <header>
+    <div class="bar">
+      <div class="title">集積チェック</div>
+      <select id="date" class="ctl" aria-label="本社出荷日"></select>
+      <select id="staff" class="ctl" aria-label="担当者"></select>
+      <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻ 更新</button>
+    </div>
+  </header>
+  <nav class="listbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+  </nav>
+</div>
+<div class="filterbar">
   <div class="filters">
     <button class="chip on" id="todo">未完了だけ</button>
     <span id="factories"></span>
     <select id="maker" class="ctl" aria-label="作成場所"></select>
     <input id="q" type="search" class="ctl" placeholder="EDI記号・納入場所で検索">
   </div>
-</header>
+</div>
 <main id="list"><div class="loading">読み込み中…</div></main>
+<div class="actbar"><button id="scan" class="scanbig">📷 QR読取</button></div>
 <div id="toast"></div>
 
 <div id="scanner" class="scanner" hidden>
