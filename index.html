@@ -63,49 +63,53 @@
   .filters input[type=search] { height: 40px; flex: 1; min-width: 160px; }
   .filters select { height: 40px; }
   main { padding: 12px 16px 120px; max-width: 1100px; margin: 0 auto; }
-  .group { margin-bottom: 20px; }
+  .group { margin-bottom: 12px; }
   /* 工場・M工程日の見出し（色の帯） */
   .ghead {
-    display: flex; gap: 12px; align-items: center; padding: 10px 14px; margin-bottom: 10px;
-    background: #e4e9f1; border-left: 6px solid var(--accent); border-radius: 8px;
-    font-weight: 700; font-size: 18px;
+    display: flex; gap: 10px; align-items: center; padding: 5px 12px; margin-bottom: 4px;
+    background: #e4e9f1; border-left: 5px solid var(--accent); border-radius: 6px;
+    font-weight: 700; font-size: 16px;
   }
-  .ghead .gsub { font-weight: 700; color: #33415a; font-size: 16px; background: #fff; border-radius: 6px; padding: 2px 10px; }
-  .ghead .grest { margin-left: auto; font-size: 16px; color: #33415a; }
-  /* 品目カード：左にチェック、まん中に記号と納入場所、右に数量 */
+  .ghead .gsub { font-weight: 700; color: #33415a; font-size: 14px; background: #fff; border-radius: 5px; padding: 1px 8px; }
+  .ghead .grest { margin-left: auto; font-size: 14px; color: #33415a; }
+  /* 品目（1 行で詰めて表示）：チェック ｜ 記号・納入・作成 ｜ 数量・備考 */
   .item {
-    display: grid; grid-template-columns: 66px 1fr auto; gap: 16px; align-items: center;
-    background: var(--card); border: 1px solid #d3d8e0; border-radius: 14px;
-    padding: 14px 16px 14px 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(20,30,50,.07);
+    display: grid; grid-template-columns: 50px 1fr auto; gap: 10px; align-items: center;
+    background: var(--card); border-bottom: 1px solid #e2e6ec; padding: 5px 10px 5px 6px;
   }
-  .item.done { background: var(--okbg); border-color: var(--okline); box-shadow: none; }
+  .group .item:first-of-type { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+  .group .item:last-child { border-bottom: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+  .group { box-shadow: 0 0 0 1px #d6dbe3; border-radius: 8px; background: #fff; }
+  .group .ghead { margin: 0; border-radius: 8px 8px 0 0; }
+  .item.done { background: var(--okbg); }
   .item.busy { opacity: .55; }
   .chk {
-    width: 62px; height: 62px; border-radius: 14px; border: 3px solid #a3abb8; background: #fff;
+    width: 48px; height: 48px; border-radius: 10px; border: 3px solid #a3abb8; background: #fff;
     display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
   }
-  .chk svg { width: 38px; height: 38px; visibility: hidden; }
+  .chk svg { width: 30px; height: 30px; visibility: hidden; }
   .item.done .chk { background: var(--ok); border-color: var(--ok); }
   .item.done .chk svg { visibility: visible; }
+  .main { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
   .edi {
-    font-size: 25px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    word-break: break-all; line-height: 1.25; letter-spacing: .01em;
+    font-size: 21px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+    word-break: break-all; line-height: 1.2;
   }
   .item.done .edi { color: #3b6446; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
-  .meta > span { display: inline-flex; align-items: baseline; gap: 6px; background: #f0f2f5; border-radius: 8px; padding: 4px 10px; font-size: 16px; color: var(--ink); }
-  .meta .k { color: var(--sub); font-size: 12px; }
-  .meta > span.place { background: #e3edfc; color: #0d3f86; font-weight: 700; font-size: 18px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .meta > span { display: inline-flex; align-items: baseline; gap: 4px; background: #f0f2f5; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
+  .meta .k { color: var(--sub); font-size: 11px; }
+  .meta > span.place { background: #e3edfc; color: #0d3f86; font-weight: 700; font-size: 15px; }
   .meta > span.place .k { color: #4a6ea8; font-weight: 400; }
   .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
-  .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 6px; padding: 1px 8px; font-size: 15px; font-weight: 700; margin-left: 10px; vertical-align: middle; font-family: inherit; }
-  .doneinfo { font-size: 14px; color: var(--ok); margin-top: 6px; font-weight: 700; }
-  .notetxt { font-size: 15px; color: var(--note); margin-top: 6px; background: #fff4e0; border-radius: 6px; padding: 3px 8px; display: inline-block; }
-  .right { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-  .qty { min-width: 84px; text-align: center; background: #f4f6f9; border: 1px solid #e1e5eb; border-radius: 12px; padding: 8px 10px 6px; font-size: 34px; font-weight: 700; line-height: 1; }
-  .qty small { display: block; font-size: 13px; font-weight: 400; color: var(--sub); margin-top: 2px; }
-  .item.done .qty { background: #d9ecdd; border-color: var(--okline); color: #3b6446; }
-  .notebtn { height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--sub); cursor: pointer; }
+  .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
+  .doneinfo { flex-basis: 100%; font-size: 12px; color: var(--ok); font-weight: 700; }
+  .notetxt { flex-basis: 100%; font-size: 13px; color: var(--note); }
+  .right { display: flex; align-items: center; gap: 8px; }
+  .qty { min-width: 58px; text-align: right; font-size: 26px; font-weight: 700; line-height: 1; }
+  .qty small { font-size: 12px; font-weight: 400; color: var(--sub); margin-left: 2px; }
+  .item.done .qty { color: #3b6446; }
+  .notebtn { height: 34px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font-size: 13px; color: var(--sub); cursor: pointer; }
   .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
   .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
   .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
@@ -448,7 +452,7 @@ function itemHtml(i) {
   const sh = curSheet();
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div><div class="edi">${esc(String(i.edi).replace(/\s+/g, ' ').trim())}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
+    <div class="main"><div class="edi">${esc(String(i.edi).replace(/\s+/g, ' ').trim())}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
     <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>
   </div>`;
 }
