@@ -123,6 +123,7 @@
   .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
   @media (max-width: 560px) {
     .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 78px; }
+    .seg { max-width: 100%; } .seg button { padding: 0 9px; font-size: 15px; }
     .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
   }
   /* 入数で分かれた現品票の読取の進み */
@@ -577,7 +578,9 @@ function teiHtml(g, allInGroup, gi, no, of) {
   const color = TEI_COLORS[gi % TEI_COLORS.length];
   const rest = allInGroup.filter(i => !i.done);
   const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-  const proj = mie ? (g.items[0] && g.items[0].plan ? 'M工程日 ' + mdLabel(g.items[0].plan) : '') : ((g.items[0] && g.items[0].kouji) || '');
+  // 三重は 菰野（菰野出荷日）と 本社・3工場（本社出荷日）で M工程日 が違うので、帯にはある日をすべて出す
+  const mds = mie ? [...new Set(g.items.map(i => i.plan).filter(Boolean))].sort() : [];
+  const proj = mie ? (mds.length ? 'M工程日 ' + mds.map(mdLabel).join('・') : '') :((g.items[0] && g.items[0].kouji) || '');
   // 共通部番のかたまり（同じ部番は 1 回だけ書き、かたまりごとに色を変える）
   let lastC = null, ci = -1;
   const rows = g.items.map(i => {
