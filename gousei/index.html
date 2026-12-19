@@ -74,7 +74,7 @@
     background: #e4e9f1; border-left: 5px solid var(--accent); border-radius: 6px;
     font-weight: 700; font-size: 15px;
   }
-  .ghead .gsub { font-weight: 700; color: #33415a; font-size: 14px; background: #fff; border-radius: 5px; padding: 1px 8px; }
+  .ghead .gsub { font-weight: 700; color: #33415a; font-size: 14px; background: #fff; border-radius: 5px; padding: 1px 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ghead .grest { margin-left: auto; font-size: 14px; color: #33415a; }
   /* 品目（1 行で詰めて表示）：チェック ｜ 記号・納入・作成 ｜ 数量・備考 */
   .item {
@@ -191,7 +191,7 @@
     <button class="chip on" id="todo">未完了だけ</button>
     <span id="factories"></span>
     <select id="maker" class="ctl" aria-label="作成場所" style="display:none"></select>
-    <input id="q" type="search" class="ctl" placeholder="記号・工事番号で検索">
+    <input id="q" type="search" class="ctl" placeholder="記号・邸名で検索">
   </div>
 </div>
 <main id="list"><div class="loading">読み込み中…</div></main>
@@ -389,7 +389,7 @@ function showError(e) {
 
 // ===== 表示 =====
 function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
-const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + i.kouji : '');
+const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + i.proj : '');   // 邸別は邸名（工事名称）ごと
 
 function render() {
   const d = S.data; if (!d) return;
@@ -416,7 +416,7 @@ function render() {
   const items = sh.items.filter(i =>
     (!S.onlyTodo || !i.done || S.recent[key(i)]) &&
     (!S.factory || i.cust === S.factory) &&
-    (!q || (i.kigou + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(q)));
+    (!q || (i.kigou + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(q)));
 
   if (!items.length) {
     const msg = all && done === all ? '🎉 このシートはすべて完了しました' : '該当する品目はありません';
@@ -428,14 +428,14 @@ function render() {
   items.forEach(i => {
     const g = groupKey(sh, i);
     let grp = groups.find(x => x.k === g);
-    if (!grp) groups.push(grp = { k: g, cust: i.cust, kouji: i.kouji, items: [] });
+    if (!grp) groups.push(grp = { k: g, cust: i.cust, proj: i.proj, items: [] });
     grp.items.push(i);
   });
   $('#list').innerHTML = staleBar() + groups.map(g => {
     const allInGroup = sh.items.filter(i => groupKey(sh, i) === g.k);
     const rest = allInGroup.filter(i => !i.done);
     const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-    return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji && g.kouji ? `<span class="gsub">工事番号 ${esc(g.kouji)}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${g.items.map(itemHtml).join('')}</section>`;
+    return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji ? `<span class="gsub">${esc(g.proj || '（邸名なし）')}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${g.items.map(itemHtml).join('')}</section>`;
   }).join('') + foot();
 }
 
@@ -500,7 +500,7 @@ async function toggle(row) {
 function clearRecent() { S.recent = {}; }
 
 // ===== QR 読取 =====
-// QR の中の文字を「, タブ 改行 空白」で区切り、記号と同じものを探す。工事番号が入っていれば、それでも絞り込む。
+// QR の中の文字を「, タブ 改行 空白」で区切り、記号と同じものを探す。邸別は邸名（なければ工事番号）でも絞り込む。
 const SC = { stream: null, raf: 0, lastFrame: 0, last: '', lastAt: 0, log: [], cur: null, canvas: document.createElement('canvas'), ac: null };
 
 async function openScanner() {
@@ -587,12 +587,12 @@ const nz = s => String(s || '').toUpperCase().replace(/[\s　]/g, '');
  */
 function parseTag(t) {
   const p = String(t).replace(/[\r\n]+$/, '').split(/[,\t]/).map(s => s.trim());
-  return { raw: t, edi: p[0] || '', qty: p[1] || '', ord: p[2] || '', cust: p[3] || '', ship: p[4] || '', projNo: p[9] || '' };
+  return { raw: t, edi: p[0] || '', qty: p[1] || '', ord: p[2] || '', cust: p[3] || '', ship: p[4] || '', proj: p[7] || '', projNo: p[9] || '' };
 }
 const ncust = s => nz(s).replace(/工場$/, '工');                 // 九州工場 と 九州工 を同じに扱う
 function ymdOf(s) { const m = String(s || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + String(m[2]).padStart(2, '0') + String(m[3]).padStart(2, '0') : ''; }
 
-/** 今の出荷日のリストから 記号＋顧客名（邸別は工事番号も）で探す。今のタブを優先 */
+/** 今の出荷日のリストから 記号＋顧客名（邸別は邸名も）で探す。今のタブを優先 */
 function findMatches(tag) {
   const out = [];
   const order = [curSheet(), ...S.data.sheets.filter(s => s.name !== S.sheet)].filter(Boolean);
@@ -600,7 +600,10 @@ function findMatches(tag) {
     let hit = sh.items.filter(it => nz(it.kigou) === nz(tag.edi));
     if (tag.cust) { const c = hit.filter(it => ncust(it.cust) === ncust(tag.cust)); if (c.length) hit = c; }
     if (sh.hasKouji) {
-      const k = hit.filter(it => it.kouji && [tag.projNo, tag.ord].some(x => x && nz(x) === nz(it.kouji)));
+      // 邸名で絞る（QR では「,」が「，」になっているので揃える）。邸名が合わなければ工事番号で
+      const pn = s => nz(s).replace(/，/g, ',');
+      let k = tag.proj ? hit.filter(it => it.proj && pn(it.proj) === pn(tag.proj)) : [];
+      if (!k.length && tag.projNo) k = hit.filter(it => String(it.kouji || '').split(' ').some(x => x && nz(x) === nz(tag.projNo)));
       if (k.length) hit = k;
     }
     hit.forEach(it => out.push({ sheet: sh.name, row: it.row }));
@@ -652,8 +655,8 @@ async function doneFromScan(tag, m) {
 
 function itemSummary(it, sheet) {
   return `<div class="edi">${esc(it.kigou)}</div>
-    <div class="row2"><span>${esc(it.cust)}</span>${it.kouji ? `<span>工事番号 <b>${esc(it.kouji)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
-    ${it.proj ? `<div class="row2"><span>${esc(it.proj)}</span></div>` : ''}`;
+    <div class="row2"><span>${esc(it.cust)}</span>${it.proj ? `<span>邸名 <b>${esc(it.proj)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
+`;
 }
 
 function showScan() {
@@ -673,7 +676,7 @@ function showScan() {
     el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div></div>`;
   } else if (c.state === 'multi') {
     el.innerHTML = `<div class="sres warn"><div class="head">同じ記号が複数あります。どれですか？</div>`
-      + c.matches.map((m, n) => { const x = findItem(m.sheet, m.row); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.kouji ? '　' + esc(x.kouji) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
+      + c.matches.map((m, n) => { const x = findItem(m.sheet, m.row); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.proj ? '　' + esc(x.proj) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
       + `<div class="acts"><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else {
     const t = c.tag || {};
