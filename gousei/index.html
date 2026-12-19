@@ -116,6 +116,12 @@
     .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 70px; }
     .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
   }
+  /* 入数で分かれた現品票の読取の進み */
+  .meta > span.scanp { background: #ffe9b0; color: #6a4300; font-weight: 700; font-size: 14px; border: 1px solid #f2b600; }
+  .sprog { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; padding: 6px 10px; background: #fff7dc; border: 1px solid #f2d27a; border-radius: 8px; font-size: 16px; }
+  .sprog b { font-size: 20px; }
+  .sprog .arrow { color: #6a4300; }
+  .sprog em { font-style: normal; font-weight: 800; color: var(--ok); }
   .filters select { height: 40px; }
   main { padding: 8px 12px 90px; max-width: 1100px; margin: 0 auto; }
   .group { margin-bottom: 8px; }
@@ -558,6 +564,7 @@ function teiHtml(g, allInGroup, gi, no, of) {
     if (first) { lastC = i.common; ci++; }
     const peers = g.items.filter(x => x.common === i.common).map(x => x.kigou);
     const meta = [
+      !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
       !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
       Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
     ].filter(Boolean).join('');
@@ -585,6 +592,7 @@ window.addEventListener('resize', setTopH);
 
 function itemHtml(i) {
   const meta = [
+    !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
     curSheet() && curSheet().byCommon && !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
     Number(i.tei) > 1 && `<span>${esc(i.tei)}<span class="k">邸</span></span>`,
     Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
@@ -766,7 +774,8 @@ function shipWarn(tag) {
 function onCode(text) {
   const now = Date.now();
   if (text === SC.last && now - SC.lastAt < 3000) return;
-  if (SC.cur && SC.cur.state === 'confirm' && text === SC.cur.tag.raw) return;
+  // 確認中・読み終えた直後の札がカメラに映り続けていても、もう一度は数えない（別の QR を読むまで）
+  if (SC.cur && ['confirm', 'dup', 'over', 'saving', 'added', 'done', 'already'].includes(SC.cur.state) && SC.cur.tag && text === SC.cur.tag.raw) return;
   SC.last = text; SC.lastAt = now;
   flashHit();
   const tag = parseTag(text);
@@ -780,23 +789,61 @@ function onCode(text) {
   handleMatch(tag, ms[0]);
 }
 
+// 入数で分かれた現品票：読んだ札の数量を行ごとに足し、行の数量に届いたら完了にする
+const scannedQty = it => (it.scans || []).reduce((s, x) => s + (Number(x[0]) || 0), 0);
+const needQty = it => Number(it.qty) || 0;
+
 function handleMatch(tag, m) {
   const it = findItem(m.sheet, m.row);
   if (it.done) { SC.cur = { state: 'already', tag, m }; beep(false); addLog(tag, 'warn', '完了済', it); showScan(); return; }
   const warn = shipWarn(tag);
+  const tq = Number(tag.qty) || 0, need = needQty(it), have = scannedQty(it);
+  if (tq > 0 && need > 0) {
+    // 同じ中身の札をもう読んでいる（6・6 のように同じ札が 2 枚あるか、読み直し）
+    if ((it.scans || []).some(x => x[1] === tag.raw)) { SC.cur = { state: 'dup', tag, m, warn }; beep(false); showScan(); return; }
+    // 足すと行の数量を超える
+    if (have + tq > need) { SC.cur = { state: 'over', tag, m, warn }; beep(false); showScan(); return; }
+  }
   if ($('#autoDone').checked && !warn) { beep(true); doneFromScan(tag, m); return; }
   SC.cur = { state: 'confirm', tag, m, warn }; beep(true); showScan();
 }
 
-async function doneFromScan(tag, m) {
+async function doneFromScan(tag, m, force) {
   const it = findItem(m.sheet, m.row);
   if (!it) { toast('リストが更新されました。もう一度読み取ってください', true); SC.cur = null; showScan(); return; }
+  const tq = Number(tag.qty) || 0;
+  if (!(tq > 0 && needQty(it) > 0)) {
+    // 数量の分からない QR：今までどおり 1 回で完了
+    SC.cur = { state: 'saving', tag, m }; showScan();
+    const ok = await setItemDone(m.sheet, it, true);
+    SC.cur = ok ? { state: 'done', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
+    addLog(tag, ok ? 'ok' : 'ng', ok ? '完了' : '保存失敗', it);
+    if (!ok) { beep(false); SC.last = ''; }
+    showScan(); return;
+  }
+  const k = keyOf(m.sheet, it.row); if (S.busy[k]) return;
   SC.cur = { state: 'saving', tag, m }; showScan();
-  const ok = await setItemDone(m.sheet, it, true);
-  SC.cur = ok ? { state: 'done', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
-  addLog(tag, ok ? 'ok' : 'ng', ok ? '完了' : '保存失敗', it);
-  if (!ok) { beep(false); SC.last = ''; }
-  showScan();
+  S.busy[k] = true; S.recent[k] = true; render();
+  try {
+    const upd = await api('scanAdd', { key: it.key, kigou: it.kigou, qty: tq, raw: tag.raw, need: needQty(it), staff: S.staff, force: !!force });
+    Object.assign(it, { done: upd.done, doneAt: upd.doneAt, staff: upd.staff, scans: upd.scans || [] });
+    cacheSave('d' + S.fileId, S.data);
+    if (upd.already) { SC.cur = { state: 'already', tag, m }; addLog(tag, 'warn', '完了済', it); }
+    else if (upd.done) { SC.cur = { state: 'done', tag, m }; addLog(tag, 'ok', '完了', it); }
+    else { SC.cur = { state: 'added', tag, m }; addLog(tag, 'ok', `${scannedQty(it)}/${needQty(it)}`, it); }
+  } catch (e) {
+    SC.cur = { state: 'ng', tag, msg: ((e && e.message) || '保存できませんでした') + '。もう一度読み取ってください' };
+    addLog(tag, 'ng', '保存失敗', it); beep(false); SC.last = '';
+  } finally {
+    delete S.busy[k]; render(); showScan();
+  }
+}
+// 読んだ枚数の表示（6/8枚 → この札で 8/8）
+function scanProg(it, add) {
+  const need = needQty(it), have = scannedQty(it);
+  if (!need) return '';
+  const after = have + (Number(add) || 0);
+  return `<div class="sprog"><span>読んだ現品票 <b>${have}</b> / ${need}枚</span>${add ? `<span class="arrow">→ この札で <b>${after}</b> / ${need}枚${after >= need ? '　<em>完了</em>' : `　あと ${need - after}枚`}</span>` : ''}</div>`;
 }
 
 function itemSummary(it, sheet) {
@@ -809,11 +856,27 @@ function showScan() {
   const c = SC.cur, el = $('#scanResult');
   if (!c) { el.innerHTML = '<div class="hint">QRを白い枠に入れてください</div>'; return; }
   const it = c.m && findItem(c.m.sheet, c.m.row);
+  const tagLine = c.tag && c.tag.qty ? `<div class="row2">この現品票の数量 <b>${esc(c.tag.qty)}</b>${c.tag.ord ? `　受注オーダ <b>${esc(c.tag.ord)}</b>` : ''}</div>` : '';
+  const willDone = it && (!(Number(c.tag && c.tag.qty) > 0) || scannedQty(it) + Number(c.tag.qty) >= needQty(it));
   if (c.state === 'confirm' && it) {
-    el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">この品目を完了にしますか？</div>${itemSummary(it, c.m.sheet)}
-      ${c.tag.qty ? `<div class="row2">現品票の数量 <b>${esc(c.tag.qty)}</b>${c.tag.ord ? `　受注オーダ <b>${esc(c.tag.ord)}</b>` : ''}</div>` : ''}
+    el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">${willDone ? 'この品目を完了にしますか？' : 'この現品票を足しますか？'}</div>${itemSummary(it, c.m.sheet)}
+      ${tagLine}${Number(c.tag.qty) > 0 ? scanProg(it, c.tag.qty) : ''}
       ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
-      <div class="acts"><button class="bigok" data-sact="ok">✓ 完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? '✓ 完了にする' : '＋ 足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'dup' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">同じ内容の現品票を、もう読んでいます</div>${itemSummary(it, c.m.sheet)}
+      ${tagLine}${scanProg(it, c.tag.qty)}
+      <div class="qtywarn">入数で分けた<b>別の札</b>（同じ数量の札がもう 1 枚ある）なら「足す」。<br>さっきと<b>同じ札</b>を読み直しただけなら「やめる」。</div>
+      ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? '別の札なので完了' : '別の札なので足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'over' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">数量が多すぎます</div>${itemSummary(it, c.m.sheet)}
+      ${tagLine}${scanProg(it)}
+      <div class="qtywarn">残りは <b>${needQty(it) - scannedQty(it)}</b>枚ですが、この現品票は <b>${esc(c.tag.qty)}</b>枚です。<br>別の邸・別の出荷日の札でないか確かめてください。</div>
+      <div class="acts"><button class="bigok" data-sact="force">それでも完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'added' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">＋ 足しました（まだ完了ではありません）</div>${itemSummary(it, c.m.sheet)}${scanProg(it)}
+      <div class="qtywarn">あと <b>${needQty(it) - scannedQty(it)}</b>枚分の現品票を読んでください</div></div>`;
   } else if (c.state === 'saving' && it) {
     el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
   } else if (c.state === 'done' && it) {
@@ -859,7 +922,8 @@ function scannerClick(b) {
   if (b.id === 'scanClose') return closeScanner();
   if (b.id === 'photoBtn') return $('#photo').click();
   const c = SC.cur; if (!c) return;
-  if (b.dataset.sact === 'ok' && c.state === 'confirm') return doneFromScan(c.tag, c.m);
+  if (b.dataset.sact === 'ok' && (c.state === 'confirm' || c.state === 'dup')) return doneFromScan(c.tag, c.m);
+  if (b.dataset.sact === 'force' && c.state === 'over') return doneFromScan(c.tag, c.m, true);
   if (b.dataset.sact === 'cancel') { SC.cur = null; SC.last = ''; return showScan(); }
   if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
 }
