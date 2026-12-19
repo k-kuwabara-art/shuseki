@@ -389,6 +389,10 @@ async function loadDates() {
   cachePrune(r.files.map(f => f.id));
   showBoot(r, false);
   prefetch(r);
+  // この端末で前に入力した名前が担当者リストに無ければ登録しておく
+  if (S.staff && !(r.staff || []).includes(S.staff)) {
+    api('addStaff', { name: S.staff }).then(x => { if (x && x.staff) { S.staffList = x.staff; renderStaff(); } }).catch(() => {});
+  }
 }
 
 function showBoot(r, stale) {
@@ -1018,10 +1022,22 @@ document.addEventListener('click', e => {
 });
 $('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); });
 $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
-$('#staff').addEventListener('change', e => {
+$('#staff').addEventListener('change', async e => {
   let v = e.target.value;
-  if (v === '__other') { v = (prompt('担当者の名前') || '').trim(); }
+  const isOther = v === '__other';
+  if (isOther) {
+    v = (prompt('担当者の名前（登録すると次からどの端末でも選べます）') || '').replace(/[\s　]+/g, ' ').trim().slice(0, 20);
+    if (!v) { renderStaff(); return; }
+    if (!S.staffList.includes(v)) S.staffList.push(v);
+  }
   S.staff = v; localStorage.setItem('gousei.staff', v); renderStaff();
+  // 入力した名前は 担当者リストに登録する（2026-12-20 ユーザー「名前 一度入力したら 登録できるように」）
+  if (isOther) {
+    try {
+      const r = await api('addStaff', { name: v });
+      if (r && r.staff) { S.staffList = r.staff; renderStaff(); toast(`「${v}」を担当者に登録しました`); }
+    } catch (err) { toast('担当者の登録ができませんでした（この端末では使えます）', true); }
+  }
 });
 
 init();
