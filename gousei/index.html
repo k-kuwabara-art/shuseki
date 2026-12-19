@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>集中合成チェック</title>
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #fff; --ink: #1c2230; --sub: #5d6676; --line: #dcdfe5;
+    --accent: #1559b5; --ok: #2c7a3a; --okbg: #e9f5ec; --okline: #b8dcc0;
+    --warn: #b3261e; --warnbg: #fdeceb; --note: #8a5300;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  /* 上に固定：操作の帯（紺）＋ リスト切替の帯（白） */
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  header { background: #2d1f3d; color: #fff; padding: 6px 12px; }
+  header .ctl, header .btn { height: 40px; }
+  header .ctl { background: #3d2c50; color: #fff; border-color: #5a446e; }
+  header .ctl option { color: #1c2230; background: #fff; }
+  header #staff.need { background: #7a1f1a; border-color: #ff8a80; color: #fff; }
+  header .btn { background: #3d2c50; color: #fff; border-color: #5a446e; }
+  .listbar { background: #fff; border-bottom: 1px solid var(--line); padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .listbar .tabs { margin-top: 0; flex: 1 1 auto; min-width: 0; }
+  .listbar .tab { height: 38px; padding: 0 14px; }
+  .listbar .prog { margin-top: 0; flex: 0 1 260px; min-width: 200px; }
+  .listbar .prog .track { height: 8px; }
+  .filterbar { max-width: 1100px; margin: 0 auto; padding: 8px 12px 0; }
+  .filterbar .filters { margin-top: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; }
+  /* 下に固定：QR 読取 */
+  .actbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); display: flex; justify-content: center; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+  .scanbig { width: 100%; max-width: 560px; height: 54px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
+  .scanbig:active { filter: brightness(.9); }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .title { font-weight: 700; font-size: 19px; margin-right: auto; }
+  .ctl { height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: #fff; }
+  select.ctl { padding-right: 28px; }
+  #staff.need { border-color: var(--warn); background: var(--warnbg); }
+  .btn { height: 46px; min-width: 46px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; }
+  .tab {
+    flex: 0 0 auto; height: 44px; padding: 0 16px; border-radius: 22px;
+    border: 1px solid var(--line); background: #fff; cursor: pointer; white-space: nowrap;
+  }
+  .tab .cnt { margin-left: 8px; font-size: 14px; color: var(--sub); }
+  .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab.on .cnt { color: #dbe6f7; }
+  .tab.alldone:not(.on) .cnt { color: var(--ok); }
+  .prog { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .prog .track { flex: 1; height: 10px; background: #e6e8ec; border-radius: 5px; overflow: hidden; }
+  .prog .fill { height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .prog .txt { font-size: 15px; white-space: nowrap; }
+  .prog .txt b { font-size: 18px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .chip {
+    height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line);
+    background: #fff; cursor: pointer; white-space: nowrap; font-size: 15px;
+  }
+  .chip.on { background: #e3ecfa; border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .filters input[type=search] { height: 40px; flex: 1; min-width: 160px; }
+  .filters select { height: 40px; }
+  main { padding: 8px 12px 90px; max-width: 1100px; margin: 0 auto; }
+  .group { margin-bottom: 8px; }
+  /* 工場・M工程日の見出し（色の帯） */
+  .ghead {
+    display: flex; gap: 10px; align-items: center; padding: 3px 10px; margin-bottom: 4px;
+    background: #e4e9f1; border-left: 5px solid var(--accent); border-radius: 6px;
+    font-weight: 700; font-size: 15px;
+  }
+  .ghead .gsub { font-weight: 700; color: #33415a; font-size: 14px; background: #fff; border-radius: 5px; padding: 1px 8px; }
+  .ghead .grest { margin-left: auto; font-size: 14px; color: #33415a; }
+  /* 品目（1 行で詰めて表示）：チェック ｜ 記号・納入・作成 ｜ 数量・備考 */
+  .item {
+    display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; align-items: center;
+    background: var(--card); border-bottom: 1px solid #e2e6ec; padding: 2px 8px 2px 5px; min-height: 44px;
+  }
+  .group .item:first-of-type { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+  .group .item:last-child { border-bottom: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+  .group { box-shadow: 0 0 0 1px #d6dbe3; border-radius: 8px; background: #fff; }
+  .group .ghead { margin: 0; border-radius: 8px 8px 0 0; }
+  .item.done { background: var(--okbg); }
+  .item.busy { opacity: .55; }
+  .chk {
+    width: 40px; height: 40px; border-radius: 9px; border: 3px solid #a3abb8; background: #fff;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .chk svg { width: 26px; height: 26px; visibility: hidden; }
+  .item.done .chk { background: var(--ok); border-color: var(--ok); }
+  .item.done .chk svg { visibility: visible; }
+  .main { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 10px; min-width: 0; }
+  .edi {
+    font-size: 20px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+    word-break: break-all; line-height: 1.2;
+  }
+  .item.done .edi { color: #3b6446; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .meta > span { display: inline-flex; align-items: baseline; gap: 4px; background: #f0f2f5; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
+  .meta .k { color: var(--sub); font-size: 11px; }
+  .meta > span.place { background: #e3edfc; color: #0d3f86; font-weight: 700; font-size: 15px; }
+  .meta > span.place .k { color: #4a6ea8; font-weight: 400; }
+  .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
+  .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
+  .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
+  .notetxt { font-size: 13px; color: var(--note); }
+  .right { display: flex; align-items: center; gap: 8px; }
+  .qty { min-width: 52px; text-align: right; font-size: 23px; font-weight: 700; line-height: 1; }
+  .qty small { font-size: 12px; font-weight: 400; color: var(--sub); margin-left: 2px; }
+  .item.done .qty { color: #3b6446; }
+  .notebtn { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font-size: 13px; color: var(--sub); cursor: pointer; }
+  .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
+  .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
+  .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
+  .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
+  .foot a { color: var(--sub); }
+  #toast {
+    position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%);
+    background: #222; color: #fff; padding: 14px 20px; border-radius: 10px; font-size: 16px;
+    max-width: 90vw; display: none; z-index: 50; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  }
+  #toast.err { background: var(--warn); }
+
+  /* ===== QR 読取 ===== */
+  .scanbtn { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .scanner { position: fixed; inset: 0; z-index: 40; background: #111; color: #fff; display: flex; flex-direction: column; }
+  .scanner[hidden] { display: none; }
+  .scan-top { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #1c1c1c; }
+  .scan-top b { font-size: 18px; margin-right: auto; }
+  .scan-top .btn { background: #333; color: #fff; border-color: #444; }
+  .autolbl { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .autolbl input { width: 24px; height: 24px; }
+  .scan-view { position: relative; height: 42vh; min-height: 240px; background: #000; overflow: hidden; }
+  .scan-view video { width: 100%; height: 100%; object-fit: cover; }
+  .scan-view .frame { position: absolute; left: 50%; top: 50%; width: 56vmin; height: 56vmin; max-width: 340px; max-height: 340px; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }
+  .scan-view.hit .frame { border-color: #4cd964; }
+  .cammsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; font-size: 16px; line-height: 1.6; }
+  .cammsg:empty { display: none; }
+  .scan-body { flex: 1; overflow-y: auto; background: var(--bg); color: var(--ink); padding: 12px 14px; }
+  .sres { border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; border: 2px solid var(--line); }
+  .sres.ok { border-color: var(--ok); background: var(--okbg); }
+  .sres.warn { border-color: #e0a800; background: #fff8e1; }
+  .sres.ng { border-color: var(--warn); background: var(--warnbg); }
+  .sres .head { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .sres .edi { font-size: 26px; }
+  .sres .row2 { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--sub); font-size: 15px; margin-top: 4px; }
+  .sres .row2 b { color: var(--ink); }
+  .sres .acts { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .bigok { height: 60px; padding: 0 28px; font-size: 20px; font-weight: 700; border-radius: 10px; border: 0; background: var(--ok); color: #fff; cursor: pointer; }
+  .bigno { height: 60px; padding: 0 20px; font-size: 17px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .pick { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 15px; }
+  .qtywarn { color: #8a5300; font-weight: 700; margin-top: 6px; }
+  .pick.cand { display: flex; gap: 12px; align-items: center; min-height: 56px; }
+  .pick.cand .box { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #98a1b0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; background: #fff; }
+  .pick.cand.on { border-color: var(--ok); background: var(--okbg); }
+  .pick.cand.on .box { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .pick.cand:disabled { opacity: .6; cursor: default; }
+  .pick.cand:disabled .box { font-size: 13px; }
+  .hint { color: var(--sub); text-align: center; padding: 18px 0; font-size: 16px; }
+  .scan-tools { display: flex; gap: 10px; align-items: center; margin: 4px 0 12px; flex-wrap: wrap; }
+  .loghead { font-size: 14px; color: var(--sub); margin: 8px 0 4px; }
+  .logi { display: flex; gap: 10px; font-size: 14px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+  .logi .t { color: var(--sub); width: 64px; flex: 0 0 auto; }
+  .logi .s { width: 70px; flex: 0 0 auto; font-weight: 700; }
+  .logi .s.ok { color: var(--ok); } .logi .s.warn { color: #8a5300; } .logi .s.ng { color: var(--warn); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body>
+<div class="top">
+  <header>
+    <div class="bar">
+      <div class="title">集中合成チェック</div>
+      <select id="date" class="ctl" aria-label="本社出荷日"></select>
+      <select id="staff" class="ctl" aria-label="担当者"></select>
+      <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻ 更新</button>
+    </div>
+  </header>
+  <nav class="listbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+  </nav>
+</div>
+<div class="filterbar">
+  <div class="filters">
+    <button class="chip on" id="todo">未完了だけ</button>
+    <span id="factories"></span>
+    <select id="maker" class="ctl" aria-label="作成場所" style="display:none"></select>
+    <input id="q" type="search" class="ctl" placeholder="記号・工事番号で検索">
+  </div>
+</div>
+<main id="list"><div class="loading">読み込み中…</div></main>
+<div class="actbar"><button id="scan" class="scanbig">📷 QR読取</button></div>
+<div id="toast"></div>
+
+<div id="scanner" class="scanner" hidden>
+  <div class="scan-top">
+    <b>QR読取</b>
+    <label class="autolbl"><input type="checkbox" id="autoDone">読んだらすぐ完了</label>
+    <button id="scanClose" class="btn">閉じる</button>
+  </div>
+  <div class="scan-view" id="scanView">
+    <video id="video" playsinline muted></video>
+    <div class="frame"></div>
+    <div class="cammsg" id="camMsg"></div>
+  </div>
+  <div class="scan-body">
+    <div id="scanResult"></div>
+    <div class="scan-tools">
+      <button id="photoBtn" class="btn">📷 写真を撮って読み取る</button>
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+    </div>
+    <div id="scanLog"></div>
+  </div>
+</div>
+
+<script>
+// ===== 設定 =====
+// 集中合成チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec';
+
+// 合言葉：配られた URL の「#k=…」から読んで、このタブレットに覚えておく（ページの中には書かない）
+const KEY = (() => {
+  const m = location.hash.match(/[#&]k=([^&]+)/);
+  if (m) {
+    localStorage.setItem('gousei.key', decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  return localStorage.getItem('gousei.key') || '';
+})();
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const WEEK = ['日','月','火','水','木','金','土'];
+const S = {
+  files: [], staffList: [], fileId: null, data: null, sheet: null,
+  staff: localStorage.getItem('gousei.staff') || '',
+  onlyTodo: true, factory: '', q: '',
+  busy: {}, recent: {},
+};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/** Apps Script を呼ぶ */
+async function api(fn, arg) {
+  const q = new URLSearchParams({ api: fn, k: KEY, t: Date.now() });
+  if (fn === 'getFileData') q.set('ymd', arg);
+  else if (arg !== undefined) q.set('p', JSON.stringify(arg));
+  let res;
+  try {
+    res = await fetch(GAS_URL + '?' + q, { cache: 'no-store', redirect: 'follow' });
+  } catch (e) {
+    throw new Error('つながりませんでした。ネット接続を確認してください。');
+  }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('Apps Script から正しい返事がありません（公開範囲の設定を確認してください）'); }
+  if (!j.ok) throw new Error(j.error || 'エラー');
+  return j.result;
+}
+
+function toast(msg, err) {
+  const t = $('#toast');
+  t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast.tm); toast.tm = setTimeout(() => t.style.display = 'none', err ? 5000 : 2200);
+}
+
+function dateLabel(f) {
+  const ymd = f.date;
+  const d = new Date(+ymd.slice(0,4), +ymd.slice(4,6) - 1, +ymd.slice(6,8));
+  return `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]}) 出荷${f.note ? ' ' + f.note : ''}`;
+}
+function nowStr() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${d.getHours()}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+// ===== 起動 =====
+async function init() {
+  if (!KEY) {
+    $('#list').innerHTML = '<div class="empty">合言葉が入っていません<br><small>配られた URL（最後に「#k=…」が付いたもの）から開いてください</small></div>';
+    return;
+  }
+  try {
+    await loadDates();
+    setInterval(() => {
+      if (!document.hidden && !Object.keys(S.busy).length && S.fileId && $('#scanner').hidden) loadFile(true);
+    }, 60000);
+  } catch (e) { showError(e); }
+}
+
+// ===== 端末に残す前回の内容（開いた瞬間に出して、裏で最新に入れ替える） =====
+const CK = 'gousei.c.';
+function cacheSave(k, v) { try { localStorage.setItem(CK + k, JSON.stringify(v)); } catch (e) {} }
+function cacheLoad(k) { try { return JSON.parse(localStorage.getItem(CK + k)); } catch (e) { return null; } }
+function cachePrune(ids) {
+  try {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(CK + 'd') && !ids.includes(k.slice(CK.length + 1))) localStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+/** 出荷日の一覧と、選んでいる日のリストを 1 回で読み直す */
+async function loadDates() {
+  const c = cacheLoad('boot');
+  if (c && !S.data) showBoot(c, true);
+  const r = await api('boot', { ymd: S.picked ? S.fileId : '' });
+  cacheSave('boot', { files: r.files, staff: r.staff, today: r.today, pick: r.pick });
+  if (r.data) cacheSave('d' + r.pick, r.data);
+  cachePrune(r.files.map(f => f.id));
+  showBoot(r, false);
+  prefetch(r);
+}
+
+function showBoot(r, stale) {
+  S.files = r.files; S.staffList = r.staff || [];
+  renderStaff();
+  const sel = $('#date');
+  if (!S.files.length) {
+    sel.innerHTML = ''; S.fileId = null; S.data = null;
+    $('#list').innerHTML = '<div class="empty">まだデータがありません<br><small>「集中合成管理」スプレッドシートの「看板貼付」「邸別貼付」シートにデータを入れてください</small></div>';
+    return;
+  }
+  sel.innerHTML = S.files.map(f => `<option value="${esc(f.id)}">${esc(dateLabel(f))}</option>`).join('');
+  const keep = S.picked && S.files.find(f => f.id === S.fileId);
+  const id = keep ? S.fileId : (S.files.find(f => f.id === r.pick) || S.files[S.files.length - 1]).id;
+  sel.value = id; S.fileId = id;
+  const fresh = !stale && r.data && r.data.fileId === id;
+  const d = fresh ? r.data : cacheLoad('d' + id);
+  if (d) setData(d, !fresh);
+  if (!fresh && !stale) loadFile(!!d);
+}
+
+/** 近い出荷日を先に読んでおく */
+async function prefetch(r) {
+  if (prefetch.done) return; prefetch.done = true;
+  const ids = r.files.map(f => f.id);
+  const i = Math.max(0, ids.indexOf(r.pick));
+  const want = ids.slice(Math.max(0, i - 1), i + 4).filter(id => id !== r.pick);
+  for (const id of want) {
+    try { const d = await api('getFileData', id); cacheSave('d' + id, d); } catch (e) { break; }
+  }
+}
+
+function setData(d, stale) {
+  if (!d || d.fileId !== S.fileId) return;
+  if (Object.keys(S.busy).length) return;
+  S.data = d; S.stale = !!stale;
+  if (d.staff && d.staff.length && !S.staffList.length) { S.staffList = d.staff; renderStaff(); }
+  if (!d.sheets.some(s => s.name === S.sheet)) {
+    const saved = localStorage.getItem('gousei.sheet');
+    S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
+  }
+  render();
+}
+
+function renderStaff() {
+  const sel = $('#staff');
+  const list = S.staffList.slice();
+  if (S.staff && !list.includes(S.staff)) list.push(S.staff);
+  sel.innerHTML = '<option value="">担当者を選ぶ</option>'
+    + list.map(n => `<option${n === S.staff ? ' selected' : ''}>${esc(n)}</option>`).join('')
+    + '<option value="__other">その他（名前を入力）</option>';
+  sel.classList.toggle('need', !S.staff);
+}
+
+async function loadFile(silent) {
+  const id = S.fileId;
+  const c = cacheLoad('d' + id);
+  if (!silent) { if (c) setData(c, true); else $('#list').innerHTML = '<div class="loading">読み込み中…</div>'; }
+  try {
+    const d = await api('getFileData', id);
+    cacheSave('d' + id, d);
+    setData(d, false);
+  } catch (e) {
+    if (silent) return;
+    if (c) { S.stale = false; render(); toast('最新を読み込めませんでした（前回の内容を表示しています）', true); }
+    else showError(e);
+  }
+}
+
+function showError(e) {
+  $('#list').innerHTML = `<div class="empty">読み込めませんでした<br><small>${esc(e && e.message || e)}</small></div>`;
+}
+
+// ===== 表示 =====
+function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
+const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + i.kouji : '');
+
+function render() {
+  const d = S.data; if (!d) return;
+  $('#tabs').innerHTML = d.sheets.map(s => {
+    const done = s.items.filter(i => i.done).length, all = s.items.length;
+    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(s.label || s.name)}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
+  }).join('');
+
+  const sh = curSheet();
+  if (!sh) { $('#list').innerHTML = '<div class="empty">チェックできるシートがありません</div>'; return; }
+
+  const done = sh.items.filter(i => i.done).length, all = sh.items.length;
+  const restQty = sh.items.filter(i => !i.done).reduce((s, i) => s + (Number(i.qty) || 0), 0);
+  $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
+  $('#ptxt').innerHTML = `完了 <b>${done}</b> / ${all}　残り <b>${restQty}</b>枚`;
+
+  const custs = [...new Set(sh.items.map(i => i.cust).filter(Boolean))];
+  if (S.factory && !custs.includes(S.factory)) S.factory = '';
+  $('#factories').innerHTML = ['', ...custs].map(f =>
+    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}">${f ? esc(f) : 'すべて'}</button>`).join(' ');
+  $('#todo').classList.toggle('on', S.onlyTodo);
+
+  const q = S.q.trim().toUpperCase().replace(/\s+/g, '');
+  const items = sh.items.filter(i =>
+    (!S.onlyTodo || !i.done || S.recent[key(i)]) &&
+    (!S.factory || i.cust === S.factory) &&
+    (!q || (i.kigou + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(q)));
+
+  if (!items.length) {
+    const msg = all && done === all ? '🎉 このシートはすべて完了しました' : '該当する品目はありません';
+    $('#list').innerHTML = staleBar() + `<div class="empty">${msg}</div>` + foot();
+    return;
+  }
+
+  const groups = [];
+  items.forEach(i => {
+    const g = groupKey(sh, i);
+    let grp = groups.find(x => x.k === g);
+    if (!grp) groups.push(grp = { k: g, cust: i.cust, kouji: i.kouji, items: [] });
+    grp.items.push(i);
+  });
+  $('#list').innerHTML = staleBar() + groups.map(g => {
+    const allInGroup = sh.items.filter(i => groupKey(sh, i) === g.k);
+    const rest = allInGroup.filter(i => !i.done);
+    const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+    return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji && g.kouji ? `<span class="gsub">工事番号 ${esc(g.kouji)}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${g.items.map(itemHtml).join('')}</section>`;
+  }).join('') + foot();
+}
+
+function itemHtml(i) {
+  const meta = [
+    Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+  ].filter(Boolean).join('');
+  const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
+  return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
+    <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
+    <div class="main"><div class="edi">${esc(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}</div>
+    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div></div>
+  </div>`;
+}
+
+function staleBar() { return S.stale ? '<div class="stale">前回の内容を表示中・最新を読み込んでいます…</div>' : ''; }
+
+function foot() {
+  const d = S.data;
+  return `<div class="foot">${esc(d.loadedAt)} 時点　<a href="${esc(d.url)}" target="_blank" rel="noopener">スプレッドシートを開く</a></div>`;
+}
+
+function keyOf(sheet, row) { return S.fileId + '|' + sheet + '|' + row; }
+function key(i) { return keyOf(S.sheet, i.row); }
+function findItem(sheet, row) {
+  const sh = S.data && S.data.sheets.find(s => s.name === sheet);
+  return sh && sh.items.find(i => i.row === row);
+}
+function sheetLabel(name) { const s = S.data && S.data.sheets.find(x => x.name === name); return (s && s.label) || name; }
+
+// ===== 操作 =====
+/** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
+async function setItemDone(sheet, it, to) {
+  const k = keyOf(sheet, it.row); if (S.busy[k]) return false;
+  const prev = Object.assign({}, it);
+  Object.assign(it, { done: to, doneAt: to ? nowStr() : '' });
+  if (to && S.staff) it.staff = S.staff;
+  S.busy[k] = true; S.recent[k] = true; render();
+  try {
+    const upd = await api('setDone', { key: it.key, kigou: it.kigou, done: to, staff: S.staff });
+    Object.assign(it, upd);
+    cacheSave('d' + S.fileId, S.data);
+    return true;
+  } catch (e) {
+    Object.assign(it, prev);
+    toast((e && e.message) || '保存できませんでした', true);
+    return false;
+  } finally {
+    delete S.busy[k]; render();
+  }
+}
+
+async function toggle(row) {
+  const it = findItem(S.sheet, row);
+  if (!it) return;
+  if (!S.staff) { toast('先に右上で担当者を選んでください', true); $('#staff').focus(); return; }
+  const to = !it.done;
+  if (!to && !confirm(`「${it.kigou}」の完了を取り消しますか？`)) return;
+  await setItemDone(S.sheet, it, to);
+}
+
+function clearRecent() { S.recent = {}; }
+
+// ===== QR 読取 =====
+// QR の中の文字を「, タブ 改行 空白」で区切り、記号と同じものを探す。工事番号が入っていれば、それでも絞り込む。
+const SC = { stream: null, raf: 0, lastFrame: 0, last: '', lastAt: 0, log: [], cur: null, canvas: document.createElement('canvas'), ac: null };
+
+async function openScanner() {
+  if (!S.data) { toast('リストを読み込んでから使ってください', true); return; }
+  if (!S.staff) { toast('先に右上で担当者を選んでください', true); $('#staff').focus(); return; }
+  try { SC.ac = SC.ac || new (window.AudioContext || window.webkitAudioContext)(); SC.ac.resume(); } catch (e) {}
+  $('#scanner').hidden = false;
+  $('#autoDone').checked = localStorage.getItem('gousei.auto') === '1';
+  SC.cur = null; showScan(); renderLog();
+  if (!window.jsQR) { camMsg('読み取り部品を読み込めませんでした。\nネット接続を確認して、画面を開き直してください。'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camMsg('このブラウザではカメラを使えません。\nChrome か Safari で開いてください。'); return;
+  }
+  camMsg('カメラを起動中…');
+  try {
+    SC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    const v = $('#video'); v.srcObject = SC.stream; await v.play();
+    camMsg(''); SC.raf = requestAnimationFrame(tick);
+  } catch (e) {
+    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    camMsg(denied
+      ? 'カメラの使用が許可されていません。\nアドレスバーの鍵マーク（サイトの設定）でカメラを「許可」にして、もう一度「QR読取」を押してください。'
+      : 'カメラを起動できませんでした。\n下の「写真を撮って読み取る」を使ってください。');
+  }
+}
+
+function closeScanner() {
+  cancelAnimationFrame(SC.raf); SC.raf = 0;
+  if (SC.stream) { SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; }
+  $('#video').srcObject = null;
+  $('#scanner').hidden = true; render();
+}
+
+function camMsg(t) { $('#camMsg').textContent = t; $('#camMsg').style.whiteSpace = 'pre-line'; }
+
+function tick() {
+  if (!SC.stream) return;
+  const v = $('#video');
+  if (v.readyState >= 2 && Date.now() - SC.lastFrame > 120) {
+    SC.lastFrame = Date.now();
+    const r = decodeFrom(v, v.videoWidth, v.videoHeight, 960);
+    if (r) onCode(r);
+  }
+  SC.raf = requestAnimationFrame(tick);
+}
+
+function decodeFrom(src, w, h, maxSide) {
+  if (!w || !h) return null;
+  const sc = Math.min(1, maxSide / Math.max(w, h)), c = SC.canvas;
+  c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const r = jsQR(img.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+  return r ? qrText(r) : null;
+}
+
+function qrText(r) {
+  const b = new Uint8Array(r.binaryData || []);
+  if (!b.length) return r.data;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) {}
+  try { return new TextDecoder('shift_jis').decode(b); } catch (e) {}
+  return r.data;
+}
+
+async function decodePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    for (const side of [1600, 1100, 2400]) {
+      const r = decodeFrom(img, img.naturalWidth, img.naturalHeight, side);
+      if (r) return r;
+    }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+const nz = s => String(s || '').toUpperCase().replace(/[\s　]/g, '');
+
+/**
+ * 集中合成の現品票の QR（共有 47合成集中 の「現品票作成_集中合成.html」で作成）：
+ *   記号,仕切数量,受注ｵｰﾀﾞ番号,顧客名,出荷予定日,計画納入日,集積予定日,工事名称,管理番号,工事番号,品目番号,区分3,品名
+ * それ以外の QR でも、先頭を記号として探す。
+ */
+function parseTag(t) {
+  const p = String(t).replace(/[\r\n]+$/, '').split(/[,\t]/).map(s => s.trim());
+  return { raw: t, edi: p[0] || '', qty: p[1] || '', ord: p[2] || '', cust: p[3] || '', ship: p[4] || '', projNo: p[9] || '' };
+}
+const ncust = s => nz(s).replace(/工場$/, '工');                 // 九州工場 と 九州工 を同じに扱う
+function ymdOf(s) { const m = String(s || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + String(m[2]).padStart(2, '0') + String(m[3]).padStart(2, '0') : ''; }
+
+/** 今の出荷日のリストから 記号＋顧客名（邸別は工事番号も）で探す。今のタブを優先 */
+function findMatches(tag) {
+  const out = [];
+  const order = [curSheet(), ...S.data.sheets.filter(s => s.name !== S.sheet)].filter(Boolean);
+  for (const sh of order) {
+    let hit = sh.items.filter(it => nz(it.kigou) === nz(tag.edi));
+    if (tag.cust) { const c = hit.filter(it => ncust(it.cust) === ncust(tag.cust)); if (c.length) hit = c; }
+    if (sh.hasKouji) {
+      const k = hit.filter(it => it.kouji && [tag.projNo, tag.ord].some(x => x && nz(x) === nz(it.kouji)));
+      if (k.length) hit = k;
+    }
+    hit.forEach(it => out.push({ sheet: sh.name, row: it.row }));
+    if (out.length) break;                                    // 今のタブで見つかったら、ほかのタブは見ない
+  }
+  return out;
+}
+/** 現品票の出荷予定日が、選んでいる出荷日と違うとき注意を出す */
+function shipWarn(tag) {
+  const f = S.files.find(x => x.id === S.fileId), y = ymdOf(tag.ship);
+  return f && y && y !== f.date ? `⚠ 現品票の出荷予定日 ${esc(tag.ship)} ／ 選んでいる出荷日 ${esc(dateLabel(f))}` : '';
+}
+
+function onCode(text) {
+  const now = Date.now();
+  if (text === SC.last && now - SC.lastAt < 3000) return;
+  if (SC.cur && SC.cur.state === 'confirm' && text === SC.cur.tag.raw) return;
+  SC.last = text; SC.lastAt = now;
+  flashHit();
+  const tag = parseTag(text);
+  const ms = findMatches(tag);
+  if (!ms.length) { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); showScan(); return; }
+  if (ms.length > 1) {
+    const open = ms.filter(m => !findItem(m.sheet, m.row).done);
+    if (open.length !== 1) { SC.cur = { state: 'multi', tag, matches: ms }; beep(true); showScan(); return; }
+    ms.splice(0, ms.length, open[0]);
+  }
+  handleMatch(tag, ms[0]);
+}
+
+function handleMatch(tag, m) {
+  const it = findItem(m.sheet, m.row);
+  if (it.done) { SC.cur = { state: 'already', tag, m }; beep(false); addLog(tag, 'warn', '完了済', it); showScan(); return; }
+  const warn = shipWarn(tag);
+  if ($('#autoDone').checked && !warn) { beep(true); doneFromScan(tag, m); return; }
+  SC.cur = { state: 'confirm', tag, m, warn }; beep(true); showScan();
+}
+
+async function doneFromScan(tag, m) {
+  const it = findItem(m.sheet, m.row);
+  if (!it) { toast('リストが更新されました。もう一度読み取ってください', true); SC.cur = null; showScan(); return; }
+  SC.cur = { state: 'saving', tag, m }; showScan();
+  const ok = await setItemDone(m.sheet, it, true);
+  SC.cur = ok ? { state: 'done', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
+  addLog(tag, ok ? 'ok' : 'ng', ok ? '完了' : '保存失敗', it);
+  if (!ok) { beep(false); SC.last = ''; }
+  showScan();
+}
+
+function itemSummary(it, sheet) {
+  return `<div class="edi">${esc(it.kigou)}</div>
+    <div class="row2"><span>${esc(it.cust)}</span>${it.kouji ? `<span>工事番号 <b>${esc(it.kouji)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
+    ${it.proj ? `<div class="row2"><span>${esc(it.proj)}</span></div>` : ''}`;
+}
+
+function showScan() {
+  const c = SC.cur, el = $('#scanResult');
+  if (!c) { el.innerHTML = '<div class="hint">QRを白い枠に入れてください</div>'; return; }
+  const it = c.m && findItem(c.m.sheet, c.m.row);
+  if (c.state === 'confirm' && it) {
+    el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">この品目を完了にしますか？</div>${itemSummary(it, c.m.sheet)}
+      ${c.tag.qty ? `<div class="row2">現品票の数量 <b>${esc(c.tag.qty)}</b>${c.tag.ord ? `　受注オーダ <b>${esc(c.tag.ord)}</b>` : ''}</div>` : ''}
+      ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
+      <div class="acts"><button class="bigok" data-sact="ok">✓ 完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'saving' && it) {
+    el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
+  } else if (c.state === 'done' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">✓ 完了にしました</div>${itemSummary(it, c.m.sheet)}<div class="row2">次のQRを読み取れます</div></div>`;
+  } else if (c.state === 'already' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div></div>`;
+  } else if (c.state === 'multi') {
+    el.innerHTML = `<div class="sres warn"><div class="head">同じ記号が複数あります。どれですか？</div>`
+      + c.matches.map((m, n) => { const x = findItem(m.sheet, m.row); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.kouji ? '　' + esc(x.kouji) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
+      + `<div class="acts"><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else {
+    const t = c.tag || {};
+    el.innerHTML = `<div class="sres ng"><div class="head">✕ ${esc(c.msg || '読み取れませんでした')}</div>
+      ${t.raw ? `<div class="row2">読んだ内容：<b>${esc(t.raw)}</b></div>` : ''}
+      ${c.msg === 'この出荷日のリストにありません' ? '<div class="row2">出荷日の選択が合っているか確認してください</div>' : ''}</div>`;
+  }
+}
+
+function addLog(tag, cls, label, it) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  SC.log.unshift({ t: `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`, cls, label, edi: it ? it.kigou : tag.edi, sub: it ? it.cust : '', qty: it ? it.qty : '' });
+  SC.log = SC.log.slice(0, 30); renderLog();
+}
+function renderLog() {
+  if (!SC.log.length) { $('#scanLog').innerHTML = ''; return; }
+  const n = SC.log.filter(l => l.cls === 'ok').length;
+  $('#scanLog').innerHTML = `<div class="loghead">読み取り履歴（完了 ${n} 件）</div>`
+    + SC.log.map(l => `<div class="logi"><span class="t">${l.t}</span><span class="s ${l.cls}">${esc(l.label)}</span><span>${esc(l.edi)}　${esc(l.sub)}${l.qty ? '　' + esc(l.qty) + '枚' : ''}</span></div>`).join('');
+}
+
+function flashHit() { const v = $('#scanView'); v.classList.add('hit'); setTimeout(() => v.classList.remove('hit'), 400); }
+function beep(ok) {
+  try {
+    const ac = SC.ac; if (!ac) throw 0;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = ok ? 'sine' : 'square'; o.frequency.value = ok ? 1320 : 220; g.gain.value = 0.2;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.12 : 0.45));
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(ok ? 60 : [120, 80, 120]);
+}
+
+function scannerClick(b) {
+  if (b.id === 'scanClose') return closeScanner();
+  if (b.id === 'photoBtn') return $('#photo').click();
+  const c = SC.cur; if (!c) return;
+  if (b.dataset.sact === 'ok' && c.state === 'confirm') return doneFromScan(c.tag, c.m);
+  if (b.dataset.sact === 'cancel') { SC.cur = null; SC.last = ''; return showScan(); }
+  if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
+}
+
+$('#photo').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!window.jsQR) { toast('読み取り部品を読み込めませんでした', true); return; }
+  const t = await decodePhoto(f).catch(() => null);
+  if (t) { SC.last = ''; onCode(t); }
+  else { SC.cur = { state: 'ng', tag: {}, msg: 'QRが見つかりませんでした。QRを大きく、ピントを合わせて撮ってください' }; beep(false); showScan(); }
+});
+$('#autoDone').addEventListener('change', e => localStorage.setItem('gousei.auto', e.target.checked ? '1' : '0'));
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.closest('#scanner')) { scannerClick(b); return; }
+  if (b.id === 'scan') { openScanner(); return; }
+  if (b.dataset.sheet != null) { S.sheet = b.dataset.sheet; localStorage.setItem('gousei.sheet', S.sheet); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.factory != null) { S.factory = b.dataset.factory; clearRecent(); render(); return; }
+  if (b.id === 'todo') { S.onlyTodo = !S.onlyTodo; clearRecent(); render(); return; }
+  if (b.id === 'reload') { clearRecent(); loadDates().catch(showError); return; }
+  const item = b.closest('.item'); if (!item) return;
+  const row = +item.dataset.row;
+  if (b.dataset.act === 'toggle') toggle(row);
+});
+$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); });
+$('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
+$('#staff').addEventListener('change', e => {
+  let v = e.target.value;
+  if (v === '__other') { v = (prompt('担当者の名前') || '').trim(); }
+  S.staff = v; localStorage.setItem('gousei.staff', v); renderStaff();
+});
+
+init();
+</script>
+</body>
+</html>
