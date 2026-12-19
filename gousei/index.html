@@ -124,6 +124,7 @@
   @media (max-width: 560px) {
     .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 78px; }
     .seg { max-width: 100%; } .seg button { padding: 0 9px; font-size: 15px; }
+    .listbar .tabs { gap: 5px; } .listbar .tab { padding: 0 8px; font-size: 15px; } .tab .cnt { margin-left: 4px; font-size: 12px; }   /* 集中看板・集中邸別・三重 が 1 行に入るように */
     .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
   }
   /* 入数で分かれた現品票の読取の進み */
@@ -469,7 +470,7 @@ function render() {
   const d = S.data; if (!d) return;
   $('#tabs').innerHTML = d.sheets.map(s => {
     const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(s.label || s.name)}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
+    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(sheetLabel(s.name))}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
   }).join('');
 
   const sh = curSheet();
@@ -643,7 +644,9 @@ function findItem(sheet, row) {
   const sh = S.data && S.data.sheets.find(s => s.name === sheet);
   return sh && sh.items.find(i => i.row === row);
 }
-function sheetLabel(name) { const s = S.data && S.data.sheets.find(x => x.name === name); return (s && s.label) || name; }
+// 画面の表記（2026-12-20 ユーザー指定「集中看板　集中邸別　と表記」）。データのリスト名は 看板・邸別 のまま
+const LIST_LABELS = { '看板': '集中看板', '邸別': '集中邸別' };
+function sheetLabel(name) { return LIST_LABELS[name] || name; }
 
 // ===== 操作 =====
 /** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
