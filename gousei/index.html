@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>集中合成チェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --ink: #1c2230; --sub: #5d6676; --line: #dcdfe5;
     --accent: #1559b5; --ok: #2c7a3a; --okbg: #e9f5ec; --okline: #b8dcc0;
     --warn: #b3261e; --warnbg: #fdeceb; --note: #8a5300;
+    /* 0 と O、1 と I・l の見分けがつく等幅の字（読めなければ端末の等幅） */
+    --mono: "IBM Plex Mono", Consolas, "Roboto Mono", "SFMono-Regular", Menlo, monospace;
   }
+  .edi, .tc-com, .tkno { font-variant-numeric: slashed-zero; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
@@ -75,6 +80,42 @@
   /* 共通部番の小見出し */
   .csub { padding: 2px 10px 2px 14px; background: #f4f1f8; border-bottom: 1px solid #e2e6ec; font-size: 13px; color: #5a446e; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
   .csub .k { font-family: inherit; font-weight: 400; color: #8a7b9c; margin-right: 6px; }
+  /* ===== 邸別の表（共通部番｜記号｜数量）===== */
+  .tei { margin-bottom: 14px; background: #fff; border-radius: 10px; box-shadow: 0 0 0 2px var(--tei); overflow: clip; }
+  .thead { position: sticky; top: var(--toph, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+    background: var(--tei); color: #fff; padding: 7px 12px; }
+  .thead .tno { display: inline-flex; align-items: baseline; gap: 4px; background: #fff; color: var(--tei); border-radius: 7px; padding: 1px 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .thead .tno b { font-size: 20px; margin-left: 4px; }
+  .thead .tno small { font-size: 12px; }
+  .thead .tname { font-size: 21px; font-weight: 800; letter-spacing: .02em; line-height: 1.25; min-width: 0; }
+  .thead .tname .sama { font-size: 15px; font-weight: 400; opacity: .85; margin: 0 2px; }
+  .thead .tag { display: inline-block; font-size: 14px; font-weight: 700; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.55); border-radius: 5px; padding: 0 6px; margin: 0 2px; vertical-align: 2px; }
+  .thead .tag.tag-k { background: #ffd54a; color: #3a2a00; border-color: #ffd54a; font-size: 16px; }
+  .thead .tkno { font-size: 12px; opacity: .8; font-family: var(--mono); }
+  .thead .trest { margin-left: auto; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .tei .tcols, .tei .trow { display: grid; gap: 0; padding: 0; grid-template-columns: 52px minmax(120px, 34%) 1fr 92px; align-items: center; }
+  .tcols { background: #f1f3f6; border-bottom: 1px solid #cfd5de; font-size: 12px; color: var(--sub); font-weight: 700; padding: 2px 0; }
+  .tcols > div { padding: 0 10px; } .tcols .r { text-align: right; }
+  .tei .trow { background: var(--tint, #fff); border-top: 1px solid #e3e7ee; min-height: 54px; border-left: 8px solid var(--tei); }
+  .tcols { border-left: 8px solid var(--tei); }
+  .trow.cfirst { border-top: 2px solid #9aa4b4; }
+  .trow > div { padding: 4px 10px; min-width: 0; }
+  .tc-chk { display: flex; justify-content: center; padding: 4px !important; }
+  .tc-com { font-family: var(--mono); font-weight: 700; font-size: 17px; color: #333c4d; word-break: break-all; border-right: 1px dashed #c3cad6; align-self: stretch; display: flex; align-items: center; }
+  .tc-com .same { color: #a0a8b6; font-weight: 400; font-family: inherit; padding-left: 1em; }
+  .tc-sym .edi { font-family: var(--mono); font-size: 24px; letter-spacing: .03em; }
+  .tc-sym .sp { font-weight: 600; color: #4a5263; }
+  .tc-sym .sd { font-weight: 800; color: #b3261e; background: #fff1c2; border-radius: 4px; padding: 0 3px; margin-left: 1px; box-shadow: inset 0 -3px 0 #f2b600; }
+  .tc-sym .meta { margin-top: 2px; }
+  .tc-qty { text-align: right; }
+  .tc-qty .qty { font-size: 28px; }
+  .tei .trow.done { background: var(--okbg); }
+  .trow.done .tc-com, .trow.done .sp { color: #5f8a68; }
+  .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
+  @media (max-width: 560px) {
+    .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 70px; }
+    .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
+  }
   .filters select { height: 40px; }
   main { padding: 8px 12px 90px; max-width: 1100px; margin: 0 auto; }
   .group { margin-bottom: 8px; }
@@ -443,7 +484,7 @@ function render() {
   const items = base.filter(i =>
     (!S.onlyTodo || !i.done || S.recent[key(i)]) &&
     (!S.factory || i.cust === S.factory) &&
-    (!q || (i.kigou + (i.common || '') + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(q)));
+    (!q || hw(i.kigou + (i.common || '') + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(hw(q).toUpperCase())));
 
   if (!items.length) {
     const msg = all && done === all ? (S.place ? `🎉 ${esc(S.place)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
@@ -458,6 +499,16 @@ function render() {
     if (!grp) groups.push(grp = { k: g, cust: i.cust, proj: i.proj, items: [] });
     grp.items.push(i);
   });
+  if (sh.byCommon) {
+    // 邸別：共有04 の PDF と同じく 共通部番｜記号｜数量 を横に並べた表。邸ごとに色の帯で区切る
+    const nth = {};
+    $('#list').innerHTML = staleBar() + groups.map((g, gi) => {
+      nth[g.cust] = (nth[g.cust] || 0) + 1;
+      return teiHtml(g, base.filter(i => groupKey(sh, i) === g.k), gi, nth[g.cust], groups.filter(x => x.cust === g.cust).length);
+    }).join('') + foot();
+    setTopH();
+    return;
+  }
   $('#list').innerHTML = staleBar() + groups.map(g => {
     const allInGroup = base.filter(i => groupKey(sh, i) === g.k);
     const rest = allInGroup.filter(i => !i.done);
@@ -472,6 +523,65 @@ function render() {
     return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji ? `<span class="gsub">${esc(g.proj || '（邸名なし）')}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${body}</section>`;
   }).join('') + foot();
 }
+
+// ===== 邸別の表 =====
+// 全角の英数字を半角に（ＨＫ０１２１ → HK0121）
+const hw = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
+// 邸名：最後の「・」を取り、（塩害）（１工区）などのかっこ書きは目立つ札にする
+function teiNameHtml(p) {
+  const s = hw(p).replace(/[・･\s]+$/, '').trim();
+  if (!s) return '（邸名なし）';
+  return esc(s).replace(/[（(]([^）)]*)[）)]/g, (m, x) => `<span class="tag${/工区|期|棟/.test(x) ? ' tag-k' : ''}">${x}</span>`)
+    .replace(/様/, '<span class="sama">様</span>');
+}
+// 記号：同じ共通部番の中でほかと違うところ（3CM1-10F【D】と 3CM1-10F【U】など）を色で目立たせる
+function symHtml(sym, peers) {
+  const s = String(sym || '');
+  const others = peers.filter(x => x !== s);
+  if (!others.length) return `<span class="sx">${esc(s)}</span>`;
+  let n = 0; // ほかの記号と共通の先頭の長さ（いちばん長く一致するもの）
+  others.forEach(o => { let k = 0; while (k < s.length && k < o.length && s[k] === o[k]) k++; n = Math.max(n, k); });
+  if (n <= 0 || n >= s.length) return `<span class="sx">${esc(s)}</span>`;
+  return `<span class="sp">${esc(s.slice(0, n))}</span><span class="sx sd">${esc(s.slice(n))}</span>`;
+}
+const TEI_COLORS = ['#1f3a68', '#0f5e55', '#6b3b12', '#5a2a6e', '#7a1f3d', '#2f4f1f'];
+const COMMON_TINTS = ['#eef4ff', '#fff6e5', '#ecf8ef', '#fbeef6', '#eef7f9', '#f5f0ff'];
+function teiHtml(g, allInGroup, gi, no, of) {
+  const color = TEI_COLORS[gi % TEI_COLORS.length];
+  const rest = allInGroup.filter(i => !i.done);
+  const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+  const proj = (g.items[0] && g.items[0].kouji) || '';
+  // 共通部番のかたまり（同じ部番は 1 回だけ書き、かたまりごとに色を変える）
+  let lastC = null, ci = -1;
+  const rows = g.items.map(i => {
+    const first = i.common !== lastC;
+    if (first) { lastC = i.common; ci++; }
+    const peers = g.items.filter(x => x.common === i.common).map(x => x.kigou);
+    const meta = [
+      !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
+      Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+    ].filter(Boolean).join('');
+    return `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
+      <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
+      <div class="tc-com">${first ? esc(i.common || '（なし）') : '<span class="same">〃</span>'}</div>
+      <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}</div>
+      <div class="tc-qty"><span class="qty">${esc(i.qty)}<small>枚</small></span></div>
+    </div>`;
+  }).join('');
+  return `<section class="tei" style="--tei:${color}">
+    <div class="thead">
+      <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}邸</small></span>
+      <span class="tname">${teiNameHtml(g.proj)}</span>
+      ${proj ? `<span class="tkno">${esc(proj)}</span>` : ''}
+      <span class="trest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span>
+    </div>
+    <div class="tcols"><div></div><div>共通部番</div><div>記号</div><div class="r">数量</div></div>
+    ${rows}
+  </section>`;
+}
+// 上の固定帯の高さ（邸名の帯をその下に貼りつけるため）
+function setTopH() { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); }
+window.addEventListener('resize', setTopH);
 
 function itemHtml(i) {
   const meta = [
