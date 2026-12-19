@@ -109,6 +109,9 @@
   .tc-sym .meta { margin-top: 2px; }
   .tc-qty { text-align: right; }
   .tc-qty .qty { font-size: 28px; }
+  .tc-qty .boxes { margin-top: 3px; }
+  .thead .mnonyu { font-family: var(--mono); font-size: 24px; margin-right: 6px; letter-spacing: .04em; }
+  .thead .tkno.md { font-size: 15px; font-weight: 700; opacity: 1; font-family: inherit; background: rgba(255,255,255,.18); border-radius: 5px; padding: 0 6px; }
   .tei .trow.done { background: var(--okbg); }
   .trow.done .tc-com, .trow.done .sp { color: #5f8a68; }
   .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
@@ -381,7 +384,7 @@ async function loadDates() {
 }
 
 function showBoot(r, stale) {
-  S.files = r.files; S.staffList = r.staff || [];
+  S.files = r.files; S.staffList = r.staff || []; S.mieMap = r.mieMap || {};
   renderStaff();
   const sel = $('#date');
   if (!S.files.length) {
@@ -557,11 +560,18 @@ function symHtml(sym, peers) {
 }
 const TEI_COLORS = ['#1f3a68', '#0f5e55', '#6b3b12', '#5a2a6e', '#7a1f3d', '#2f4f1f'];
 const COMMON_TINTS = ['#eef4ff', '#fff6e5', '#ecf8ef', '#fbeef6', '#eef7f9', '#f5f0ff'];
+// 三重：帯は 納入場所（大きく）・印刷タグ・作成場所（現品票の札の分け方と同じ）
+function mieNameHtml(p) {
+  const [nonyu, tag, place] = String(p || '').split('　');
+  return `<b class="mnonyu">${esc(hw(nonyu || '（納入場所なし）'))}</b>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${place ? `<span class="tag tag-k">${esc(place)}</span>` : ''}`;
+}
+const mdLabel = s => { const y = ymdOf(s); if (!y) return ''; const d = new Date(+y.slice(0, 4), +y.slice(4, 6) - 1, +y.slice(6, 8)); return `${+y.slice(4, 6)}/${+y.slice(6, 8)}（${'日月火水木金土'[d.getDay()]}）`; };
 function teiHtml(g, allInGroup, gi, no, of) {
+  const mie = !!(curSheet() && curSheet().mie);
   const color = TEI_COLORS[gi % TEI_COLORS.length];
   const rest = allInGroup.filter(i => !i.done);
   const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-  const proj = (g.items[0] && g.items[0].kouji) || '';
+  const proj = mie ? (g.items[0] && g.items[0].plan ? 'M工程日 ' + mdLabel(g.items[0].plan) : '') : ((g.items[0] && g.items[0].kouji) || '');
   // 共通部番のかたまり（同じ部番は 1 回だけ書き、かたまりごとに色を変える）
   let lastC = null, ci = -1;
   const rows = g.items.map(i => {
@@ -577,14 +587,14 @@ function teiHtml(g, allInGroup, gi, no, of) {
       <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
       <div class="tc-com">${first ? esc(i.common || '（なし）') : '<span class="same">〃</span>'}</div>
       <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}</div>
-      <div class="tc-qty"><span class="qty">${esc(i.qty)}<small>枚</small></span></div>
+      <div class="tc-qty"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>
     </div>`;
   }).join('');
   return `<section class="tei" style="--tei:${color}">
     <div class="thead">
-      <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}邸</small></span>
-      <span class="tname">${teiNameHtml(g.proj)}</span>
-      ${proj ? `<span class="tkno">${esc(proj)}</span>` : ''}
+      <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}${mie ? '組' : '邸'}</small></span>
+      <span class="tname">${mie ? mieNameHtml(g.proj) : teiNameHtml(g.proj)}</span>
+      ${proj ? `<span class="tkno${mie ? ' md' : ''}">${esc(proj)}</span>` : ''}
       <span class="trest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span>
     </div>
     <div class="tcols"><div></div><div>共通部番</div><div>記号</div><div class="r">数量</div></div>
@@ -747,6 +757,9 @@ const nz = s => String(s || '').toUpperCase().replace(/[\s　]/g, '');
  */
 function parseTag(t) {
   const p = String(t).replace(/[\r\n]+$/, '').split(/[,\t]/).map(s => s.trim());
+  // 三重の現品票：記号,数量,印刷タグ,納入場所,M工程日,作成場所（札は 納入場所・印刷タグ・作成場所 ごと。リストの日は本社出荷日なので M工程日 から引く）
+  if (p.length === 6 && /^\d+$/.test(p[1]) && /^\d{4}\D\d{1,2}\D\d{1,2}$/.test(p[4]))
+    return { raw: t, mie: true, edi: p[0], qty: p[1], ord: '', cust: '三重工場', ship: '', mday: p[4], proj: [p[3], p[2], p[5]].join('　'), projNo: '' };
   return { raw: t, edi: p[0] || '', qty: p[1] || '', ord: p[2] || '', cust: p[3] || '', ship: p[4] || '', proj: p[7] || '', projNo: p[9] || '' };
 }
 const ncust = s => nz(s).replace(/工場$/, '工');                 // 九州工場 と 九州工 を同じに扱う
@@ -757,6 +770,7 @@ function findMatches(tag) {
   const out = [];
   const order = [curSheet(), ...S.data.sheets.filter(s => s.name !== S.sheet)].filter(Boolean);
   for (const sh of order) {
+    if (!!tag.mie !== !!sh.mie) continue;                    // 三重の札は三重のタブだけ、集中の札は三重のタブを見ない
     let hit = sh.items.filter(it => nz(it.kigou) === nz(tag.edi));
     if (tag.cust) { const c = hit.filter(it => ncust(it.cust) === ncust(tag.cust)); if (c.length) hit = c; }
     if (sh.hasKouji) {
@@ -788,7 +802,7 @@ function onCode(text) {
   const tag = parseTag(text);
   // 現品票の出荷予定日が、選んでいる出荷日と違い、その日のリストがあるときは、先にそちらへ切り替える
   // （違う日のリストの、同じ記号の行に当たってしまうのを防ぐ）
-  const y = ymdOf(tag.ship), cur = S.files.find(f => f.id === S.fileId);
+  const y = tag.mie ? ((S.mieMap || {})[ymdOf(tag.mday)] || '') : ymdOf(tag.ship), cur = S.files.find(f => f.id === S.fileId);
   const other = y && cur && y !== cur.date && S.files.find(f => f.date === y);
   if (other) { SC.cur = { state: 'ng', tag, msg: `この現品票は ${dateLabel(other)} の札です`, switchTo: other.id }; beep(false); addLog(tag, 'ng', '出荷日違い'); showScan(); return; }
   const ms = findMatches(tag);
@@ -860,7 +874,7 @@ function scanProg(it, add) {
 
 function itemSummary(it, sheet) {
   return `<div class="edi">${esc(it.kigou)}</div>
-    <div class="row2"><span>${esc(it.cust)}</span>${it.proj ? `<span>邸名 <b>${esc(it.proj)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
+    <div class="row2"><span>${esc(it.cust)}</span>${it.proj ? `<span>${sheet === '三重' ? '札' : '邸名'} <b>${esc(it.proj)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
 `;
 }
 
