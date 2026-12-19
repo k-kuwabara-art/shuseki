@@ -166,7 +166,12 @@
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .notetxt { font-size: 13px; color: var(--note); }
-  .right { display: flex; align-items: center; gap: 8px; }
+  .right { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
+  .boxes { display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 8px; border-radius: 6px; background: #e4f0ff; border: 1px solid #8fb8ec; color: #0b3d7a; line-height: 1.1; white-space: nowrap; }
+  .boxes b { font-size: 19px; font-family: var(--mono); }
+  .boxes small { font-size: 12px; }
+  .boxes span { font-size: 11px; color: #4b6a90; margin-left: 4px; }
+  .item.done .boxes { background: #eef3ee; border-color: #b9cdb9; color: #3b6446; }
   .qty { min-width: 52px; text-align: right; font-size: 23px; font-weight: 700; line-height: 1; }
   .qty small { font-size: 12px; font-weight: 400; color: var(--sub); margin-left: 2px; }
   .item.done .qty { color: #3b6446; }
@@ -601,7 +606,8 @@ function itemHtml(i) {
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
     <div class="main"><div class="edi">${esc(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}</div>
-    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div></div>
+    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${Number(i.boxes) > 0
+      ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>
   </div>`;
 }
 
@@ -758,7 +764,8 @@ function findMatches(tag) {
       const pn = s => nz(s).replace(/，/g, ',');
       let k = tag.proj ? hit.filter(it => it.proj && pn(it.proj) === pn(tag.proj)) : [];
       if (!k.length && tag.projNo) k = hit.filter(it => String(it.kouji || '').split(' ').some(x => x && nz(x) === nz(tag.projNo)));
-      if (k.length) hit = k;
+      // 邸名・工事番号のある札は、合う邸の行だけ（ほかの邸の同じ記号に当てない。別の出荷日の札で「数量が多すぎます」になっていた）
+      if (k.length || tag.proj || tag.projNo) hit = k;
     }
     hit.forEach(it => out.push({ sheet: sh.name, row: it.row }));
     if (out.length) break;                                    // 今のタブで見つかったら、ほかのタブは見ない
@@ -779,6 +786,11 @@ function onCode(text) {
   SC.last = text; SC.lastAt = now;
   flashHit();
   const tag = parseTag(text);
+  // 現品票の出荷予定日が、選んでいる出荷日と違い、その日のリストがあるときは、先にそちらへ切り替える
+  // （違う日のリストの、同じ記号の行に当たってしまうのを防ぐ）
+  const y = ymdOf(tag.ship), cur = S.files.find(f => f.id === S.fileId);
+  const other = y && cur && y !== cur.date && S.files.find(f => f.date === y);
+  if (other) { SC.cur = { state: 'ng', tag, msg: `この現品票は ${dateLabel(other)} の札です`, switchTo: other.id }; beep(false); addLog(tag, 'ng', '出荷日違い'); showScan(); return; }
   const ms = findMatches(tag);
   if (!ms.length) { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); showScan(); return; }
   if (ms.length > 1) {
@@ -891,7 +903,9 @@ function showScan() {
     const t = c.tag || {};
     el.innerHTML = `<div class="sres ng"><div class="head">✕ ${esc(c.msg || '読み取れませんでした')}</div>
       ${t.raw ? `<div class="row2">読んだ内容：<b>${esc(t.raw)}</b></div>` : ''}
-      ${c.msg === 'この出荷日のリストにありません' ? '<div class="row2">出荷日の選択が合っているか確認してください</div>' : ''}</div>`;
+      ${c.switchTo ? `<div class="qtywarn">いま開いているのは <b>${esc(dateLabel(S.files.find(f => f.id === S.fileId)))}</b> のリストです</div>
+        <div class="acts"><button class="bigok" data-sact="switch">${esc(dateLabel(S.files.find(f => f.id === c.switchTo)))} に切り替えて読む</button><button class="bigno" data-sact="cancel">やめる</button></div>`
+        : c.msg === 'この出荷日のリストにありません' ? '<div class="row2">出荷日の選択が合っているか、邸名が合っているか確認してください</div>' : ''}</div>`;
   }
 }
 
@@ -918,6 +932,15 @@ function beep(ok) {
   if (navigator.vibrate) navigator.vibrate(ok ? 60 : [120, 80, 120]);
 }
 
+/** 出荷日を切り替えて、同じ札をもう一度読む */
+async function switchAndRead(id, raw) {
+  SC.cur = { state: 'ng', tag: {}, msg: '読み込み中…' }; showScan();
+  $('#date').value = id; S.fileId = id; S.picked = true; S.data = null; clearRecent();
+  await loadFile();
+  if (!S.data || S.data.fileId !== id) { SC.cur = { state: 'ng', tag: {}, msg: 'リストを読み込めませんでした。もう一度読み取ってください' }; showScan(); return; }
+  SC.cur = null; SC.last = ''; onCode(raw);
+}
+
 function scannerClick(b) {
   if (b.id === 'scanClose') return closeScanner();
   if (b.id === 'photoBtn') return $('#photo').click();
@@ -925,6 +948,7 @@ function scannerClick(b) {
   if (b.dataset.sact === 'ok' && (c.state === 'confirm' || c.state === 'dup')) return doneFromScan(c.tag, c.m);
   if (b.dataset.sact === 'force' && c.state === 'over') return doneFromScan(c.tag, c.m, true);
   if (b.dataset.sact === 'cancel') { SC.cur = null; SC.last = ''; return showScan(); }
+  if (b.dataset.sact === 'switch' && c.switchTo) return switchAndRead(c.switchTo, c.tag.raw);
   if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
 }
 
