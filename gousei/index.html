@@ -65,6 +65,16 @@
   }
   .chip.on { background: #e3ecfa; border-color: var(--accent); color: var(--accent); font-weight: 700; }
   .filters input[type=search] { height: 40px; flex: 1; min-width: 160px; }
+  /* 集積場所の切替（本社・3工場・菰野） */
+  .seg { display: inline-flex; border: 2px solid #5a446e; border-radius: 10px; overflow: hidden; }
+  .seg:empty { display: none; }
+  .seg button { height: 40px; padding: 0 16px; border: 0; border-left: 1px solid #c9bfd6; background: #fff; font-size: 16px; font-weight: 700; color: #5a446e; cursor: pointer; white-space: nowrap; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: #5a446e; color: #fff; }
+  .seg button .n { font-size: 12px; font-weight: 400; margin-left: 4px; opacity: .85; }
+  /* 共通部番の小見出し */
+  .csub { padding: 2px 10px 2px 14px; background: #f4f1f8; border-bottom: 1px solid #e2e6ec; font-size: 13px; color: #5a446e; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
+  .csub .k { font-family: inherit; font-weight: 400; color: #8a7b9c; margin-right: 6px; }
   .filters select { height: 40px; }
   main { padding: 8px 12px 90px; max-width: 1100px; margin: 0 auto; }
   .group { margin-bottom: 8px; }
@@ -188,6 +198,7 @@
 </div>
 <div class="filterbar">
   <div class="filters">
+    <span id="places" class="seg"></span>
     <button class="chip on" id="todo">未完了だけ</button>
     <span id="factories"></span>
     <select id="maker" class="ctl" aria-label="作成場所" style="display:none"></select>
@@ -240,6 +251,7 @@ const S = {
   files: [], staffList: [], fileId: null, data: null, sheet: null,
   staff: localStorage.getItem('gousei.staff') || '',
   onlyTodo: true, factory: '', q: '',
+  place: localStorage.getItem('gousei.place') || '',     // 集積場所（本社・3工場・菰野）。空ならすべて
   busy: {}, recent: {},
 };
 const $ = (s) => document.querySelector(s);
@@ -401,25 +413,40 @@ function render() {
   const sh = curSheet();
   if (!sh) { $('#list').innerHTML = '<div class="empty">チェックできるシートがありません</div>'; return; }
 
-  const done = sh.items.filter(i => i.done).length, all = sh.items.length;
-  const restQty = sh.items.filter(i => !i.done).reduce((s, i) => s + (Number(i.qty) || 0), 0);
+  // 集積場所の切替（共通部番マスタを使うタブだけ）。進み具合も選んだ場所の分で出す
+  let base = sh.items;
+  if (sh.byCommon) {
+    const known = d.places || ['本社', '3工場', '菰野'];
+    const extra = [...new Set(sh.items.map(i => i.place || '未登録'))].filter(p => !known.includes(p));
+    const opts = ['', ...known, ...extra];
+    if (!opts.includes(S.place)) S.place = '';
+    const cnt = p => sh.items.filter(i => !i.done && (!p || (i.place || '未登録') === p)).length;
+    $('#places').innerHTML = opts.map(p =>
+      `<button class="${S.place === p ? 'on' : ''}" data-place="${esc(p)}">${p ? esc(p) : 'すべて'}<span class="n">${cnt(p)}</span></button>`).join('');
+    if (S.place) base = sh.items.filter(i => (i.place || '未登録') === S.place);
+  } else {
+    $('#places').innerHTML = '';
+  }
+
+  const done = base.filter(i => i.done).length, all = base.length;
+  const restQty = base.filter(i => !i.done).reduce((s, i) => s + (Number(i.qty) || 0), 0);
   $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
   $('#ptxt').innerHTML = `完了 <b>${done}</b> / ${all}　残り <b>${restQty}</b>枚`;
 
-  const custs = [...new Set(sh.items.map(i => i.cust).filter(Boolean))];
+  const custs = [...new Set(base.map(i => i.cust).filter(Boolean))];
   if (S.factory && !custs.includes(S.factory)) S.factory = '';
   $('#factories').innerHTML = ['', ...custs].map(f =>
     `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}">${f ? esc(f) : 'すべて'}</button>`).join(' ');
   $('#todo').classList.toggle('on', S.onlyTodo);
 
   const q = S.q.trim().toUpperCase().replace(/\s+/g, '');
-  const items = sh.items.filter(i =>
+  const items = base.filter(i =>
     (!S.onlyTodo || !i.done || S.recent[key(i)]) &&
     (!S.factory || i.cust === S.factory) &&
-    (!q || (i.kigou + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(q)));
+    (!q || (i.kigou + (i.common || '') + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(q)));
 
   if (!items.length) {
-    const msg = all && done === all ? '🎉 このシートはすべて完了しました' : '該当する品目はありません';
+    const msg = all && done === all ? (S.place ? `🎉 ${esc(S.place)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
     $('#list').innerHTML = staleBar() + `<div class="empty">${msg}</div>` + foot();
     return;
   }
@@ -432,15 +459,24 @@ function render() {
     grp.items.push(i);
   });
   $('#list').innerHTML = staleBar() + groups.map(g => {
-    const allInGroup = sh.items.filter(i => groupKey(sh, i) === g.k);
+    const allInGroup = base.filter(i => groupKey(sh, i) === g.k);
     const rest = allInGroup.filter(i => !i.done);
     const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-    return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji ? `<span class="gsub">${esc(g.proj || '（邸名なし）')}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${g.items.map(itemHtml).join('')}</section>`;
+    // 共通部番が変わるところに小見出し（共有04 の集中合成リストと同じ並び）
+    let lastC = null;
+    const body = g.items.map(i => {
+      let h = '';
+      if (sh.byCommon && i.common !== lastC) { lastC = i.common; h = `<div class="csub"><span class="k">共通部番</span>${esc(i.common || '（なし）')}</div>`; }
+      return h + itemHtml(i);
+    }).join('');
+    return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji ? `<span class="gsub">${esc(g.proj || '（邸名なし）')}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${body}</section>`;
   }).join('') + foot();
 }
 
 function itemHtml(i) {
   const meta = [
+    curSheet() && curSheet().byCommon && !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
+    Number(i.tei) > 1 && `<span>${esc(i.tei)}<span class="k">邸</span></span>`,
     Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
   ].filter(Boolean).join('');
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
@@ -734,6 +770,7 @@ document.addEventListener('click', e => {
   if (b.id === 'scan') { openScanner(); return; }
   if (b.dataset.sheet != null) { S.sheet = b.dataset.sheet; localStorage.setItem('gousei.sheet', S.sheet); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
   if (b.dataset.factory != null) { S.factory = b.dataset.factory; clearRecent(); render(); return; }
+  if (b.dataset.place != null) { S.place = b.dataset.place; localStorage.setItem('gousei.place', S.place); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
   if (b.id === 'todo') { S.onlyTodo = !S.onlyTodo; clearRecent(); render(); return; }
   if (b.id === 'reload') { clearRecent(); loadDates().catch(showError); return; }
   const item = b.closest('.item'); if (!item) return;
