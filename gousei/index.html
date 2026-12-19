@@ -76,6 +76,11 @@
   .seg button { height: 40px; padding: 0 16px; border: 0; border-left: 1px solid #c9bfd6; background: #fff; font-size: 16px; font-weight: 700; color: #5a446e; cursor: pointer; white-space: nowrap; }
   .seg button:first-child { border-left: 0; }
   .seg button.on { background: #5a446e; color: #fff; }
+  /* 工場・集積場所の色分け（2026-12-20 ユーザー指定）。--bg 薄い色、--dk 選んだときの濃い色 */
+  .chip[style*="--bg"] { background: var(--bg); border-color: var(--dk); color: #222; }
+  .chip[style*="--bg"].on { background: var(--dk); border-color: var(--dk); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+  .seg button[style*="--bg"] { background: var(--bg); color: #222; }
+  .seg button[style*="--bg"].on { background: var(--dk); color: #fff; }
   .seg button .n { font-size: 12px; font-weight: 400; margin-left: 4px; opacity: .85; }
   /* 共通部番の小見出し */
   .csub { padding: 2px 10px 2px 14px; background: #f4f1f8; border-bottom: 1px solid #e2e6ec; font-size: 13px; color: #5a446e; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
@@ -109,14 +114,15 @@
   .tc-sym .meta { margin-top: 2px; }
   .tc-qty { text-align: right; }
   .tc-qty .qty { font-size: 28px; }
-  .tc-qty .boxes { margin-top: 3px; }
+  .tc-qty .boxes { margin-top: 3px; flex-wrap: wrap; justify-content: flex-end; white-space: normal; padding: 2px 6px; max-width: 100%; box-sizing: border-box; }
+  .tc-qty .boxes span { flex-basis: 100%; text-align: right; margin-left: 0; white-space: nowrap; }   /* 入数 は下の行へ（スマホで見切れないように） */
   .thead .mnonyu { font-family: var(--mono); font-size: 24px; margin-right: 6px; letter-spacing: .04em; }
   .thead .tkno.md { font-size: 15px; font-weight: 700; opacity: 1; font-family: inherit; background: rgba(255,255,255,.18); border-radius: 5px; padding: 0 6px; }
   .tei .trow.done { background: var(--okbg); }
   .trow.done .tc-com, .trow.done .sp { color: #5f8a68; }
   .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
   @media (max-width: 560px) {
-    .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 70px; }
+    .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 78px; }
     .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
   }
   /* 入数で分かれた現品票の読取の進み */
@@ -384,7 +390,7 @@ async function loadDates() {
 }
 
 function showBoot(r, stale) {
-  S.files = r.files; S.staffList = r.staff || []; S.mieMap = r.mieMap || {};
+  S.files = r.files; S.staffList = r.staff || []; S.mieMap = r.mieMap || {}; S.mieKomo = r.mieKomo || [];
   renderStaff();
   const sel = $('#date');
   if (!S.files.length) {
@@ -477,7 +483,7 @@ function render() {
     if (!opts.includes(S.place)) S.place = '';
     const cnt = p => sh.items.filter(i => !i.done && (!p || (i.place || '未登録') === p)).length;
     $('#places').innerHTML = opts.map(p =>
-      `<button class="${S.place === p ? 'on' : ''}" data-place="${esc(p)}">${p ? esc(p) : 'すべて'}<span class="n">${cnt(p)}</span></button>`).join('');
+      `<button class="${S.place === p ? 'on' : ''}" data-place="${esc(p)}"${colorStyle(PLACE_COLORS, p)}>${p ? esc(p) : 'すべて'}<span class="n">${cnt(p)}</span></button>`).join('');
     if (S.place) base = sh.items.filter(i => (i.place || '未登録') === S.place);
   } else {
     $('#places').innerHTML = '';
@@ -491,7 +497,7 @@ function render() {
   const custs = [...new Set(base.map(i => i.cust).filter(Boolean))];
   if (S.factory && !custs.includes(S.factory)) S.factory = '';
   $('#factories').innerHTML = ['', ...custs].map(f =>
-    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}">${f ? esc(f) : 'すべて'}</button>`).join(' ');
+    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}"${colorStyle(FACTORY_COLORS, f)}>${f ? esc(f) : 'すべて'}</button>`).join(' ');
   $('#todo').classList.toggle('on', S.onlyTodo);
 
   const q = S.q.trim().toUpperCase().replace(/\s+/g, '');
@@ -757,12 +763,27 @@ const nz = s => String(s || '').toUpperCase().replace(/[\s　]/g, '');
  */
 function parseTag(t) {
   const p = String(t).replace(/[\r\n]+$/, '').split(/[,\t]/).map(s => s.trim());
-  // 三重の現品票：記号,数量,印刷タグ,納入場所,M工程日,作成場所（札は 納入場所・印刷タグ・作成場所 ごと。リストの日は本社出荷日なので M工程日 から引く）
+  // 三重の現品票：記号,数量,印刷タグ,納入場所,M工程日,作成場所（札は 納入場所・印刷タグ・作成場所 ごと。リストの日は 本社出荷日／菰野出荷日 なので M工程日 から引く）
   if (p.length === 6 && /^\d+$/.test(p[1]) && /^\d{4}\D\d{1,2}\D\d{1,2}$/.test(p[4]))
     return { raw: t, mie: true, edi: p[0], qty: p[1], ord: '', cust: '三重工場', ship: '', mday: p[4], proj: [p[3], p[2], p[5]].join('　'), projNo: '' };
   return { raw: t, edi: p[0] || '', qty: p[1] || '', ord: p[2] || '', cust: p[3] || '', ship: p[4] || '', proj: p[7] || '', projNo: p[9] || '' };
 }
 const ncust = s => nz(s).replace(/工場$/, '工');                 // 九州工場 と 九州工 を同じに扱う
+// ボタンの色分け（2026-12-20 ユーザー指定：三重 クリーム・奈良 オレンジ・岡山 緑・九州 青・東北 白・二宮 ピンク・竜ケ崎 紫。本社・3工場・菰野 はそれと重ならない色）
+const FACTORY_COLORS = [['三重', '#fff4c7', '#b8962e'], ['奈良', '#ffd8b0', '#e07a1a'], ['岡山', '#cdeec6', '#3f9a3a'], ['九州', '#cfe3fb', '#2f6fc0'],
+  ['東北', '#ffffff', '#6b7280'], ['二宮', '#ffd9e8', '#d6558b'], ['竜ケ崎', '#e6d8f7', '#7d4fb8'], ['竜ヶ崎', '#e6d8f7', '#7d4fb8']];
+const PLACE_COLORS = [['本社', '#ffd6d1', '#c8392b'], ['3工場', '#c8f0ec', '#1a8c80'], ['菰野', '#eadfcf', '#8a6233']];
+function colorStyle(list, name) {
+  const c = name && list.find(x => String(name).includes(x[0]));
+  return c ? ` style="--bg:${c[1]};--dk:${c[2]}"` : '';
+}
+// 三重の札の M工程日 → リストの日（菰野集積の記号は 菰野出荷日、本社・3工場は 本社出荷日）
+function mieShip(tag) {
+  const e = (S.mieMap || {})[ymdOf(tag.mday)];
+  if (!e || typeof e !== 'object') return typeof e === 'string' ? e : '';
+  const komo = (S.mieKomo || []).includes(String(tag.edi || '').toUpperCase().replace(/[\s　]/g, ''));
+  return (komo ? e.k : e.h) || e.h || e.k || '';
+}
 function ymdOf(s) { const m = String(s || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + String(m[2]).padStart(2, '0') + String(m[3]).padStart(2, '0') : ''; }
 
 /** 今の出荷日のリストから 記号＋顧客名（邸別は邸名も）で探す。今のタブを優先 */
@@ -802,7 +823,7 @@ function onCode(text) {
   const tag = parseTag(text);
   // 現品票の出荷予定日が、選んでいる出荷日と違い、その日のリストがあるときは、先にそちらへ切り替える
   // （違う日のリストの、同じ記号の行に当たってしまうのを防ぐ）
-  const y = tag.mie ? ((S.mieMap || {})[ymdOf(tag.mday)] || '') : ymdOf(tag.ship), cur = S.files.find(f => f.id === S.fileId);
+  const y = tag.mie ? mieShip(tag) : ymdOf(tag.ship), cur = S.files.find(f => f.id === S.fileId);
   const other = y && cur && y !== cur.date && S.files.find(f => f.date === y);
   if (other) { SC.cur = { state: 'ng', tag, msg: `この現品票は ${dateLabel(other)} の札です`, switchTo: other.id }; beep(false); addLog(tag, 'ng', '出荷日違い'); showScan(); return; }
   const ms = findMatches(tag);
