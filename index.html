@@ -100,6 +100,17 @@
     word-break: break-all; line-height: 1.2;
   }
   .item.done .edi { color: #3b6446; }
+  /* 記号の見間違い対策：同じ見出しの似た記号と違うところ（寸法・番号）を赤字＋黄色地に */
+  .edi .sd { font-weight: 800; color: #b3261e; background: #fff1c2; border-radius: 4px; padding: 0 2px; box-shadow: inset 0 -3px 0 #f2b600; }
+  .item.done .edi .sd { background: transparent; box-shadow: none; color: #3b6446; }
+  /* 工場・本社／3工場の色分け（集中合成チェックと同じ色）。--bg 薄い色、--dk 選んだときの濃い色 */
+  .chip[style*="--bg"] { background: var(--bg); border-color: var(--dk); color: #222; }
+  .chip[style*="--bg"].on { background: var(--dk); border-color: var(--dk); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+  .tab[style*="--bg"] { background: var(--bg); border-color: var(--dk); color: #222; }
+  .tab[style*="--bg"] .cnt { color: #444; }
+  .tab[style*="--bg"].on { background: var(--dk); border-color: var(--dk); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+  .tab[style*="--bg"].on .cnt { color: #fff; }
+  .ghead[style*="--bg"] { background: var(--bg); border-left: 8px solid var(--dk); box-shadow: inset 0 -1px 0 var(--dk); }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .meta > span { display: inline-flex; align-items: baseline; gap: 4px; background: #f0f2f5; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
   .meta .k { color: var(--sub); font-size: 11px; }
@@ -396,7 +407,7 @@ function render() {
   const d = S.data; if (!d) return;
   $('#tabs').innerHTML = d.sheets.map(s => {
     const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(s.name.trim())}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
+    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${colorStyle(sheetColor(s.name))}>${esc(s.name.trim())}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
   }).join('');
 
   const sh = curSheet();
@@ -409,7 +420,7 @@ function render() {
   const factories = [...new Set(sh.items.map(i => i.factory).filter(Boolean))];
   if (S.factory && !factories.includes(S.factory)) S.factory = '';
   $('#factories').innerHTML = ['', ...factories].map(f =>
-    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}">${f ? esc(f) : 'すべての工場'}</button>`).join(' ');
+    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}"${colorStyle(colorOf(FACTORY_COLORS, f))}>${f ? esc(f) : 'すべての工場'}</button>`).join(' ');
   const makers = [...new Set(sh.items.map(i => i.maker).filter(Boolean))].sort();
   if (S.maker && !makers.includes(S.maker)) S.maker = '';
   $('#maker').innerHTML = '<option value="">作成場所：すべて</option>'
@@ -440,11 +451,47 @@ function render() {
   $('#list').innerHTML = staleBar() + groups.map(g => {
     const allInGroup = sh.items.filter(i => i.factory === g.factory && i.mDate === g.mDate);
     const rest = allInGroup.filter(i => !i.done).length;
-    return `<section class="group"><div class="ghead">${esc(g.factory || '（工場名なし）')}<span class="gsub">M工程日 ${esc(shortDate(g.mDate) || '—')}</span><span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>${g.items.map(itemHtml).join('')}</section>`;
+    const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
+    return `<section class="group"><div class="ghead"${colorStyle(colorOf(FACTORY_COLORS, g.factory))}>${esc(g.factory || '（工場名なし）')}<span class="gsub">M工程日 ${esc(shortDate(g.mDate) || '—')}</span><span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>${g.items.map(i => itemHtml(i, peers)).join('')}</section>`;
   }).join('') + foot();
 }
 
-function itemHtml(i) {
+// ===== 色分け（2026-12-20 ユーザー指定：集中合成チェックと同じ色） =====
+const FACTORY_COLORS = [['三重', '#fff4c7', '#b8962e'], ['奈良', '#ffd8b0', '#e07a1a'], ['岡山', '#cdeec6', '#3f9a3a'], ['九州', '#cfe3fb', '#2f6fc0'],
+  ['東北', '#ffffff', '#6b7280'], ['二宮', '#ffd9e8', '#d6558b'], ['竜ケ崎', '#e6d8f7', '#7d4fb8'], ['竜ヶ崎', '#e6d8f7', '#7d4fb8']];
+const PLACE_COLORS = [['本社', '#ffd6d1', '#c8392b'], ['3工場', '#c8f0ec', '#1a8c80'], ['菰野', '#eadfcf', '#8a6233']];
+const hw = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
+function colorOf(list, name) { const n = hw(name); return n && list.find(x => n.includes(x[0])); }
+function colorStyle(c) { return c ? ` style="--bg:${c[1]};--dk:${c[2]}"` : ''; }
+// リストのタブ：全工場【本社】・全工場【３工場】は 本社／3工場 の色、奈良工場 などは工場の色
+const sheetColor = name => colorOf(PLACE_COLORS, name) || colorOf(FACTORY_COLORS, name);
+
+// ===== 記号の見間違い対策 =====
+// 記号を 文字・数字・記号 のかたまりに分ける（例 P 4.5X 27X 129-D 2108 → P|4.5|X|27|X|129|-|D|2108）
+const ediText = s => String(s || '').replace(/\s+/g, ' ').trim();
+const ediToks = s => ediText(s).match(/[A-Za-z]+|\d+(?:\.\d+)?|[^A-Za-z\d\s]+|\s+/g) || [];
+/**
+ * 同じ見出しの中でいちばん似ている記号（頭の文字とかたまりの数が同じで、違うかたまりがいちばん少ないもの）と比べ、
+ * 違うかたまりを赤字＋黄色地にする。似た記号が無ければそのまま。
+ */
+function ediHtml(edi, peers) {
+  const toks = ediToks(edi), idx = [];
+  toks.forEach((t, n) => { if (!/^\s+$/.test(t)) idx.push(n); });
+  const mine = idx.map(n => toks[n].toUpperCase());
+  let best = Infinity, diff = new Set();
+  peers.forEach(p => {
+    const o = ediToks(p).filter(t => !/^\s+$/.test(t)).map(t => t.toUpperCase());
+    if (o.length !== mine.length || o[0] !== mine[0]) return;
+    const d = []; mine.forEach((t, k) => { if (t !== o[k]) d.push(k); });
+    if (!d.length || d.length > (mine.length >= 9 ? 2 : 1)) return;   // 同じ記号・似ていない記号は比べない（長い記号は 2 か所まで）
+    if (d.length < best) { best = d.length; diff = new Set(d); }
+    else if (d.length === best) d.forEach(k => diff.add(k));
+  });
+  const hot = new Set([...diff].map(k => idx[k]));
+  return toks.map((t, n) => hot.has(n) ? `<span class="sd">${esc(t)}</span>` : esc(t)).join('');
+}
+
+function itemHtml(i, peers) {
   const has3h = i.h3 && i.h3 !== '-' && i.h3 !== '－';
   const meta = [
     i.place && `<span class="place"><span class="k">納入</span>${esc(i.place)}</span>`,
@@ -456,7 +503,7 @@ function itemHtml(i) {
   const sh = curSheet();
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${esc(String(i.edi).replace(/\s+/g, ' ').trim())}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
+    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
     <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>
   </div>`;
 }
