@@ -97,10 +97,11 @@
   .main { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 10px; min-width: 0; }
   .edi {
     font-size: 20px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    word-break: break-all; line-height: 1.2;
+    word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2;   /* 番号の途中で折り返さない（空白で折り返す） */
   }
   .item.done .edi { color: #3b6446; }
   /* 記号の見間違い対策：同じ見出しの似た記号と違うところ（寸法・番号）を赤字＋黄色地に */
+  .edi .w { white-space: nowrap; }
   .edi .sd { font-weight: 800; color: #b3261e; background: #fff1c2; border-radius: 4px; padding: 0 2px; box-shadow: inset 0 -3px 0 #f2b600; }
   .item.done .edi .sd { background: transparent; box-shadow: none; color: #3b6446; }
   /* 工場・本社／3工場の色分け（集中合成チェックと同じ色）。--bg 薄い色、--dk 選んだときの濃い色 */
@@ -488,7 +489,13 @@ function ediHtml(edi, peers) {
     else if (d.length === best) d.forEach(k => diff.add(k));
   });
   const hot = new Set([...diff].map(k => idx[k]));
-  return toks.map((t, n) => hot.has(n) ? `<span class="sd">${esc(t)}</span>` : esc(t)).join('');
+  // 空白で区切ったかたまり（187-D など）は途中で折り返さない
+  let out = '', w = '';
+  toks.forEach((t, n) => {
+    if (/^\s+$/.test(t)) { out += `<span class="w">${w}</span> `; w = ''; }
+    else w += hot.has(n) ? `<span class="sd">${esc(t)}</span>` : esc(t);
+  });
+  return out + `<span class="w">${w}</span>`;
 }
 
 function itemHtml(i, peers) {
