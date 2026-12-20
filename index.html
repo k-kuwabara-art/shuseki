@@ -112,6 +112,13 @@
   .tab[style*="--bg"].on { background: var(--dk); border-color: var(--dk); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
   .tab[style*="--bg"].on .cnt { color: #fff; }
   .ghead[style*="--bg"] { background: var(--bg); border-left: 8px solid var(--dk); box-shadow: inset 0 -1px 0 var(--dk); }
+  /* 納入場所ごとの見出し：納入場所を大きく、工場は色の札 */
+  .ghead { flex-wrap: wrap; gap: 4px 8px; padding: 5px 10px; position: sticky; top: var(--toph, 104px); z-index: 5; }
+  .ghead .gplace { font-size: 22px; font-weight: 800; font-family: Consolas, "SFMono-Regular", Menlo, monospace; color: #0d3f86; letter-spacing: .5px; }
+  .ghead .gplace .k { font-size: 12px; font-weight: 400; color: #4a6ea8; margin-right: 4px; font-family: inherit; letter-spacing: 0; }
+  .ghead .gfac { font-size: 13px; font-weight: 700; border-radius: 5px; padding: 1px 8px; background: #fff; border: 1px solid #b8c0cc; }
+  .ghead .gfac[style*="--bg"] { background: var(--bg); border-color: var(--dk); color: #222; }
+  .meta > span.fac[style*="--bg"] { background: var(--bg); box-shadow: inset 0 0 0 1px var(--dk); font-weight: 700; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .meta > span { display: inline-flex; align-items: baseline; gap: 4px; background: #f0f2f5; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
   .meta .k { color: var(--sub); font-size: 11px; }
@@ -404,8 +411,13 @@ function showError(e) {
 // ===== 表示 =====
 function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
 
+// 納入場所の見出しを、上に固定した帯のすぐ下に貼りつける
+function setTopH() { document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px'); }
+window.addEventListener('resize', setTopH);
+
 function render() {
   const d = S.data; if (!d) return;
+  requestAnimationFrame(setTopH);
   $('#tabs').innerHTML = d.sheets.map(s => {
     const done = s.items.filter(i => i.done).length, all = s.items.length;
     return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${colorStyle(sheetColor(s.name))}>${esc(s.name.trim())}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
@@ -442,18 +454,29 @@ function render() {
     return;
   }
 
+  // 納入場所ごとにまとめる（2026-12-21 ユーザー指定）。納入場所の順（1B02, 1B04 …）に並べる
   const groups = [];
   items.forEach(i => {
-    const g = i.factory + '|' + i.mDate;
+    const g = nz(i.place);
     let grp = groups.find(x => x.k === g);
-    if (!grp) groups.push(grp = { k: g, factory: i.factory, mDate: i.mDate, items: [] });
+    if (!grp) groups.push(grp = { k: g, place: i.place, items: [] });
     grp.items.push(i);
   });
+  groups.sort((a, b) => !a.k - !b.k || a.k.localeCompare(b.k, 'ja', { numeric: true }));
+  const byFM = (a, b) => (a.factory || '').localeCompare(b.factory || '', 'ja') || nd(a.mDate).localeCompare(nd(b.mDate), 'ja', { numeric: true });
   $('#list').innerHTML = staleBar() + groups.map(g => {
-    const allInGroup = sh.items.filter(i => i.factory === g.factory && i.mDate === g.mDate);
+    const allInGroup = sh.items.filter(i => nz(i.place) === g.k && (!S.factory || i.factory === S.factory) && (!S.maker || i.maker === S.maker));
     const rest = allInGroup.filter(i => !i.done).length;
-    const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
-    return `<section class="group"><div class="ghead"${colorStyle(colorOf(FACTORY_COLORS, g.factory))}>${esc(g.factory || '（工場名なし）')}<span class="gsub">M工程日 ${esc(shortDate(g.mDate) || '—')}</span><span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>${g.items.map(i => itemHtml(i, peers)).join('')}</section>`;
+    const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ納入場所の記号と比べる
+    const facs = [...new Set(allInGroup.map(i => i.factory).filter(Boolean))];
+    const mds = [...new Set(allInGroup.map(i => i.mDate).filter(Boolean))].sort((a, b) => nd(a).localeCompare(nd(b), 'ja', { numeric: true }));
+    const show = { factory: facs.length > 1, mDate: mds.length > 1 };     // 帯に書けないもの（2 つ以上あるもの）は品目ごとに出す
+    const head = `<div class="ghead"${facs.length === 1 ? colorStyle(colorOf(FACTORY_COLORS, facs[0])) : ''}>`
+      + `<span class="gplace"><span class="k">納入</span>${esc(g.place || '（納入場所なし）')}</span>`
+      + facs.map(f => `<span class="gfac"${colorStyle(colorOf(FACTORY_COLORS, f))}>${esc(f)}</span>`).join('')
+      + (mds.length ? `<span class="gsub">M工程日 ${mds.map(m => esc(shortDate(m))).join('・')}</span>` : '')
+      + `<span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>`;
+    return `<section class="group">${head}${g.items.slice().sort(byFM).map(i => itemHtml(i, peers, show)).join('')}</section>`;
   }).join('') + foot();
 }
 
@@ -498,10 +521,12 @@ function ediHtml(edi, peers) {
   return out + `<span class="w">${w}</span>`;
 }
 
-function itemHtml(i, peers) {
+function itemHtml(i, peers, show) {
   const has3h = i.h3 && i.h3 !== '-' && i.h3 !== '－';
+  show = show || {};
   const meta = [
-    i.place && `<span class="place"><span class="k">納入</span>${esc(i.place)}</span>`,
+    show.factory && i.factory && `<span class="fac"${colorStyle(colorOf(FACTORY_COLORS, i.factory))}>${esc(i.factory)}</span>`,
+    show.mDate && i.mDate && `<span><span class="k">M工程日</span>${esc(shortDate(i.mDate))}</span>`,
     i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
     i.tag && i.tag !== '-' && `<span><span class="k">タグ</span>${esc(i.tag)}</span>`,
   ].filter(Boolean).join('');
