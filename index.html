@@ -39,7 +39,9 @@
   .scanbig { width: 100%; max-width: 560px; height: 54px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
   .scanbig:active { filter: brightness(.9); }
   .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .title { font-weight: 700; font-size: 19px; margin-right: auto; }
+  .title { font-weight: 700; font-size: 19px; }
+  /* 集中合成チェックへ行くボタン（2026-12-22 ユーザー指定） */
+  .goapp { margin-right: auto; display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 8px; background: #6b3fa0; border: 1px solid #b794e0; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .ctl { height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: #fff; }
   select.ctl { padding-right: 28px; }
   #staff.need { border-color: var(--warn); background: var(--warnbg); }
@@ -194,6 +196,7 @@
   <header>
     <div class="bar">
       <div class="title">集積チェック</div>
+      <a class="goapp" href="/shuseki/gousei/">⇄ 集中合成へ</a>
       <select id="date" class="ctl" aria-label="本社出荷日"></select>
       <select id="staff" class="ctl" aria-label="担当者"></select>
       <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻ 更新</button>
@@ -493,8 +496,8 @@ const PLACE_COLORS = [['本社', '#ffd6d1', '#c8392b'], ['3工場', '#c8f0ec', '
 const hw = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
 function colorOf(list, name) { const n = hw(name); return n && list.find(x => n.includes(x[0])); }
 function colorStyle(c) { return c ? ` style="--bg:${c[1]};--dk:${c[2]}"` : ''; }
-// リストのタブ：全工場【本社】・全工場【３工場】は 本社／3工場 の色、奈良工場 などは工場の色
-const sheetColor = name => colorOf(PLACE_COLORS, name) || colorOf(FACTORY_COLORS, name);
+// リストのタブ：奈良工場・菰野（岡山）などは工場の色、全工場【本社】・全工場【３工場】は 本社／3工場 の色
+const sheetColor = name => colorOf(FACTORY_COLORS, name) || colorOf(PLACE_COLORS, name);
 
 // ===== 記号の見間違い対策 =====
 // 記号を 文字・数字・記号 のかたまりに分ける（例 P 4.5X 27X 129-D 2108 → P|4.5|X|27|X|129|-|D|2108）
@@ -721,7 +724,10 @@ function onCode(text) {
 
 /** 今の出荷日のリストで照合。M工程日まで合うものが無ければ、すべての出荷日から候補を探す */
 function matchTag(tag) {
-  const ms = findMatches(tag);
+  let ms = findMatches(tag);
+  // 同じ品目が 2 つのリストにあるとき（例：全工場【本社】と菰野（岡山））は、今開いているタブの方を使う
+  const here = ms.filter(m => m.sheet === S.sheet);
+  if (here.length) ms = here;
   if (!ms.length) { SC.cur = { state: 'looking', tag }; showScan(); lookOther(tag); return; }
   if (ms.length > 1) {
     const open = ms.filter(m => !findItem(m.sheet, m.row).done);
