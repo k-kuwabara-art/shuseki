@@ -128,6 +128,8 @@
   .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
+  .otherdone { margin-top: 3px; }
+  .otherdone span { display: inline-block; font-size: 13px; font-weight: 700; color: #7a4b00; background: #fff1cc; border: 1px solid #e3b04b; border-radius: 6px; padding: 1px 8px; margin: 0 4px 2px 0; }
   .notetxt { font-size: 13px; color: var(--note); }
   .right { display: flex; align-items: center; gap: 8px; }
   .qty { min-width: 52px; text-align: right; font-size: 23px; font-weight: 700; line-height: 1; }
@@ -526,6 +528,30 @@ function ediHtml(edi, peers) {
   return out + `<span class="w">${w}</span>`;
 }
 
+/**
+ * 同じ品目がほかのタブで完了していたら「○○ 日時 済み」と出す（2026-12-22 ユーザー指定）。
+ * 開いている日の中にある分は、押した直後でも合うように画面のデータを見る。ほかの日の分はサーバーが返した other を使う。
+ */
+function otherDone(i) {
+  const p = String(i.key || '').split('|');
+  if (p.length < 3 || !S.data) return [];
+  const here = [], seen = new Set([p[1]]);
+  S.data.sheets.forEach(s => {
+    if (s.name === p[1]) return;
+    const k = [p[0], s.name, ...p.slice(2)].join('|'), o = s.items.find(x => x.key === k);
+    if (!o) return;
+    seen.add(s.name);
+    if (o.done) here.push({ list: s.name, doneAt: o.doneAt, staff: o.staff });
+  });
+  return here.concat((i.other || []).filter(o => !seen.has(o.list)));
+}
+function otherHtml(i) {
+  const o = otherDone(i);
+  if (!o.length) return '';
+  const at = s => { const m = String(s || '').match(/^\d{4}\/(\d{1,2}\/\d{1,2})\s+(\d{1,2}:\d{2})/); return m ? m[1] + ' ' + m[2] : String(s || ''); };
+  return `<div class="otherdone">${o.map(x => `<span>${[x.list.trim(), x.staff, at(x.doneAt), '済み'].filter(Boolean).map(esc).join('　')}</span>`).join('')}</div>`;
+}
+
 function itemHtml(i, peers, show) {
   const has3h = i.h3 && i.h3 !== '-' && i.h3 !== '－';
   show = show || {};
@@ -541,7 +567,7 @@ function itemHtml(i, peers, show) {
   const sh = curSheet();
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
+    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${otherHtml(i)}${doneinfo}${note}</div>
     <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>
   </div>`;
 }
