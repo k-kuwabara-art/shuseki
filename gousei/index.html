@@ -364,6 +364,8 @@ function nowStr() {
 // ===== 起動 =====
 async function init() {
   try {
+    loadZumen();
+    setInterval(loadZumen, 30 * 60000);
     await loadDates();
     setInterval(() => {
       if (!document.hidden && !Object.keys(S.busy).length && S.fileId && $('#scanner').hidden) loadFile(true);
@@ -639,7 +641,21 @@ function noteHtml(i) { return i.note ? `<div class="notetxt">備考：${esc(i.no
 
 // 図面（2026-12-22 ユーザー指定、集積チェックと同じ）：社内ネットワークの中だけで、共有フォルダの図面を直接見る
 const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
-function zumenHtml(i) { const k = hw(i.kigou).trim(); return k && `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(k)}" target="zumen" rel="noopener">図面</a>`; }
+// 図面フォルダに図面が無いと確かめた記号には「図面」ボタンを出さない（社内の PC が 1 時間ごとに記号の名前だけ送ってくる）。
+// 一覧が読めないとき・まだ確かめていない新しい記号は、ボタンを出したままにする
+const zkey = s => hw(s).replace(/\s+/g, ' ').trim();
+let zumenNone = new Set((cacheLoad('zumen') || {}).none || []);
+async function loadZumen() {
+  try {
+    const j = await (await fetch(GAS_URL + '?api=getZumen&t=' + Date.now(), { cache: 'no-store' })).json();
+    if (!j.ok || !j.result || !Array.isArray(j.result.none)) return;
+    const same = j.result.none.length === zumenNone.size && j.result.none.every(k => zumenNone.has(k));
+    zumenNone = new Set(j.result.none);
+    cacheSave('zumen', j.result);
+    if (!same && S.data && $('#scanner').hidden && !Object.keys(S.busy).length && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render();
+  } catch (e) {}
+}
+function zumenHtml(i) { const k = hw(i.kigou).trim(); return k && !zumenNone.has(zkey(k)) && `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(k)}" target="zumen" rel="noopener">図面</a>`; }
 
 function itemHtml(i) {
   const meta = [
