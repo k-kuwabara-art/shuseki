@@ -246,15 +246,9 @@
 // 集積チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbxL_cQxHRe_oI_dwICOELAhAMQQnecp32L8icxqiRkIeroQJonetZijux4Y4K9g099lww/exec';
 
-// 合言葉：配られた URL の「#k=…」から読んで、このタブレットに覚えておく（ページの中には書かない）
-const KEY = (() => {
-  const m = location.hash.match(/[#&]k=([^&]+)/);
-  if (m) {
-    localStorage.setItem('shuseki.key', decodeURIComponent(m[1]));
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-  return localStorage.getItem('shuseki.key') || '';
-})();
+// 合言葉はなし（2026-12-22 ユーザー指定「合言葉いらん」）。前に配った URL の「#k=…」と、覚えていた分は消す
+if (/[#&]k=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+try { localStorage.removeItem('shuseki.key'); } catch (e) {}
 
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const WEEK = ['日','月','火','水','木','金','土'];
@@ -269,7 +263,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&a
 
 /** Apps Script を呼ぶ（GAS 版の google.script.run の代わり） */
 async function api(fn, arg) {
-  const q = new URLSearchParams({ api: fn, k: KEY, t: Date.now() });
+  const q = new URLSearchParams({ api: fn, t: Date.now() });
   if (fn === 'getFileData') q.set('ymd', arg);
   else if (arg !== undefined) q.set('p', JSON.stringify(arg));
   let res;
@@ -305,10 +299,6 @@ function nowStr() {
 
 // ===== 起動 =====
 async function init() {
-  if (!KEY) {
-    $('#list').innerHTML = '<div class="empty">合言葉が入っていません<br><small>配られた URL（最後に「#k=…」が付いたもの）から開いてください</small></div>';
-    return;
-  }
   try {
     await loadDates();
     setInterval(() => {
