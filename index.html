@@ -306,6 +306,8 @@ function nowStr() {
 // ===== 起動 =====
 async function init() {
   try {
+    loadZumen();
+    setInterval(loadZumen, 30 * 60000);
     await loadDates();
     setInterval(() => {
       if (!document.hidden && !Object.keys(S.busy).length && S.fileId && $('#scanner').hidden) loadFile(true);
@@ -578,8 +580,22 @@ function otherHtml(i) {
 
 // 図面（2026-12-22 ユーザー指定）：社内ネットワークの中だけで、共有フォルダの図面を直接見る。窓口は PC「LASER」の 図面サーバー.ps1
 const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
+// 図面フォルダに図面が無いと確かめた記号には「図面」ボタンを出さない（社内の PC が 1 時間ごとに記号の名前だけ送ってくる）。
+// 一覧が読めないとき・まだ確かめていない新しい記号は、ボタンを出したままにする
+const zkey = s => hw(s).replace(/\s+/g, ' ').trim();
+let zumenNone = new Set((cacheLoad('zumen') || {}).none || []);
+async function loadZumen() {
+  try {
+    const j = await (await fetch('https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec' + '?api=getZumen&t=' + Date.now(), { cache: 'no-store' })).json();
+    if (!j.ok || !j.result || !Array.isArray(j.result.none)) return;
+    const same = j.result.none.length === zumenNone.size && j.result.none.every(k => zumenNone.has(k));
+    zumenNone = new Set(j.result.none);
+    cacheSave('zumen', j.result);
+    if (!same && S.data && $('#scanner').hidden && !Object.keys(S.busy).length && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render();
+  } catch (e) {}
+}
 // 図面番号のない板（P 3.2X 80X 200 など）には出さない
-const zumenHtml = i => /^P[MZ]?\s*[\d.]+\s*X[\d\sX.]+$/i.test(ediText(hw(i.edi))) ? '' : `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(ediText(hw(i.edi)))}" target="zumen" rel="noopener">図面</a>`;
+const zumenHtml = i => /^P[MZ]?\s*[\d.]+\s*X[\d\sX.]+$/i.test(ediText(hw(i.edi))) || zumenNone.has(zkey(i.edi)) ? '' : `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(ediText(hw(i.edi)))}" target="zumen" rel="noopener">図面</a>`;
 
 function itemHtml(i, peers, show) {
   const has3h = i.h3 && i.h3 !== '-' && i.h3 !== '－';
