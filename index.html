@@ -456,7 +456,9 @@ function render() {
   const tagOf = i => (i.tag && i.tag !== '-' && i.tag !== '－') ? String(i.tag).trim() : '';
   // 菰野（岡山）だけは 作成場所ごと（2026-12-22 ユーザー指定）
   const byMaker = !!sh.dateName;
-  const groupOf = i => byMaker ? String(i.maker || '').trim() : tagOf(i);
+  // L を含む作成場所（L+曲げ・L+コーワ など）は「L」ひとつにまとめる（2026-12-22 ユーザー指定）
+  const makerOf = i => { const m = String(i.maker || '').trim(); return /L/i.test(hw(m)) ? 'L' : m; };
+  const groupOf = i => byMaker ? makerOf(i) : tagOf(i);
   const groups = [];
   items.forEach(i => {
     const g = groupOf(i);
@@ -473,7 +475,7 @@ function render() {
     const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
     const facs = [...new Set(allInGroup.map(i => i.factory).filter(Boolean))];
     const mds = [...new Set(allInGroup.map(i => i.mDate).filter(Boolean))].sort((a, b) => nd(a).localeCompare(nd(b), 'ja', { numeric: true }));
-    const show = { factory: facs.length > 1, mDate: mds.length > 1, byMaker, tag: byMaker };     // 帯に書けないもの（2 つ以上あるもの）は品目ごとに出す
+    const show = { factory: facs.length > 1, mDate: mds.length > 1, maker: !byMaker || allInGroup.some(i => String(i.maker || '').trim() !== g.k), tag: byMaker };     // 帯に書けないもの（2 つ以上あるもの）は品目ごとに出す
     const head = `<div class="ghead"${facs.length === 1 ? colorStyle(colorOf(FACTORY_COLORS, facs[0])) : ''}>`
       + `<span class="gplace">${esc(g.k || (byMaker ? '（作成場所なし）' : '（印刷タグなし）'))}</span>`
       + facs.map(f => `<span class="gfac"${colorStyle(colorOf(FACTORY_COLORS, f))}>${esc(f)}</span>`).join('')
@@ -531,7 +533,7 @@ function itemHtml(i, peers, show) {
     show.factory && i.factory && `<span class="fac"${colorStyle(colorOf(FACTORY_COLORS, i.factory))}>${esc(i.factory)}</span>`,
     i.place && `<span class="place"><span class="k">納入</span>${esc(i.place)}</span>`,
     show.mDate && i.mDate && `<span><span class="k">M工程日</span>${esc(shortDate(i.mDate))}</span>`,
-    !show.byMaker && i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
+    show.maker && i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
     show.tag && i.tag && i.tag !== '-' && i.tag !== '－' && `<span><span class="k">タグ</span>${esc(i.tag)}</span>`,
   ].filter(Boolean).join('');
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
