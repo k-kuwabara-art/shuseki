@@ -80,7 +80,7 @@
   .ghead .grest { margin-left: auto; font-size: 14px; color: #33415a; }
   /* 品目（1 行で詰めて表示）：チェック ｜ 記号・納入・作成 ｜ 数量・備考 */
   .item {
-    display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; align-items: center;
+    display: grid; grid-template-columns: 42px 1fr auto; gap: 0 8px; align-items: center;
     background: var(--card); border-bottom: 1px solid #e2e6ec; padding: 2px 8px 2px 5px; min-height: 44px;
   }
   .group .item:first-of-type { border-top-left-radius: 8px; border-top-right-radius: 8px; }
@@ -99,8 +99,9 @@
   .main { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 10px; min-width: 0; }
   .edi {
     font-size: 20px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2;   /* 番号の途中で折り返さない（空白で折り返す） */
+    word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2;   /* 折り返しは必ず「-」の前だけ（空白では折り返さない。2026-12-22 ユーザー指定） */
   }
+  @media (max-width: 350px) { .item .edi { font-size: 15px; } }
   .item.done .edi { color: #3b6446; }
   /* 記号の見間違い対策：同じ見出しの似た記号と違うところ（寸法・番号）を赤字＋黄色地に */
   .edi .w { white-space: nowrap; }
@@ -128,8 +129,8 @@
   .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
-  .otherdone { margin-top: 3px; }
-  .otherdone span { display: inline-block; font-size: 13px; font-weight: 700; color: #7a4b00; background: #fff1cc; border: 1px solid #e3b04b; border-radius: 6px; padding: 1px 8px; margin: 0 4px 2px 0; }
+  .item > .otherdone { grid-column: 2 / -1; margin: 0 0 2px; line-height: 1.25; }   /* 行の下いっぱいに 1 行で小さく */
+  .otherdone span { display: inline-block; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 600; color: #7a4b00; background: #fff1cc; border: 1px solid #e3b04b; border-radius: 4px; padding: 0 5px; margin: 0 3px 1px 0; }
   .otherdone span.work { color: #1d4e89; background: #e6f0fb; border-color: #9dbfe6; }
   .otherdone span.part { color: #555; background: #f1f1f3; border-color: #c9c9d0; }
   .notetxt { font-size: 13px; color: var(--note); }
@@ -538,11 +539,11 @@ function ediHtml(edi, peers) {
     else if (d.length === best) d.forEach(k => diff.add(k));
   });
   const hot = new Set([...diff].map(k => idx[k]));
-  // 空白で区切ったかたまり（187-D など）は途中で折り返さない
+  // 折り返しは「-」の前だけ（例 PM4.5X 50X 90 ／ -AD1225）。空白では折り返さない
   let out = '', w = '';
   toks.forEach((t, n) => {
-    if (/^\s+$/.test(t)) { out += `<span class="w">${w}</span> `; w = ''; }
-    else w += hot.has(n) ? `<span class="sd">${esc(t)}</span>` : esc(t);
+    if (/^[-－‐−]/.test(t) && w) { out += `<span class="w">${w}</span><wbr>`; w = ''; }
+    w += hot.has(n) ? `<span class="sd">${esc(t)}</span>` : esc(t);
   });
   return out + `<span class="w">${w}</span>`;
 }
@@ -587,8 +588,8 @@ function itemHtml(i, peers, show) {
   const sh = curSheet();
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${otherHtml(i)}${doneinfo}${note}</div>
-    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>
+    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
+    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>${otherHtml(i)}
   </div>`;
 }
 
@@ -856,7 +857,7 @@ async function doneFromScan(tag, m) {
 }
 
 function itemSummary(it, sheet) {
-  return `<div class="edi">${esc(it.edi)}</div>
+  return `<div class="edi">${ediHtml(it.edi, [])}</div>
     <div class="row2"><span>数量 <b>${esc(it.qty)}</b></span><span>納入 <b>${esc(it.place)}</b></span><span>M工程日 <b>${esc(shortDate(it.mDate))}</b></span><span>${esc(it.factory)}</span><span>${esc(sheet.trim())}</span></div>
     ${it.maker ? `<div class="row2"><span>作成 ${esc(it.maker)}</span>${it.tag && it.tag !== '-' ? `<span>タグ ${esc(it.tag)}</span>` : ''}</div>` : ''}`;
 }
@@ -870,13 +871,13 @@ function showScan() {
       ${c.qtyDiff ? `<div class="qtywarn">⚠ タグの数量 ${esc(c.tag.qty)} ／ リストの数量 ${esc(it.qty)}</div>` : ''}
       <div class="acts"><button class="bigok" data-sact="ok">✓ 完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'looking') {
-    el.innerHTML = `<div class="sres"><div class="head">M工程日が合いません。ほかの出荷日から探しています…</div><div class="edi">${esc(c.tag.edi)}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>タグのM工程日 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div></div>`;
+    el.innerHTML = `<div class="sres"><div class="head">M工程日が合いません。ほかの出荷日から探しています…</div><div class="edi">${ediHtml(c.tag.edi, [])}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>タグのM工程日 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div></div>`;
   } else if (c.state === 'cands' || c.state === 'csaving') {
     const saving = c.state === 'csaving';
     const sum = candSum(c), want = Number(String(c.tag.qty).replace(/,/g, '')) || 0;
     const allDone = c.cands.every(x => x.done);
     el.innerHTML = `<div class="sres warn"><div class="head">${allDone ? 'この品目はすべて完了しています' : 'M工程日が変わっています。完了にするものを選んでください'}</div>
-      <div class="edi">${esc(c.tag.edi)}</div>
+      <div class="edi">${ediHtml(c.tag.edi, [])}</div>
       <div class="row2"><span>タグ：M工程日 <b>${esc(shortDate(c.tag.mDate) || '—')}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span><span>納入 <b>${esc(c.tag.place)}</b></span></div>
       ${c.cands.map((x, n) => `<button class="pick cand${c.sel[x.key] ? ' on' : ''}" data-sact="tog" data-n="${n}"${x.done || saving ? ' disabled' : ''}>
         <span class="box">${x.done ? '済' : c.sel[x.key] ? '✓' : ''}</span>
@@ -885,7 +886,7 @@ function showScan() {
       <div class="acts">${allDone ? '' : `<button class="bigok" data-sact="cdone"${saving ? ' disabled' : ''}>${saving ? '保存中…' : '✓ 選んだものを完了にする'}</button>`}<button class="bigno" data-sact="cancel"${saving ? ' disabled' : ''}>${allDone ? '閉じる' : 'やめる'}</button></div></div>`;
   } else if (c.state === 'cdone') {
     el.innerHTML = `<div class="sres ${c.ng.length ? 'ng' : 'ok'}"><div class="head">${c.ng.length ? `✕ ${c.ng.length} 件を保存できませんでした` : `✓ ${c.ok.length} 件を完了にしました`}</div>
-      <div class="edi">${esc(c.tag.edi)}</div>
+      <div class="edi">${ediHtml(c.tag.edi, [])}</div>
       ${c.ok.map(x => `<div class="row2">✓ ${esc(dateLabel(x.ship))}　M工程日 ${esc(shortDate(x.mDate))}　${esc(x.qty)}枚　${esc(x.list)}</div>`).join('')}
       ${c.ng.map(x => `<div class="row2">✕ ${esc(dateLabel(x.ship))}　${esc(x.qty)}枚（もう一度読み取ってください）</div>`).join('')}
       <div class="row2">次のタグを読み取れます</div></div>`;
