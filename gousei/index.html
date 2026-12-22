@@ -44,7 +44,9 @@
   .scanbig { width: 100%; max-width: 560px; height: 54px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
   .scanbig:active { filter: brightness(.9); }
   .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .title { font-weight: 700; font-size: 19px; margin-right: auto; }
+  .title { font-weight: 700; font-size: 19px; }
+  /* 集積チェックへ行くボタン（2026-12-22 ユーザー指定） */
+  .goapp { margin-right: auto; display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 8px; background: #1559b5; border: 1px solid #6fa3ea; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .ctl { height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: #fff; }
   select.ctl { padding-right: 28px; }
   #staff.need { border-color: var(--warn); background: var(--warnbg); }
@@ -249,6 +251,7 @@
   <header>
     <div class="bar">
       <div class="title">集中合成チェック</div>
+      <a class="goapp" href="/shuseki/">⇄ 集積へ</a>
       <select id="date" class="ctl" aria-label="本社出荷日"></select>
       <select id="staff" class="ctl" aria-label="担当者"></select>
       <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻ 更新</button>
