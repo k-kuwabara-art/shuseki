@@ -100,7 +100,7 @@
   .thead .tag.tag-k { background: #ffd54a; color: #3a2a00; border-color: #ffd54a; font-size: 16px; }
   .thead .tkno { font-size: 12px; opacity: .8; font-family: var(--mono); }
   .thead .trest { margin-left: auto; font-size: 15px; font-weight: 700; white-space: nowrap; }
-  .tei .tcols, .tei .trow { display: grid; gap: 0; padding: 0; grid-template-columns: 52px minmax(120px, 34%) 1fr 92px; align-items: center; }
+  .tei .tcols, .tei .trow { display: grid; gap: 0; padding: 0; grid-template-columns: 52px minmax(120px, 34%) 1fr 150px; align-items: center; }
   .tcols { background: #f1f3f6; border-bottom: 1px solid #cfd5de; font-size: 12px; color: var(--sub); font-weight: 700; padding: 2px 0; }
   .tcols > div { padding: 0 10px; } .tcols .r { text-align: right; }
   .tei .trow { background: var(--tint, #fff); border-top: 1px solid #e3e7ee; min-height: 54px; border-left: 8px solid var(--tei); }
@@ -114,7 +114,8 @@
   .tc-sym .sp { font-weight: 600; color: #4a5263; }
   .tc-sym .sd { font-weight: 800; color: #b3261e; background: #fff1c2; border-radius: 4px; padding: 0 3px; margin-left: 1px; box-shadow: inset 0 -3px 0 #f2b600; }
   .tc-sym .meta { margin-top: 2px; }
-  .tc-qty { text-align: right; }
+  .tc-qty { text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .tc-qty > .tq { min-width: 0; }
   .tc-qty .qty { font-size: 28px; }
   .tc-qty .boxes { margin-top: 3px; flex-wrap: wrap; justify-content: flex-end; white-space: normal; padding: 2px 6px; max-width: 100%; box-sizing: border-box; }
   .tc-qty .boxes span { flex-basis: 100%; text-align: right; margin-left: 0; white-space: nowrap; }   /* 入数 は下の行へ（スマホで見切れないように） */
@@ -125,6 +126,7 @@
   .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
   @media (max-width: 560px) {
     .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 78px; }
+    .tc-qty { flex-direction: column; align-items: flex-end; gap: 3px; }
     .seg { max-width: 100%; } .seg button { padding: 0 9px; font-size: 15px; }
     .listbar .tabs { gap: 5px; } .listbar .tab { padding: 0 8px; font-size: 15px; } .tab .cnt { margin-left: 4px; font-size: 12px; }   /* 集中看板・集中邸別・三重 が 1 行に入るように */
     .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
@@ -179,7 +181,10 @@
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .notetxt { font-size: 13px; color: var(--note); }
-  .right { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
+  .right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .right > .tq { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .notebtn { flex: 0 0 auto; white-space: nowrap; }
+  .notetxt { font-weight: 700; overflow-wrap: anywhere; flex-basis: 100%; }
   .boxes { display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 8px; border-radius: 6px; background: #e4f0ff; border: 1px solid #8fb8ec; color: #0b3d7a; line-height: 1.1; white-space: nowrap; }
   .boxes b { font-size: 19px; font-family: var(--mono); }
   .boxes small { font-size: 12px; }
@@ -593,8 +598,8 @@ function teiHtml(g, allInGroup, gi, no, of) {
     return `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
       <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
       <div class="tc-com">${first ? esc(i.common || '（なし）') : '<span class="same">〃</span>'}</div>
-      <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}</div>
-      <div class="tc-qty"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>
+      <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}${noteHtml(i)}</div>
+      <div class="tc-qty"><div class="tq"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
     </div>`;
   }).join('');
   return `<section class="tei" style="--tei:${color}">
@@ -612,6 +617,10 @@ function teiHtml(g, allInGroup, gi, no, of) {
 function setTopH() { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); }
 window.addEventListener('resize', setTopH);
 
+// 備考（2026-12-22 ユーザー指定「集中合成 これも備考欄」。集積チェックと同じ）
+const NOTE_BTN = '<button class="notebtn" data-act="note">備考</button>';
+function noteHtml(i) { return i.note ? `<div class="notetxt">備考：${esc(i.note)}</div>` : ''; }
+
 function itemHtml(i) {
   const meta = [
     !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
@@ -622,9 +631,9 @@ function itemHtml(i) {
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${esc(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}</div>
-    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${Number(i.boxes) > 0
-      ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>
+    <div class="main"><div class="edi">${esc(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}${noteHtml(i)}</div>
+    <div class="right"><div class="tq"><div class="qty">${esc(i.qty)}<small>枚</small></div>${Number(i.boxes) > 0
+      ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
   </div>`;
 }
 
@@ -674,6 +683,19 @@ async function toggle(row) {
   const to = !it.done;
   if (!to && !confirm(`「${it.kigou}」の完了を取り消しますか？`)) return;
   await setItemDone(S.sheet, it, to);
+}
+
+async function editNote(row) {
+  const it = findItem(S.sheet, row);
+  if (!it || S.busy[key(it)]) return;
+  const v = prompt(`「${it.kigou}」の備考`, it.note || '');
+  if (v === null || v.trim() === (it.note || '')) return;
+  const k = key(it); S.busy[k] = true; render();
+  try {
+    const upd = await api('setNote', { key: it.key, kigou: it.kigou, note: v.trim() });
+    Object.assign(it, upd); cacheSave('d' + S.fileId, S.data); toast('備考を保存しました');
+  } catch (e) { toast((e && e.message) || '保存できませんでした', true); }
+  finally { delete S.busy[k]; render(); }
 }
 
 function clearRecent() { S.recent = {}; }
@@ -1012,6 +1034,7 @@ document.addEventListener('click', e => {
   const item = b.closest('.item'); if (!item) return;
   const row = +item.dataset.row;
   if (b.dataset.act === 'toggle') toggle(row);
+  if (b.dataset.act === 'note') editNote(row);
 });
 $('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); });
 $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
