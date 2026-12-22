@@ -367,9 +367,14 @@ async function prefetch(r) {
   }
 }
 
+// 集積しない印刷タグ（画面に出さない。2026-12-22 ユーザー指定「金物【AC/AD】 印刷タグ いらない 集積しないので」）
+const HIDE_TAGS = ['金物【AC/AD】'];
+function hiddenTag(t) { const n = hw(t).replace(/\s/g, '').toUpperCase(); return HIDE_TAGS.some(x => hw(x).toUpperCase() === n); }
+
 function setData(d, stale) {
   if (!d || d.fileId !== S.fileId) return;        // 途中で日付が変わった
   if (Object.keys(S.busy).length) return;         // 書き込み中は上書きしない
+  d = { ...d, sheets: d.sheets.map(s => ({ ...s, items: s.items.filter(i => !hiddenTag(i.tag)) })) };
   S.data = d; S.stale = !!stale;
   if (!d.sheets.some(s => s.name === S.sheet)) {
     const saved = localStorage.getItem('shuseki.sheet');
