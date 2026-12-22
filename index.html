@@ -130,6 +130,8 @@
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .otherdone { margin-top: 3px; }
   .otherdone span { display: inline-block; font-size: 13px; font-weight: 700; color: #7a4b00; background: #fff1cc; border: 1px solid #e3b04b; border-radius: 6px; padding: 1px 8px; margin: 0 4px 2px 0; }
+  .otherdone span.work { color: #1d4e89; background: #e6f0fb; border-color: #9dbfe6; }
+  .otherdone span.part { color: #555; background: #f1f1f3; border-color: #c9c9d0; }
   .notetxt { font-size: 13px; color: var(--note); }
   .right { display: flex; align-items: center; gap: 8px; }
   .qty { min-width: 52px; text-align: right; font-size: 23px; font-weight: 700; line-height: 1; }
@@ -258,7 +260,7 @@ const S = {
   files: [], staffList: [], fileId: null, data: null, sheet: null,
   staff: localStorage.getItem('shuseki.staff') || '',
   onlyTodo: true, factory: '', maker: '', q: '',
-  busy: {}, recent: {},
+  busy: {}, recent: {}, work: {},
 };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -352,6 +354,22 @@ function showBoot(r, stale) {
   if (!fresh && !stale) loadFile(!!d);
 }
 
+/**
+ * レーザー・溶接の QRコード履歴で済んでいるものを、リストを出した後から読んで足す（表示だけ。チェックは入れない。2026-12-22 ユーザー指定）。
+ * 読めなくても、ふつうのチェックはそのまま使える。同じ日は 5 分に 1 回まで。
+ */
+async function loadWork(id) {
+  const w = S.work[id];
+  if (w && Date.now() - w.t < 300000) return;
+  S.work[id] = { t: Date.now(), map: w ? w.map : {} };
+  try {
+    const r = await api('getWork', { ymd: id });
+    if ((r.errors || []).length) console.warn(r.errors.join(' / '));
+    S.work[id].map = r.map || {};
+    if (S.fileId === id && S.data) render();
+  } catch (e) { S.work[id].t = Date.now() - 240000; console.warn(e.message); }   // 1 分後にもう一度
+}
+
 /** 近い出荷日を先に読んでおく（日付を切り替えたときにすぐ出るように） */
 async function prefetch(r) {
   if (prefetch.done) return; prefetch.done = true;
@@ -377,6 +395,7 @@ function setData(d, stale) {
     S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
   }
   render();
+  if (!stale) loadWork(d.fileId);
 }
 
 function renderStaff() {
@@ -546,10 +565,11 @@ function otherDone(i) {
   return here.concat((i.other || []).filter(o => !seen.has(o.list)));
 }
 function otherHtml(i) {
-  const o = otherDone(i);
-  if (!o.length) return '';
+  const o = otherDone(i), w = ((S.work[S.fileId] || {}).map || {})[i.key] || [];
+  if (!o.length && !w.length) return '';
   const at = s => { const m = String(s || '').match(/^\d{4}\/(\d{1,2}\/\d{1,2})\s+(\d{1,2}:\d{2})/); return m ? m[1] + ' ' + m[2] : String(s || ''); };
-  return `<div class="otherdone">${o.map(x => `<span>${[x.list.trim(), x.staff, at(x.doneAt), '済み'].filter(Boolean).map(esc).join('　')}</span>`).join('')}</div>`;
+  return `<div class="otherdone">${o.map(x => `<span>${[x.list.trim(), x.staff, at(x.doneAt), '済み'].filter(Boolean).map(esc).join('　')}</span>`).join('')}${
+    w.map(x => `<span class="${x.state === '済み' ? 'work' : 'part'}">${[x.src, x.staff, at(x.at), x.state].filter(Boolean).map(esc).join('　')}</span>`).join('')}</div>`;
 }
 
 function itemHtml(i, peers, show) {
