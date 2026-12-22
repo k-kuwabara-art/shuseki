@@ -131,6 +131,10 @@
     .listbar .tabs { gap: 5px; } .listbar .tab { padding: 0 8px; font-size: 15px; } .tab .cnt { margin-left: 4px; font-size: 12px; }   /* 集中看板・集中邸別・三重 が 1 行に入るように */
     .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
   }
+  @media (max-width: 420px) {   /* 狭いスマホ：記号が欄に収まるように余白を詰める */
+    .tei .tcols, .tei .trow { grid-template-columns: 48px 88px 1fr 78px; }
+    .tcols > div, .trow > div { padding-left: 6px; padding-right: 6px; } .tc-sym .edi { letter-spacing: 0; }
+  }
   /* 入数で分かれた現品票の読取の進み */
   .meta > span.scanp { background: #ffe9b0; color: #6a4300; font-weight: 700; font-size: 14px; border: 1px solid #f2b600; }
   .sprog { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; padding: 6px 10px; background: #fff7dc; border: 1px solid #f2d27a; border-radius: 8px; font-size: 16px; }
@@ -171,6 +175,7 @@
     font-size: 20px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
     word-break: break-all; line-height: 1.2;
   }
+  .edi .w, .tc-com .w { white-space: nowrap; }   /* 折り返しは「-」の前だけ */
   .item.done .edi { color: #3b6446; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .meta > span { display: inline-flex; align-items: baseline; gap: 4px; background: #f0f2f5; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
@@ -559,14 +564,23 @@ function teiNameHtml(p) {
     .replace(/様/, '<span class="sama">様</span>');
 }
 // 記号：同じ共通部番の中でほかと違うところ（3CM1-10F【D】と 3CM1-10F【U】など）を色で目立たせる
+// 記号の折り返しは必ず「-」の前だけ（例 3CM3 ／ -21EU(A)。2026-12-22 ユーザー指定、集積チェックと同じ）。n を渡すと、n 文字目から後ろを目立たせる
+function dashHtml(s, n) {
+  let at = 0;
+  return String(s || '').split(/(?=[-－‐−])/).map(c => {
+    const k = n === undefined ? -1 : Math.max(0, Math.min(c.length, n - at));
+    at += c.length;
+    return `<span class="w">${k < 0 ? esc(c) : (k ? `<span class="sp">${esc(c.slice(0, k))}</span>` : '') + (k < c.length ? `<span class="sx sd">${esc(c.slice(k))}</span>` : '')}</span>`;
+  }).join('<wbr>');
+}
 function symHtml(sym, peers) {
   const s = String(sym || '');
   const others = peers.filter(x => x !== s);
-  if (!others.length) return `<span class="sx">${esc(s)}</span>`;
+  if (!others.length) return `<span class="sx">${dashHtml(s)}</span>`;
   let n = 0; // ほかの記号と共通の先頭の長さ（いちばん長く一致するもの）
   others.forEach(o => { let k = 0; while (k < s.length && k < o.length && s[k] === o[k]) k++; n = Math.max(n, k); });
-  if (n <= 0 || n >= s.length) return `<span class="sx">${esc(s)}</span>`;
-  return `<span class="sp">${esc(s.slice(0, n))}</span><span class="sx sd">${esc(s.slice(n))}</span>`;
+  if (n <= 0 || n >= s.length) return `<span class="sx">${dashHtml(s)}</span>`;
+  return dashHtml(s, n);
 }
 const TEI_COLORS = ['#1f3a68', '#0f5e55', '#6b3b12', '#5a2a6e', '#7a1f3d', '#2f4f1f'];
 const COMMON_TINTS = ['#eef4ff', '#fff6e5', '#ecf8ef', '#fbeef6', '#eef7f9', '#f5f0ff'];
@@ -597,7 +611,7 @@ function teiHtml(g, allInGroup, gi, no, of) {
     ].filter(Boolean).join('');
     return `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
       <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
-      <div class="tc-com">${first ? esc(i.common || '（なし）') : '<span class="same">〃</span>'}</div>
+      <div class="tc-com">${first ? `<span>${dashHtml(i.common || '（なし）')}</span>` : '<span class="same">〃</span>'}</div>
       <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}${noteHtml(i)}</div>
       <div class="tc-qty"><div class="tq"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
     </div>`;
@@ -631,7 +645,7 @@ function itemHtml(i) {
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${esc(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}${noteHtml(i)}</div>
+    <div class="main"><div class="edi">${dashHtml(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}${noteHtml(i)}</div>
     <div class="right"><div class="tq"><div class="qty">${esc(i.qty)}<small>枚</small></div>${Number(i.boxes) > 0
       ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
   </div>`;
@@ -919,7 +933,7 @@ function scanProg(it, add) {
 }
 
 function itemSummary(it, sheet) {
-  return `<div class="edi">${esc(it.kigou)}</div>
+  return `<div class="edi">${dashHtml(it.kigou)}</div>
     <div class="row2"><span>${esc(it.cust)}</span>${it.proj ? `<span>${sheet === '三重' ? '札' : '邸名'} <b>${esc(it.proj)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
 `;
 }
