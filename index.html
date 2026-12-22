@@ -481,18 +481,20 @@ function render() {
   // L を含む作成場所（L+曲げ など）は「L」ひとつにまとめる。L+コーワ だけは別（2026-12-22 ユーザー指定）
   const makerOf = i => { const m = String(i.maker || '').trim(); return /L/i.test(hw(m)) && !/コーワ/.test(m.normalize('NFKC')) ? 'L' : m; };
   const groupOf = i => byMaker ? makerOf(i) : tagOf(i);
+  // 同じ印刷タグでも工場が違えば別のまとまりにする（2026-12-22 ユーザー指定「工場違ったら分けて」）
+  const facOf = i => String(i.factory || '').trim();
   const groups = [];
   items.forEach(i => {
-    const g = groupOf(i);
-    let grp = groups.find(x => x.k === g);
-    if (!grp) groups.push(grp = { k: g, items: [] });
+    const g = groupOf(i), f = facOf(i);
+    let grp = groups.find(x => x.k === g && x.f === f);
+    if (!grp) groups.push(grp = { k: g, f, items: [] });
     grp.items.push(i);
   });
-  groups.sort((a, b) => !a.k - !b.k || a.k.localeCompare(b.k, 'ja', { numeric: true }));
+  groups.sort((a, b) => !a.k - !b.k || a.k.localeCompare(b.k, 'ja', { numeric: true }) || a.f.localeCompare(b.f, 'ja'));
   // 帯の中は 納入場所 → 工場 → M工程日 の順（同じ納入場所が並ぶように）
   const byPFM = (a, b) => nz(a.place).localeCompare(nz(b.place), 'ja', { numeric: true }) || (a.factory || '').localeCompare(b.factory || '', 'ja') || nd(a.mDate).localeCompare(nd(b.mDate), 'ja', { numeric: true });
   $('#list').innerHTML = staleBar() + groups.map(g => {
-    const allInGroup = sh.items.filter(i => groupOf(i) === g.k && (!S.factory || i.factory === S.factory) && (!S.maker || i.maker === S.maker));
+    const allInGroup = sh.items.filter(i => groupOf(i) === g.k && facOf(i) === g.f && (!S.maker || i.maker === S.maker));
     const rest = allInGroup.filter(i => !i.done).length;
     const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
     const facs = [...new Set(allInGroup.map(i => i.factory).filter(Boolean))];
