@@ -454,9 +454,12 @@ function render() {
 
   // 印刷タグごとにまとめる（2026-12-21 ユーザー指定）。タグの無いもの（-）は最後
   const tagOf = i => (i.tag && i.tag !== '-' && i.tag !== '－') ? String(i.tag).trim() : '';
+  // 菰野（岡山）だけは 作成場所ごと（2026-12-22 ユーザー指定）
+  const byMaker = !!sh.dateName;
+  const groupOf = i => byMaker ? String(i.maker || '').trim() : tagOf(i);
   const groups = [];
   items.forEach(i => {
-    const g = tagOf(i);
+    const g = groupOf(i);
     let grp = groups.find(x => x.k === g);
     if (!grp) groups.push(grp = { k: g, items: [] });
     grp.items.push(i);
@@ -465,14 +468,14 @@ function render() {
   // 帯の中は 納入場所 → 工場 → M工程日 の順（同じ納入場所が並ぶように）
   const byPFM = (a, b) => nz(a.place).localeCompare(nz(b.place), 'ja', { numeric: true }) || (a.factory || '').localeCompare(b.factory || '', 'ja') || nd(a.mDate).localeCompare(nd(b.mDate), 'ja', { numeric: true });
   $('#list').innerHTML = staleBar() + groups.map(g => {
-    const allInGroup = sh.items.filter(i => tagOf(i) === g.k && (!S.factory || i.factory === S.factory) && (!S.maker || i.maker === S.maker));
+    const allInGroup = sh.items.filter(i => groupOf(i) === g.k && (!S.factory || i.factory === S.factory) && (!S.maker || i.maker === S.maker));
     const rest = allInGroup.filter(i => !i.done).length;
-    const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ印刷タグの記号と比べる
+    const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
     const facs = [...new Set(allInGroup.map(i => i.factory).filter(Boolean))];
     const mds = [...new Set(allInGroup.map(i => i.mDate).filter(Boolean))].sort((a, b) => nd(a).localeCompare(nd(b), 'ja', { numeric: true }));
-    const show = { factory: facs.length > 1, mDate: mds.length > 1 };     // 帯に書けないもの（2 つ以上あるもの）は品目ごとに出す
+    const show = { factory: facs.length > 1, mDate: mds.length > 1, byMaker, tag: byMaker };     // 帯に書けないもの（2 つ以上あるもの）は品目ごとに出す
     const head = `<div class="ghead"${facs.length === 1 ? colorStyle(colorOf(FACTORY_COLORS, facs[0])) : ''}>`
-      + `<span class="gplace">${esc(g.k || '（印刷タグなし）')}</span>`
+      + `<span class="gplace">${esc(g.k || (byMaker ? '（作成場所なし）' : '（印刷タグなし）'))}</span>`
       + facs.map(f => `<span class="gfac"${colorStyle(colorOf(FACTORY_COLORS, f))}>${esc(f)}</span>`).join('')
       + (mds.length ? `<span class="gsub">M工程日 ${mds.map(m => esc(shortDate(m))).join('・')}</span>` : '')
       + `<span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>`;
@@ -528,7 +531,8 @@ function itemHtml(i, peers, show) {
     show.factory && i.factory && `<span class="fac"${colorStyle(colorOf(FACTORY_COLORS, i.factory))}>${esc(i.factory)}</span>`,
     i.place && `<span class="place"><span class="k">納入</span>${esc(i.place)}</span>`,
     show.mDate && i.mDate && `<span><span class="k">M工程日</span>${esc(shortDate(i.mDate))}</span>`,
-    i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
+    !show.byMaker && i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
+    show.tag && i.tag && i.tag !== '-' && i.tag !== '－' && `<span><span class="k">タグ</span>${esc(i.tag)}</span>`,
   ].filter(Boolean).join('');
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
   const note = i.note ? `<div class="notetxt">備考：${esc(i.note)}</div>` : '';
