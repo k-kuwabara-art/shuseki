@@ -184,6 +184,7 @@
   .meta > span.place .k { color: #4a6ea8; font-weight: 400; }
   .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
+  .meta > a.zumen { display: inline-flex; align-items: center; background: #fff; border: 1px solid #1d4e89; border-radius: 6px; padding: 2px 12px; font-size: 14px; font-weight: 700; color: #1d4e89; text-decoration: none; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .notetxt { font-size: 13px; color: var(--note); }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -608,6 +609,7 @@ function teiHtml(g, allInGroup, gi, no, of) {
       !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
       !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
       Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+      zumenHtml(i),
     ].filter(Boolean).join('');
     return `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
       <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
@@ -635,12 +637,17 @@ window.addEventListener('resize', setTopH);
 const NOTE_BTN = '<button class="notebtn" data-act="note">備考</button>';
 function noteHtml(i) { return i.note ? `<div class="notetxt">備考：${esc(i.note)}</div>` : ''; }
 
+// 図面（2026-12-22 ユーザー指定、集積チェックと同じ）：社内ネットワークの中だけで、共有フォルダの図面を直接見る
+const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
+function zumenHtml(i) { const k = hw(i.kigou).trim(); return k && `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(k)}" target="zumen" rel="noopener">図面</a>`; }
+
 function itemHtml(i) {
   const meta = [
     !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
     curSheet() && curSheet().byCommon && !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
     Number(i.tei) > 1 && `<span>${esc(i.tei)}<span class="k">邸</span></span>`,
     Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+    zumenHtml(i),
   ].filter(Boolean).join('');
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
