@@ -137,6 +137,7 @@
   .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
   .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
   .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
+  .datebar { font-size: 16px; color: #24561f; background: #e6f6e2; border: 1px solid #3f9a3a; border-radius: 8px; padding: 5px 12px; margin-bottom: 8px; }
   .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
   .foot a { color: var(--sub); }
   #toast {
@@ -549,7 +550,11 @@ function itemHtml(i, peers, show) {
   </div>`;
 }
 
-function staleBar() { return S.stale ? '<div class="stale">前回の内容を表示中・最新を読み込んでいます…</div>' : ''; }
+function staleBar() {
+  const n = (curSheet() || {}).dateName;         // 菰野（岡山）は 菰野出荷日 で分けている（2026-12-22 ユーザー指定）
+  return (n ? `<div class="datebar">${esc(n)}　<b>${esc(dateLabel(S.fileId).replace(' 出荷', ''))}</b></div>` : '')
+    + (S.stale ? '<div class="stale">前回の内容を表示中・最新を読み込んでいます…</div>' : '');
+}
 
 function foot() {
   const d = S.data;
@@ -728,6 +733,8 @@ function matchTag(tag) {
   // 同じ品目が 2 つのリストにあるとき（例：全工場【本社】と菰野（岡山））は、今開いているタブの方を使う
   const here = ms.filter(m => m.sheet === S.sheet);
   if (here.length) ms = here;
+  // 菰野出荷日のタブでは、同じ日付でも本社出荷日のリストとは別の日。岡山の札を他のタブで完了にせず、出荷日をまたいで探す
+  else if ((curSheet() || {}).dateName) ms = ms.filter(m => findItem(m.sheet, m.row).factory !== '岡山工場');
   if (!ms.length) { SC.cur = { state: 'looking', tag }; showScan(); lookOther(tag); return; }
   if (ms.length > 1) {
     const open = ms.filter(m => !findItem(m.sheet, m.row).done);
