@@ -128,7 +128,7 @@
   .meta > span.place .k { color: #4a6ea8; font-weight: 400; }
   .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
-  .meta > a.zumen { display: inline-flex; align-items: center; background: #fff; border: 1px solid #1d4e89; border-radius: 6px; padding: 2px 12px; font-size: 14px; font-weight: 700; color: #1d4e89; text-decoration: none; }
+  a.zumen { display: inline-flex; align-items: center; background: #fff; border: 1px solid #1d4e89; border-radius: 6px; padding: 1px 10px; font-size: 13px; line-height: 1.5; font-weight: 700; color: #1d4e89; text-decoration: none; font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; vertical-align: 2px; margin-left: 4px; white-space: nowrap; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .item > .otherdone { grid-column: 2 / -1; margin: 0 0 2px; line-height: 1.25; }   /* 行の下いっぱいに 1 行で小さく */
   .otherdone span { display: inline-block; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 600; color: #7a4b00; background: #fff1cc; border: 1px solid #e3b04b; border-radius: 4px; padding: 0 5px; margin: 0 3px 1px 0; }
@@ -195,6 +195,41 @@
   .logi .t { color: var(--sub); width: 64px; flex: 0 0 auto; }
   .logi .s { width: 70px; flex: 0 0 auto; font-weight: 700; }
   .logi .s.ok { color: var(--ok); } .logi .s.warn { color: #8a5300; } .logi .s.ng { color: var(--warn); }
+  /* ===== スマホ：上の帯を 2 段に詰めて、リストを多く出す（2026-12-22 ユーザー指定）。lg は広い画面だけの字、sm はスマホだけの字 ===== */
+  .sm { display: none; }
+  @media (max-width: 640px) {
+    .lg { display: none; } .sm { display: inline; }
+    header { padding: 4px 8px; }
+    header .title { display: none; }
+    .bar { gap: 6px; flex-wrap: nowrap; }
+    header .ctl, header .btn, .goapp { height: 34px; border-radius: 7px; }
+    header .ctl { appearance: none; -webkit-appearance: none; padding: 0 18px 0 8px; font-size: 16px; text-overflow: ellipsis;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; }
+    header #date { order: 1; flex: 0 0 auto; min-width: 116px; }
+    header #staff { order: 2; flex: 1 1 0; min-width: 0; }
+    header .btn { order: 3; flex: 0 0 auto; min-width: 36px; padding: 0; font-size: 18px; }
+    .goapp { order: 4; margin: 0; flex: 0 0 auto; padding: 0 7px; font-size: 13px; }
+    .listbar { flex-wrap: nowrap; padding: 4px 8px; gap: 8px; }
+    .listbar .tabs { gap: 5px; padding-bottom: 0; scrollbar-width: none; } .listbar .tabs::-webkit-scrollbar { display: none; }
+    .listbar .tab { height: 32px; padding: 0 10px; font-size: 14px; } .listbar .tab .cnt { margin-left: 5px; font-size: 13px; font-weight: 700; }
+    .listbar .prog { flex: 0 0 auto; min-width: 0; flex-direction: column-reverse; align-items: stretch; gap: 3px; }
+    .listbar .prog .track { flex: 0 0 4px; height: 4px; }
+    .prog .txt { font-size: 12px; text-align: center; line-height: 1.1; } .prog .txt b { font-size: 14px; }
+    .filterbar { padding: 5px 6px 0; }
+    .filterbar .filters { padding: 4px 6px; gap: 5px; border-radius: 9px; }
+    .chip { height: 32px; padding: 0 10px; font-size: 14px; }
+    #todo { flex: 0 0 auto; }
+    #factories { flex: 1 1 calc(100% - 110px); min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; } #factories::-webkit-scrollbar { display: none; }
+    #factories .chip { flex: 0 0 auto; }
+    .filters select.ctl, .filters input[type=search] { height: 34px; flex: 1 1 40%; min-width: 0; padding-left: 8px; font-size: 16px; }
+    .filters select.ctl { appearance: none; -webkit-appearance: none; padding-right: 18px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 6px center; }
+    main { padding: 5px 6px 74px; }
+    .group { margin-bottom: 6px; }
+    .actbar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); } .scanbig { height: 46px; font-size: 19px; border-radius: 11px; }
+    .ghead { gap: 2px 6px; padding: 3px 8px; } .ghead .gplace { font-size: 16px; } .ghead .gfac, .ghead .gsub { font-size: 12px; padding: 0 5px; } .ghead .grest { font-size: 13px; }
+    .item { gap: 0 6px; padding-right: 5px; } .right { gap: 5px; } .qty { min-width: 0; font-size: 21px; } .notebtn { padding: 0 6px; }
+    .meta { gap: 2px 4px; } .meta > span { font-size: 13px; padding: 0 5px; gap: 3px; } .meta > span.place { font-size: 14px; }
+  }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
@@ -203,10 +238,10 @@
   <header>
     <div class="bar">
       <div class="title">集積チェック</div>
-      <a class="goapp" href="/shuseki/gousei/">⇄ 集中合成へ</a>
+      <a class="goapp" href="/shuseki/gousei/">⇄ 集中合成<span class="lg">へ</span></a>
       <select id="date" class="ctl" aria-label="本社出荷日"></select>
       <select id="staff" class="ctl" aria-label="担当者"></select>
-      <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻ 更新</button>
+      <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻<span class="lg"> 更新</span></button>
     </div>
   </header>
   <nav class="listbar">
@@ -339,6 +374,7 @@ async function loadDates() {
   prefetch(r);
 }
 
+const optDate = s => matchMedia('(max-width: 640px)').matches ? s.replace(/ 出荷/, '') : s;   // スマホでは「出荷」を省いて幅を空ける
 function showBoot(r, stale) {
   S.files = r.files; S.staffList = r.staff;
   renderStaff();
@@ -348,7 +384,7 @@ function showBoot(r, stale) {
     $('#list').innerHTML = '<div class="empty">まだデータがありません<br><small>「集積管理」スプレッドシートの「CSV貼付」シートにデータを入れてください</small></div>';
     return;
   }
-  sel.innerHTML = S.files.map(f => `<option value="${esc(f.id)}">${esc(dateLabel(f.date))}</option>`).join('');
+  sel.innerHTML = S.files.map(f => `<option value="${esc(f.id)}">${esc(optDate(dateLabel(f.date)))}</option>`).join('');
   const keep = S.picked && S.files.find(f => f.id === S.fileId);
   const id = keep ? S.fileId : (S.files.find(f => f.id === r.pick) || S.files[S.files.length - 1]).id;
   sel.value = id; S.fileId = id;
@@ -438,20 +474,29 @@ function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.shee
 function setTopH() { document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px'); }
 window.addEventListener('resize', setTopH);
 
-function render() {
-  const d = S.data; if (!d) return;
+// 選んだタブが横にはみ出して隠れていたら、見えるところまで送る（リストを切り替えたときだけ）
+function showTab() {
+  const box = $('#tabs'), on = box.querySelector('.tab.on');
+  if (!on || showTab.last === S.sheet) return;
+  showTab.last = S.sheet;
+  const b = box.getBoundingClientRect(), t = on.getBoundingClientRect();
+  if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
+}
+
+function render() {  const d = S.data; if (!d) return;
   requestAnimationFrame(setTopH);
   $('#tabs').innerHTML = d.sheets.map(s => {
     const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${colorStyle(sheetColor(s.name))}>${esc(s.name.trim())}<span class="cnt">${all ? (done === all ? '✓ 完了' : `残り ${all - done}`) : '0件'}</span></button>`;
+    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${colorStyle(sheetColor(s.name))}>${esc(s.name.trim())}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span></button>`;
   }).join('');
 
+  requestAnimationFrame(showTab);
   const sh = curSheet();
   if (!sh) { $('#list').innerHTML = '<div class="empty">チェックできるシートがありません</div>'; return; }
 
   const done = sh.items.filter(i => i.done).length, all = sh.items.length;
   $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
-  $('#ptxt').innerHTML = `完了 <b>${done}</b> / ${all}　残り <b>${all - done}</b>`;
+  $('#ptxt').innerHTML = `<span class="lg">完了 </span><b>${done}</b> / ${all}<span class="lg">　残り <b>${all - done}</b></span>`;
 
   const factories = [...new Set(sh.items.map(i => i.factory).filter(Boolean))];
   if (S.factory && !factories.includes(S.factory)) S.factory = '';
@@ -612,7 +657,7 @@ function itemHtml(i, peers, show) {
   const sh = curSheet();
   return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''}</div><div class="meta">${meta}${zumenHtml(i)}</div>${doneinfo}${note}</div>
+    <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''} ${zumenHtml(i)}</div><div class="meta">${meta}</div>${doneinfo}${note}</div>
     <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>${otherHtml(i)}
   </div>`;
 }
