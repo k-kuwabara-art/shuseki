@@ -123,6 +123,13 @@
   .thead .tkno.md { font-size: 15px; font-weight: 700; opacity: 1; font-family: inherit; background: rgba(255,255,255,.18); border-radius: 5px; padding: 0 6px; }
   .tei .trow.done { background: var(--okbg); }
   .trow.done .tc-com, .trow.done .sp { color: #5f8a68; }
+  /* 二重チェックの 1 回目だけ済んだ行：薄い黄色。2 回目で緑の完了になる */
+  .tei .trow.first { background: #fff0a8; }
+  .trow.first .chk { background: #f2b600; border-color: #d99e00; color: #3a2a00; font-weight: 800; font-size: 20px; }
+  .trow.first .chk svg { display: none; }
+  .trow.first .chk::after { content: '1'; }
+  .firstinfo { margin-top: 2px; font-size: 13px; font-weight: 700; color: #6a4300; }
+  .meta > span.dblmark { background: #fff; color: #6a4300; border: 1px solid #f2b600; font-weight: 700; }
   .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
   @media (max-width: 560px) {
     .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 78px; }
@@ -654,12 +661,13 @@ function teiHtml(g, allInGroup, gi, no, of) {
       !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
       !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
       Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+      i.dbl && !i.done && !i.at1 && '<span class="dblmark">二重チェック</span>',
       zumenHtml(i),
     ].filter(Boolean).join('');
-    return `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
-      <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
+    return `<div class="trow item${i.done ? ' done' : ''}${isFirst(i) ? ' first' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
+      <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : i.dbl ? (i.at1 ? '2回目のチェックを付ける' : '1回目のチェックを付ける') : '完了にする'}">${CHECK_SVG}</button></div>
       <div class="tc-com">${first ? `<span>${dashHtml(i.common || '（なし）')}</span>` : '<span class="same">〃</span>'}</div>
-      <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}${noteHtml(i)}</div>
+      <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${firstHtml(i)}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}${noteHtml(i)}</div>
       <div class="tc-qty"><div class="tq"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
     </div>`;
   }).join('');
@@ -668,7 +676,7 @@ function teiHtml(g, allInGroup, gi, no, of) {
       <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}${mie ? '組' : '邸'}</small></span>
       <span class="tname">${mie ? mieNameHtml(g.proj) : teiNameHtml(g.proj)}</span>
       ${proj ? `<span class="tkno${mie ? ' md' : ''}">${esc(proj)}</span>` : ''}
-      <span class="trest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span>
+      <span class="trest">${rest.length ? `残り ${rest.length}件・${restQ}枚${rest.some(isFirst) ? `（1回目済 ${rest.filter(isFirst).length}件）` : ''}` : '✓ 完了'}</span>
     </div>
     <div class="tcols"><div></div><div>共通部番</div><div>記号</div><div class="r">数量</div></div>
     ${rows}
@@ -724,6 +732,15 @@ function foot() {
   return `<div class="foot">${esc(d.loadedAt)} 時点　<a href="${esc(d.url)}" target="_blank" rel="noopener">スプレッドシートを開く</a></div>`;
 }
 
+// ===== 二重チェック（三重タブの菰野だけ。2026-12-23 ユーザー指定）=====
+// i.dbl … 対象の品目、i.at1／i.staff1 … 1 回目の時刻と担当者。1 回目と違う担当者が 2 回目を付けると完了
+const isFirst = i => !!(i.dbl && i.at1 && !i.done);
+const sameAsFirst = i => { const n = s => String(s || '').replace(/[\s　]/g, ''); return [i.staff1, ...String(i.staff1 || '').split('・')].some(x => n(x) === n(S.staff)); };
+function firstHtml(i) {
+  if (!i.dbl || !i.at1) return '';
+  return `<div class="firstinfo">1回目 ${esc(i.at1)}　${esc(i.staff1)}${i.done ? '' : '<br>2回目は別の担当者'}</div>`;
+}
+
 function keyOf(sheet, row) { return S.fileId + '|' + sheet + '|' + row; }
 function key(i) { return keyOf(S.sheet, i.row); }
 function findItem(sheet, row) {
@@ -738,12 +755,16 @@ function sheetLabel(name) { return LIST_LABELS[name] || name; }
 /** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
 async function setItemDone(sheet, it, to) {
   const k = keyOf(sheet, it.row); if (S.busy[k]) return false;
-  const prev = Object.assign({}, it);
-  Object.assign(it, { done: to, doneAt: to ? nowStr() : '' });
-  if (to && S.staff) it.staff = S.staff;
+  const prev = Object.assign({ at1: '', staff1: '' }, it);
+  const first = !!it.dbl && !it.done && (to ? !it.at1 : true);     // 二重チェックの 1 回目を付ける／取り消す
+  if (first) Object.assign(it, { at1: to ? nowStr() : '', staff1: to ? S.staff : '' });
+  else {
+    Object.assign(it, { done: to, doneAt: to ? nowStr() : '' });
+    if (to && S.staff) it.staff = S.staff;
+  }
   S.busy[k] = true; S.recent[k] = true; render();
   try {
-    const upd = await api('setDone', { key: it.key, kigou: it.kigou, done: to, staff: S.staff });
+    const upd = await api('setDone', { key: it.key, kigou: it.kigou, done: to, staff: S.staff, first });
     Object.assign(it, upd);
     cacheSave('d' + S.fileId, S.data);
     return true;
@@ -760,8 +781,12 @@ async function toggle(row) {
   const it = findItem(S.sheet, row);
   if (!it) return;
   if (!S.staff) { toast('先に右上で担当者を選んでください', true); $('#staff').focus(); return; }
+  if (isFirst(it) && sameAsFirst(it)) {     // 1 回目を付けた本人が押した：2 回目にはできないので、取り消しだけ聞く
+    if (confirm(`「${it.kigou}」の1回目は ${it.staff1} が付けています。\n2回目は別の担当者が付けてください。\n\n1回目を取り消しますか？`)) await setItemDone(S.sheet, it, false);
+    return;
+  }
   const to = !it.done;
-  if (!to && !confirm(`「${it.kigou}」の完了を取り消しますか？`)) return;
+  if (!to && !confirm(it.dbl && it.at1 ? `「${it.kigou}」の2回目を取り消しますか？\n（1回目だけの状態に戻ります）` : `「${it.kigou}」の完了を取り消しますか？`)) return;
   await setItemDone(S.sheet, it, to);
 }
 
@@ -922,7 +947,7 @@ function onCode(text) {
   const now = Date.now();
   if (text === SC.last && now - SC.lastAt < 3000) return;
   // 確認中・読み終えた直後の札がカメラに映り続けていても、もう一度は数えない（別の QR を読むまで）
-  if (SC.cur && ['confirm', 'dup', 'over', 'saving', 'added', 'done', 'already'].includes(SC.cur.state) && SC.cur.tag && text === SC.cur.tag.raw) return;
+  if (SC.cur && ['confirm', 'dup', 'over', 'saving', 'added', 'done', 'already', 'first', 'same'].includes(SC.cur.state) && SC.cur.tag && text === SC.cur.tag.raw) return;
   SC.last = text; SC.lastAt = now;
   flashHit();
   const tag = parseTag(text);
@@ -948,6 +973,7 @@ const needQty = it => Number(it.qty) || 0;
 function handleMatch(tag, m) {
   const it = findItem(m.sheet, m.row);
   if (it.done) { SC.cur = { state: 'already', tag, m }; beep(false); addLog(tag, 'warn', '完了済', it); showScan(); return; }
+  if (isFirst(it) && sameAsFirst(it)) { SC.cur = { state: 'same', tag, m }; beep(false); addLog(tag, 'warn', '1回目済', it); showScan(); return; }
   const warn = shipWarn(tag);
   const tq = Number(tag.qty) || 0, need = needQty(it), have = scannedQty(it);
   if (tq > 0 && need > 0) {
@@ -968,8 +994,8 @@ async function doneFromScan(tag, m, force) {
     // 数量の分からない QR：今までどおり 1 回で完了
     SC.cur = { state: 'saving', tag, m }; showScan();
     const ok = await setItemDone(m.sheet, it, true);
-    SC.cur = ok ? { state: 'done', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
-    addLog(tag, ok ? 'ok' : 'ng', ok ? '完了' : '保存失敗', it);
+    SC.cur = ok ? { state: it.done ? 'done' : 'first', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
+    addLog(tag, ok ? 'ok' : 'ng', ok ? (it.done ? '完了' : '1回目') : '保存失敗', it);
     if (!ok) { beep(false); SC.last = ''; }
     showScan(); return;
   }
@@ -978,10 +1004,12 @@ async function doneFromScan(tag, m, force) {
   S.busy[k] = true; S.recent[k] = true; render();
   try {
     const upd = await api('scanAdd', { key: it.key, kigou: it.kigou, qty: tq, raw: tag.raw, need: needQty(it), staff: S.staff, force: !!force });
-    Object.assign(it, { done: upd.done, doneAt: upd.doneAt, staff: upd.staff, scans: upd.scans || [] });
+    const had1 = !!it.at1;
+    Object.assign(it, { done: upd.done, doneAt: upd.doneAt, staff: upd.staff, scans: upd.scans || [], at1: upd.at1 || '', staff1: upd.staff1 || '' });
     cacheSave('d' + S.fileId, S.data);
     if (upd.already) { SC.cur = { state: 'already', tag, m }; addLog(tag, 'warn', '完了済', it); }
     else if (upd.done) { SC.cur = { state: 'done', tag, m }; addLog(tag, 'ok', '完了', it); }
+    else if (isFirst(it) && !had1) { SC.cur = { state: 'first', tag, m }; addLog(tag, 'ok', '1回目', it); }
     else { SC.cur = { state: 'added', tag, m }; addLog(tag, 'ok', `${scannedQty(it)}/${needQty(it)}`, it); }
   } catch (e) {
     SC.cur = { state: 'ng', tag, msg: ((e && e.message) || '保存できませんでした') + '。もう一度読み取ってください' };
@@ -995,7 +1023,7 @@ function scanProg(it, add) {
   const need = needQty(it), have = scannedQty(it);
   if (!need) return '';
   const after = have + (Number(add) || 0);
-  return `<div class="sprog"><span>読んだ現品票 <b>${have}</b> / ${need}枚</span>${add ? `<span class="arrow">→ この札で <b>${after}</b> / ${need}枚${after >= need ? '　<em>完了</em>' : `　あと ${need - after}枚`}</span>` : ''}</div>`;
+  return `<div class="sprog"><span>読んだ現品票 <b>${have}</b> / ${need}枚</span>${add ? `<span class="arrow">→ この札で <b>${after}</b> / ${need}枚${after >= need ? `　<em>${it.dbl && !it.at1 ? '1回目' : '完了'}</em>` : `　あと ${need - after}枚`}</span>` : ''}</div>`;
 }
 
 function itemSummary(it, sheet) {
@@ -1010,25 +1038,33 @@ function showScan() {
   const it = c.m && findItem(c.m.sheet, c.m.row);
   const tagLine = c.tag && c.tag.qty ? `<div class="row2">この現品票の数量 <b>${esc(c.tag.qty)}</b>${c.tag.ord ? `　受注オーダ <b>${esc(c.tag.ord)}</b>` : ''}</div>` : '';
   const willDone = it && (!(Number(c.tag && c.tag.qty) > 0) || scannedQty(it) + Number(c.tag.qty) >= needQty(it));
+  const pass1 = !!(it && it.dbl && !it.at1), pass2 = !!(it && isFirst(it));       // 二重チェックの何回目か
+  const passLine = pass2 ? `<div class="row2">1回目 <b>${esc(it.staff1)}</b>　${esc(it.at1)}</div>` : '';
   if (c.state === 'confirm' && it) {
-    el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">${willDone ? 'この品目を完了にしますか？' : 'この現品票を足しますか？'}</div>${itemSummary(it, c.m.sheet)}
+    el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">${willDone ? (pass1 ? '1回目のチェックにしますか？' : pass2 ? '2回目のチェックをして完了にしますか？' : 'この品目を完了にしますか？') : `この現品票を足しますか？${pass1 ? '（1回目）' : pass2 ? '（2回目）' : ''}`}</div>${itemSummary(it, c.m.sheet)}${passLine}
       ${tagLine}${Number(c.tag.qty) > 0 ? scanProg(it, c.tag.qty) : ''}
       ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
-      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? '✓ 完了にする' : '＋ 足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? (pass1 ? '✓ 1回目にする' : '✓ 完了にする') : '＋ 足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'dup' && it) {
     el.innerHTML = `<div class="sres warn"><div class="head">同じ内容の現品票を、もう読んでいます</div>${itemSummary(it, c.m.sheet)}
       ${tagLine}${scanProg(it, c.tag.qty)}
       <div class="qtywarn">入数で分けた<b>別の札</b>（同じ数量の札がもう 1 枚ある）なら「足す」。<br>さっきと<b>同じ札</b>を読み直しただけなら「やめる」。</div>
       ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
-      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? '別の札なので完了' : '別の札なので足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? (pass1 ? '別の札なので1回目にする' : '別の札なので完了') : '別の札なので足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'over' && it) {
     el.innerHTML = `<div class="sres warn"><div class="head">数量が多すぎます</div>${itemSummary(it, c.m.sheet)}
       ${tagLine}${scanProg(it)}
       <div class="qtywarn">残りは <b>${needQty(it) - scannedQty(it)}</b>枚ですが、この現品票は <b>${esc(c.tag.qty)}</b>枚です。<br>別の邸・別の出荷日の札でないか確かめてください。</div>
-      <div class="acts"><button class="bigok" data-sact="force">それでも完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+      <div class="acts"><button class="bigok" data-sact="force">${pass1 ? 'それでも1回目にする' : 'それでも完了にする'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'added' && it) {
     el.innerHTML = `<div class="sres ok"><div class="head">＋ 足しました（まだ完了ではありません）</div>${itemSummary(it, c.m.sheet)}${scanProg(it)}
       <div class="qtywarn">あと <b>${needQty(it) - scannedQty(it)}</b>枚分の現品票を読んでください</div></div>`;
+  } else if (c.state === 'first' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">✓ 1回目のチェックをしました</div>${itemSummary(it, c.m.sheet)}
+      <div class="qtywarn">まだ完了ではありません。2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください</div></div>`;
+  } else if (c.state === 'same' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">1回目はもう済んでいます</div>${itemSummary(it, c.m.sheet)}${passLine}
+      <div class="qtywarn">2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください（右上で担当者を選び直す）</div></div>`;
   } else if (c.state === 'saving' && it) {
     el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
   } else if (c.state === 'done' && it) {
