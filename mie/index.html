@@ -414,7 +414,7 @@ async function loadWork(id) {
   } catch (e) { S.work[id].t = Date.now() - 240000; console.warn(e.message); }   // 1 分後にもう一度
 }
 
-/** 集中合成チェックの三重タブで完了しているもの（表示だけ）。向こうは 本社出荷日・菰野出荷日 ごとのリストなので両方を見る */
+/** 集中合成チェックの三重タブで完了しているもの（表示だけ）。向こうは邸ごとに行が分かれているので、一部の邸だけ完了なら「途中」。向こうは 本社出荷日・菰野出荷日 ごとのリストなので両方を見る */
 const GOUSEI_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec';
 const wkey = (...a) => a.map(x => String(x == null ? '' : x).normalize('NFKC').toUpperCase().replace(/\s/g, '')).join('|');
 async function gouseiSheets(ymd) {
@@ -423,13 +423,17 @@ async function gouseiSheets(ymd) {
 }
 async function loadGousei(id) {
   const f = S.files.find(x => x.id === id); if (!f) return null;
-  const map = {};
+  const rows = {}, map = {};
   try {
     for (const d of new Set([f.ship, f.komo].filter(Boolean))) {
       (await gouseiSheets(d)).filter(s => s.name === '三重').forEach(s => s.items.forEach(i => {
-        if (i.done) map[wkey(i.kigou, i.proj, i.plan)] = { src: '集中合成', staff: i.staff, at: i.doneAt, state: '済み' };
+        const k = wkey(i.kigou, i.proj, i.plan); (rows[k] = rows[k] || []).push(i);
       }));
     }
+    Object.keys(rows).forEach(k => {
+      const done = rows[k].filter(i => i.done).sort((a, b) => String(a.doneAt).localeCompare(String(b.doneAt))), last = done[done.length - 1];
+      if (last) map[k] = { src: '集中合成', staff: last.staff, at: last.doneAt, state: done.length === rows[k].length ? '済み' : '途中' };
+    });
     return map;
   } catch (e) { console.warn('集中合成: ' + e.message); return null; }
 }
