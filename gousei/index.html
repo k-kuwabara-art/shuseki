@@ -135,6 +135,14 @@
     .tei .tcols, .tei .trow { grid-template-columns: 48px 88px 1fr 78px; }
     .tcols > div, .trow > div { padding-left: 6px; padding-right: 6px; } .tc-sym .edi { letter-spacing: 0; }
   }
+  /* 三重：邸の帯の中の小見出し（納入場所・印刷タグ・作成場所） */
+  .psub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 4px 10px; background: #e6eaf1; border-top: 2px solid #9aa4b4; border-left: 8px solid var(--tei); color: #26324a; font-size: 14px; font-weight: 700; }
+  .psub b { font-family: var(--mono); font-size: 18px; letter-spacing: .03em; }
+  .psub .ptag { border: 1px solid #9aa4b4; background: #fff; border-radius: 5px; padding: 0 6px; }
+  .tc-qty .boxes .ufor { font-weight: 700; }
+  .teis { margin: 6px 0 2px; padding: 0; list-style: none; font-size: 15px; }
+  .teis li { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(0,0,0,.12); padding: 2px 0; }
+  .teis li b { white-space: nowrap; }
   /* 入数で分かれた現品票の読取の進み */
   .meta > span.scanp { background: #ffe9b0; color: #6a4300; font-weight: 700; font-size: 14px; border: 1px solid #f2b600; }
   .sprog { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; padding: 6px 10px; background: #fff7dc; border: 1px solid #f2d27a; border-radius: 8px; font-size: 16px; }
@@ -508,7 +516,7 @@ function showError(e) {
 
 // ===== 表示 =====
 function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
-const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + i.proj : '');   // 邸別は邸名（工事名称）ごと
+const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + (i.house ? '邸|' + i.house : i.proj) : '');   // 邸別は邸名（工事名称）ごと、三重は邸名ごと（2026-12-23 ユーザー指定）
 
 // 選んだタブが横にはみ出して隠れていたら、見えるところまで送る（リストを切り替えたときだけ）
 function showTab() {
@@ -559,7 +567,7 @@ function render() {  const d = S.data; if (!d) return;
   const items = base.filter(i =>
     (!S.onlyTodo || !i.done || S.recent[key(i)]) &&
     (!S.factory || i.cust === S.factory) &&
-    (!q || hw(i.kigou + (i.common || '') + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(hw(q).toUpperCase())));
+    (!q || hw(i.kigou + (i.common || '') + i.proj + i.kouji + i.cust + (i.house || '')).toUpperCase().replace(/\s+/g, '').includes(hw(q).toUpperCase())));
 
   if (!items.length) {
     const msg = all && done === all ? (S.place ? `🎉 ${esc(S.place)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
@@ -571,7 +579,7 @@ function render() {  const d = S.data; if (!d) return;
   items.forEach(i => {
     const g = groupKey(sh, i);
     let grp = groups.find(x => x.k === g);
-    if (!grp) groups.push(grp = { k: g, cust: i.cust, proj: i.proj, items: [] });
+    if (!grp) groups.push(grp = { k: g, cust: i.cust, proj: i.proj, house: i.house || '', items: [] });
     grp.items.push(i);
   });
   if (sh.byCommon) {
@@ -635,6 +643,14 @@ function mieNameHtml(p) {
   const [nonyu, tag, place] = String(p || '').split('　');
   return `<b class="mnonyu">${esc(hw(nonyu || '（納入場所なし）'))}</b>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${place ? `<span class="tag tag-k">${esc(place)}</span>` : ''}`;
 }
+// 三重の札の単位（同じ札に入っている邸の行）。現品票は邸で分かれず、まとめて 1 枚
+const unitOf = i => [i.cust, i.proj, i.kigou].join('|');
+function unitRows(sh, i) { return i.house ? sh.items.filter(x => x.kigou === i.kigou && unitOf(x) === unitOf(i)) : [i]; }
+const sumQty = a => a.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+function mieSubHtml(p) {
+  const [nonyu, tag, place] = String(p || '').split('　');
+  return `<div class="psub"><b>${esc(hw(nonyu || '（納入場所なし）'))}</b>${tag ? `<span class="ptag">${esc(tag)}</span>` : ''}${place ? `<span class="ptag">${esc(place)}</span>` : ''}</div>`;
+}
 const mdLabel = s => { const y = ymdOf(s); if (!y) return ''; const d = new Date(+y.slice(0, 4), +y.slice(4, 6) - 1, +y.slice(6, 8)); return `${+y.slice(4, 6)}/${+y.slice(6, 8)}（${'日月火水木金土'[d.getDay()]}）`; };
 function teiHtml(g, allInGroup, gi, no, of) {
   const mie = !!(curSheet() && curSheet().mie);
@@ -645,28 +661,31 @@ function teiHtml(g, allInGroup, gi, no, of) {
   const mds = mie ? [...new Set(g.items.map(i => i.plan).filter(Boolean))].sort() : [];
   const proj = mie ? (mds.length ? 'M工程日 ' + mds.map(mdLabel).join('・') : '') :((g.items[0] && g.items[0].kouji) || '');
   // 共通部番のかたまり（同じ部番は 1 回だけ書き、かたまりごとに色を変える）
-  let lastC = null, ci = -1;
+  let lastC = null, ci = -1, lastP = null;
   const rows = g.items.map(i => {
+    let sub = '';
+    if (g.house && i.proj !== lastP) { lastP = i.proj; lastC = null; sub = mieSubHtml(i.proj); }
+    const unit = mie ? unitRows(curSheet(), i) : [i];
     const first = i.common !== lastC;
     if (first) { lastC = i.common; ci++; }
-    const peers = g.items.filter(x => x.common === i.common).map(x => x.kigou);
+    const peers = g.items.filter(x => x.common === i.common && (!g.house || x.proj === i.proj)).map(x => x.kigou);
     const meta = [
       !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
       !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
       Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
       zumenHtml(i),
     ].filter(Boolean).join('');
-    return `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
+    return sub + `<div class="trow item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
       <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button></div>
       <div class="tc-com">${first ? `<span>${dashHtml(i.common || '（なし）')}</span>` : '<span class="same">〃</span>'}</div>
       <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}${noteHtml(i)}</div>
-      <div class="tc-qty"><div class="tq"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
+      <div class="tc-qty"><div class="tq"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes">${unit.length > 1 ? `<span class="ufor">${unit.length}邸分の札</span><b>${sumQty(unit)}</b><small>枚</small>` : ''}<b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
     </div>`;
   }).join('');
   return `<section class="tei" style="--tei:${color}">
     <div class="thead">
-      <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}${mie ? '組' : '邸'}</small></span>
-      <span class="tname">${mie ? mieNameHtml(g.proj) : teiNameHtml(g.proj)}</span>
+      <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}${mie && !g.house ? '組' : '邸'}</small></span>
+      <span class="tname">${g.house ? teiNameHtml(g.house) : mie ? mieNameHtml(g.proj) : teiNameHtml(g.proj)}</span>
       ${proj ? `<span class="tkno${mie ? ' md' : ''}">${esc(proj)}</span>` : ''}
       <span class="trest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span>
     </div>
@@ -907,7 +926,13 @@ function findMatches(tag) {
       // 邸名・工事番号のある札は、合う邸の行だけ（ほかの邸の同じ記号に当てない。別の出荷日の札で「数量が多すぎます」になっていた）
       if (k.length || tag.proj || tag.projNo) hit = k;
     }
-    hit.forEach(it => out.push({ sheet: sh.name, row: it.row }));
+    const seen = {};
+    hit.forEach(it => {
+      if (!it.house) { out.push({ sheet: sh.name, row: it.row }); return; }
+      // 三重：札は複数の邸をまとめて 1 枚なので、同じ札の邸の行を 1 つにまとめる
+      const u = unitOf(it);
+      if (seen[u]) seen[u].rows.push(it.row); else out.push(seen[u] = { sheet: sh.name, row: it.row, rows: [it.row] });
+    });
     if (out.length) break;                                    // 今のタブで見つかったら、ほかのタブは見ない
   }
   return out;
@@ -934,7 +959,7 @@ function onCode(text) {
   const ms = findMatches(tag);
   if (!ms.length) { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); showScan(); return; }
   if (ms.length > 1) {
-    const open = ms.filter(m => !findItem(m.sheet, m.row).done);
+    const open = ms.filter(m => !matchItem(m).done);
     if (open.length !== 1) { SC.cur = { state: 'multi', tag, matches: ms }; beep(true); showScan(); return; }
     ms.splice(0, ms.length, open[0]);
   }
@@ -944,9 +969,23 @@ function onCode(text) {
 // 入数で分かれた現品票：読んだ札の数量を行ごとに足し、行の数量に届いたら完了にする
 const scannedQty = it => (it.scans || []).reduce((s, x) => s + (Number(x[0]) || 0), 0);
 const needQty = it => Number(it.qty) || 0;
+/** まだ終わっていない枚数。三重の札は、邸の一部を手で完了していればその分を引く */
+const leftQty = it => it.members ? it.members.filter(x => !x.done).reduce((s, x) => s + Math.max(0, needQty(x) - scannedQty(x)), 0) : needQty(it) - scannedQty(it);
+/** この枚数の札を読むと完了になるか */
+const fills = (it, q) => scannedQty(it) + q >= needQty(it) || (!!it.members && q >= leftQty(it));
+
+/** 札に当たった行。三重は同じ札の邸の行をまとめて 1 つの品目のように見せる（members に邸ごとの行） */
+function matchItem(m) {
+  if (!m.rows) return findItem(m.sheet, m.row);
+  const a = m.rows.map(r => findItem(m.sheet, r));
+  if (a.some(x => !x)) return null;
+  const last = a.filter(x => x.done).sort((x, y) => String(x.doneAt).localeCompare(String(y.doneAt))).pop() || {};
+  return Object.assign({}, a[0], { members: a, qty: String(sumQty(a)), orders: a.reduce((s, x) => s + (Number(x.orders) || 0), 0),
+    done: a.every(x => x.done), doneAt: last.doneAt || '', staff: last.staff || '', scans: [].concat(...a.map(x => x.scans || [])) });
+}
 
 function handleMatch(tag, m) {
-  const it = findItem(m.sheet, m.row);
+  const it = matchItem(m);
   if (it.done) { SC.cur = { state: 'already', tag, m }; beep(false); addLog(tag, 'warn', '完了済', it); showScan(); return; }
   const warn = shipWarn(tag);
   const tq = Number(tag.qty) || 0, need = needQty(it), have = scannedQty(it);
@@ -960,7 +999,33 @@ function handleMatch(tag, m) {
   SC.cur = { state: 'confirm', tag, m, warn }; beep(true); showScan();
 }
 
+/** 三重：札 1 枚の枚数を、入っている邸へ割り当てる */
+async function doneFromUnit(tag, m, force) {
+  const it = matchItem(m);
+  if (!it) { toast('リストが更新されました。もう一度読み取ってください', true); SC.cur = null; showScan(); return; }
+  const ks = m.rows.map(r => keyOf(m.sheet, r));
+  if (ks.some(k => S.busy[k])) return;
+  SC.cur = { state: 'saving', tag, m }; showScan();
+  ks.forEach(k => { S.busy[k] = true; S.recent[k] = true; }); render();
+  const tq = Number(tag.qty) || 0;
+  try {
+    const upd = await api('scanMany', { unit: it.key.split('|').slice(0, 5).join('|'), qty: tq, raw: tag.raw, staff: S.staff, force: !!force || !tq });
+    (upd.items || []).forEach(u => { const x = it.members.find(y => y.key === u.key); if (x) Object.assign(x, u); });
+    cacheSave('d' + S.fileId, S.data);
+    const now = matchItem(m);
+    if (upd.already) { SC.cur = { state: 'already', tag, m }; addLog(tag, 'warn', '完了済', now); }
+    else if (now.done) { SC.cur = { state: 'done', tag, m }; addLog(tag, 'ok', '完了', now); }
+    else { SC.cur = { state: 'added', tag, m }; addLog(tag, 'ok', `${scannedQty(now)}/${needQty(now)}`, now); }
+  } catch (e) {
+    SC.cur = { state: 'ng', tag, msg: ((e && e.message) || '保存できませんでした') + '。もう一度読み取ってください' };
+    addLog(tag, 'ng', '保存失敗', it); beep(false); SC.last = '';
+  } finally {
+    ks.forEach(k => delete S.busy[k]); render(); showScan();
+  }
+}
+
 async function doneFromScan(tag, m, force) {
+  if (m.rows) return doneFromUnit(tag, m, force);
   const it = findItem(m.sheet, m.row);
   if (!it) { toast('リストが更新されました。もう一度読み取ってください', true); SC.cur = null; showScan(); return; }
   const tq = Number(tag.qty) || 0;
@@ -994,22 +1059,22 @@ async function doneFromScan(tag, m, force) {
 function scanProg(it, add) {
   const need = needQty(it), have = scannedQty(it);
   if (!need) return '';
-  const after = have + (Number(add) || 0);
-  return `<div class="sprog"><span>読んだ現品票 <b>${have}</b> / ${need}枚</span>${add ? `<span class="arrow">→ この札で <b>${after}</b> / ${need}枚${after >= need ? '　<em>完了</em>' : `　あと ${need - after}枚`}</span>` : ''}</div>`;
+  const q = Number(add) || 0, after = have + q;
+  return `<div class="sprog"><span>読んだ現品票 <b>${have}</b> / ${need}枚</span>${add ? `<span class="arrow">→ この札で <b>${after}</b> / ${need}枚${fills(it, q) ? '　<em>完了</em>' : `　あと ${leftQty(it) - q}枚`}</span>` : ''}</div>`;
 }
 
 function itemSummary(it, sheet) {
   return `<div class="edi">${dashHtml(it.kigou)}</div>
     <div class="row2"><span>${esc(it.cust)}</span>${it.proj ? `<span>${sheet === '三重' ? '札' : '邸名'} <b>${esc(it.proj)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
-`;
+    ${it.members ? `<ul class="teis">${it.members.map(x => `<li><span>${x.done ? '✓ ' : ''}${esc(hw(x.house).replace(/[・･\s]+$/, ''))}</span><b>${esc(x.qty)}枚</b></li>`).join('')}</ul>` : ''}`;
 }
 
 function showScan() {
   const c = SC.cur, el = $('#scanResult');
   if (!c) { el.innerHTML = '<div class="hint">QRを白い枠に入れてください</div>'; return; }
-  const it = c.m && findItem(c.m.sheet, c.m.row);
+  const it = c.m && matchItem(c.m);
   const tagLine = c.tag && c.tag.qty ? `<div class="row2">この現品票の数量 <b>${esc(c.tag.qty)}</b>${c.tag.ord ? `　受注オーダ <b>${esc(c.tag.ord)}</b>` : ''}</div>` : '';
-  const willDone = it && (!(Number(c.tag && c.tag.qty) > 0) || scannedQty(it) + Number(c.tag.qty) >= needQty(it));
+  const willDone = it && (!(Number(c.tag && c.tag.qty) > 0) || fills(it, Number(c.tag.qty)));
   if (c.state === 'confirm' && it) {
     el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">${willDone ? 'この品目を完了にしますか？' : 'この現品票を足しますか？'}</div>${itemSummary(it, c.m.sheet)}
       ${tagLine}${Number(c.tag.qty) > 0 ? scanProg(it, c.tag.qty) : ''}
@@ -1028,7 +1093,7 @@ function showScan() {
       <div class="acts"><button class="bigok" data-sact="force">それでも完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'added' && it) {
     el.innerHTML = `<div class="sres ok"><div class="head">＋ 足しました（まだ完了ではありません）</div>${itemSummary(it, c.m.sheet)}${scanProg(it)}
-      <div class="qtywarn">あと <b>${needQty(it) - scannedQty(it)}</b>枚分の現品票を読んでください</div></div>`;
+      <div class="qtywarn">あと <b>${leftQty(it)}</b>枚分の現品票を読んでください</div></div>`;
   } else if (c.state === 'saving' && it) {
     el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
   } else if (c.state === 'done' && it) {
@@ -1037,7 +1102,7 @@ function showScan() {
     el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div></div>`;
   } else if (c.state === 'multi') {
     el.innerHTML = `<div class="sres warn"><div class="head">同じ記号が複数あります。どれですか？</div>`
-      + c.matches.map((m, n) => { const x = findItem(m.sheet, m.row); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.proj ? '　' + esc(x.proj) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
+      + c.matches.map((m, n) => { const x = matchItem(m); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.proj ? '　' + esc(x.proj) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
       + `<div class="acts"><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else {
     const t = c.tag || {};
