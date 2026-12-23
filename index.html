@@ -143,6 +143,7 @@
   .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
   .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
   .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
+  .ghead .gsub.komo { background: #eadfcf; color: #5b3d1a; }
   .datebar { font-size: 16px; color: #24561f; background: #e6f6e2; border: 1px solid #3f9a3a; border-radius: 8px; padding: 5px 12px; margin-bottom: 8px; }
   .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
   .foot a { color: var(--sub); }
@@ -551,6 +552,7 @@ function render() {  const d = S.data; if (!d) return;
     const head = `<div class="ghead"${facs.length === 1 ? colorStyle(colorOf(FACTORY_COLORS, facs[0])) : ''}>`
       + `<span class="gplace">${esc(g.k || (byMaker ? '（作成場所なし）' : '（印刷タグなし）'))}</span>`
       + facs.map(f => `<span class="gfac"${colorStyle(colorOf(FACTORY_COLORS, f))}>${esc(f)}</span>`).join('')
+      + (sh.komoFor && g.f === sh.komoFor && allInGroup.some(i => i.komoDay) ? `<span class="gsub komo">菰野出荷日 ${esc(dateLabel(S.fileId).replace(/\(.*/, ''))}</span>` : '')   // 全工場【３工場】の奈良だけ（2026-12-23 ユーザー指定）
       + (mds.length ? `<span class="gsub">M工程日 ${mds.map(m => esc(shortDate(m))).join('・')}</span>` : '')
       + `<span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>`;
     return `<section class="group">${head}${g.items.slice().sort(byPFM).map(i => itemHtml(i, peers, show)).join('')}</section>`;
@@ -846,7 +848,12 @@ function matchTag(tag) {
   const here = ms.filter(m => m.sheet === S.sheet);
   if (here.length) ms = here;
   // 菰野出荷日のタブでは、同じ日付でも本社出荷日のリストとは別の日。岡山の札を他のタブで完了にせず、出荷日をまたいで探す
-  else if ((curSheet() || {}).dateName) ms = ms.filter(m => findItem(m.sheet, m.row).factory !== '岡山工場');
+  else {
+    if ((curSheet() || {}).dateName) ms = ms.filter(m => findItem(m.sheet, m.row).factory !== '岡山工場');
+    // 奈良は 全工場【３工場】だけ菰野出荷日で、奈良工場タブとは別の日になる。開いているタブに無いときは、別のタブで完了にせず、出荷日をまたいで探す
+    const kf = (S.data.sheets.find(s => s.komoFor) || {}).komoFor;
+    if (kf) ms = ms.filter(m => findItem(m.sheet, m.row).factory !== kf);
+  }
   if (!ms.length) { SC.cur = { state: 'looking', tag }; showScan(); lookOther(tag); return; }
   if (ms.length > 1) {
     const open = ms.filter(m => !findItem(m.sheet, m.row).done);
@@ -875,6 +882,9 @@ async function lookOther(tag) {
   const unit = c => c.key.split('|').filter((_, i) => i !== 1).join('|');
   const units = [];
   open.forEach(c => { let u = units.find(x => x.id === unit(c)); if (!u) units.push(u = { id: unit(c), items: [] }); u.items.push(c); });
+  // M工程日がタグと同じものがあれば、それを先に選ぶ（ただほかの日のリストにあるだけのとき）
+  const same = u => u.items.some(c => tag.mDate && nd(c.mDate) === nd(tag.mDate));
+  units.sort((a, b) => !same(a) - !same(b));
   const want = Number(String(tag.qty).replace(/,/g, '')) || 0;
   const sel = {}; let sum = 0;
   for (const u of units) {
@@ -940,12 +950,12 @@ function showScan() {
       ${c.qtyDiff ? `<div class="qtywarn">⚠ タグの数量 ${esc(c.tag.qty)} ／ リストの数量 ${esc(it.qty)}</div>` : ''}
       <div class="acts"><button class="bigok" data-sact="ok">✓ 完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'looking') {
-    el.innerHTML = `<div class="sres"><div class="head">M工程日が合いません。ほかの出荷日から探しています…</div><div class="edi">${ediHtml(c.tag.edi, [])}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>タグのM工程日 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div></div>`;
+    el.innerHTML = `<div class="sres"><div class="head">この日のリストにありません。ほかの出荷日から探しています…</div><div class="edi">${ediHtml(c.tag.edi, [])}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>タグのM工程日 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div></div>`;
   } else if (c.state === 'cands' || c.state === 'csaving') {
     const saving = c.state === 'csaving';
     const sum = candSum(c), want = Number(String(c.tag.qty).replace(/,/g, '')) || 0;
     const allDone = c.cands.every(x => x.done);
-    el.innerHTML = `<div class="sres warn"><div class="head">${allDone ? 'この品目はすべて完了しています' : 'M工程日が変わっています。完了にするものを選んでください'}</div>
+    el.innerHTML = `<div class="sres warn"><div class="head">${allDone ? 'この品目はすべて完了しています' : c.cands.some(x => c.tag.mDate && nd(x.mDate) === nd(c.tag.mDate)) ? 'ほかの日のリストにあります。完了にするものを選んでください' : 'M工程日が変わっています。完了にするものを選んでください'}</div>
       <div class="edi">${ediHtml(c.tag.edi, [])}</div>
       <div class="row2"><span>タグ：M工程日 <b>${esc(shortDate(c.tag.mDate) || '—')}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span><span>納入 <b>${esc(c.tag.place)}</b></span></div>
       ${c.cands.map((x, n) => `<button class="pick cand${c.sel[x.key] ? ' on' : ''}" data-sact="tog" data-n="${n}"${x.done || saving ? ' disabled' : ''}>
