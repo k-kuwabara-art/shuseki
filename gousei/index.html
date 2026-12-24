@@ -294,6 +294,12 @@
     .actbar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); } .scanbig { height: 46px; font-size: 19px; border-radius: 11px; }
     .thead { padding: 5px 8px; } .filters .seg { flex: 0 1 auto; } .seg button { height: 32px; }
   }
+  /* ===== 置き場のQR照合 ===== */
+  .sres.shelf { border-color: #2f6fc0; background: #eaf2fd; }
+  .shelfask { font-size: 21px; font-weight: 700; color: #1d4f91; margin: 2px 0 8px; }
+  .cmp { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: baseline; margin: 8px 0; }
+  .cmp > span { font-size: 14px; color: var(--sub); white-space: nowrap; } .cmp b { font-size: 28px; color: var(--ink); } .cmp b.bad { color: var(--warn); } .cmp .sd { background: #ffd54a; color: #111; border-radius: 4px; padding: 0 3px; }
+  .shelfok { color: var(--ok); font-weight: 700; } .shelfno { color: #8a5300; font-weight: 700; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
@@ -738,7 +744,37 @@ const isFirst = i => !!(i.dbl && i.at1 && !i.done);
 const sameAsFirst = i => { const n = s => String(s || '').replace(/[\s　]/g, ''); return [i.staff1, ...String(i.staff1 || '').split('・')].some(x => n(x) === n(S.staff)); };
 function firstHtml(i) {
   if (!i.dbl || !i.at1) return '';
-  return `<div class="firstinfo">1回目 ${esc(i.at1)}　${esc(i.staff1)}${i.done ? '' : '<br>2回目は別の担当者'}</div>`;
+  return `<div class="firstinfo">1回目 ${esc(i.at1)}　${esc(i.staff1)}${shelfHtml(i)}${i.done ? '' : '<br>2回目は別の担当者'}</div>`;
+}
+
+// ===== 置き場のQR照合（菰野の1回目だけ）=====
+// 置き場の札のQRは「置場,共通部番」。1回目のチェックが付く直前に読み、品目の共通部番と同じときだけ付ける（共通部番が無い品目は記号で見る）
+const SHELF_STATES = ['shelf', 'shelfng', 'shelfwhy'];
+const SHELF_WHY = ['札が汚れている・はがれている', '札がまだ貼られていない', 'そのほか'];
+const needShelf = i => !!(i && i.dbl && !i.done && !i.at1);
+const shelfSym = t => { const m = String(t).trim().match(/^置場[,，](.+)$/); return m ? m[1].trim() : ''; };
+const shelfKey = i => String(i.common || '').trim() || i.kigou;
+const sameSym = (a, b) => nz(hw(a)) === nz(hw(b));
+function shelfHtml(i) { return !i.shelf ? '' : i.shelf === 'OK' ? '　<span class="shelfok">置き場 ✓</span>' : `　<span class="shelfno">照合なし（${esc(i.shelf)}）</span>`; }
+function askShelf(p) { SC.cur = Object.assign({ state: 'shelf', tag: {} }, p); showScan(); $('.scan-body').scrollTop = 0; }
+function handleShelf(text) {
+  const c = SC.cur, it = findItem(c.m.sheet, c.m.row);
+  if (text === c.tag.raw || text === c.bad) return;             // 読み終えた現品票・違うと出した札が、まだ映っているだけ
+  flashHit();
+  const sym = shelfSym(text);
+  if (sym && sameSym(sym, shelfKey(it))) { beep(true); finishShelf('OK', text); return; }
+  Object.assign(c, { state: 'shelfng', bad: text, got: sym });
+  beep(false); addLog(c.tag, 'ng', sym ? '置き場違い' : '札でない', it); showScan();
+}
+async function finishShelf(shelf, raw) {
+  const c = SC.cur;
+  if (!c.tap) { await doneFromScan(c.tag, c.m, c.force, shelf); if (SC.cur) SC.cur.shelfRaw = raw; return; }
+  const it = findItem(c.m.sheet, c.m.row);
+  SC.cur = { state: 'saving', tag: {}, m: c.m }; showScan();
+  const ok = await setItemDone(c.m.sheet, it, true, shelf);
+  const done = SC.cur = ok ? { state: 'first', tag: {}, m: c.m, shelfRaw: raw } : { state: 'ng', tag: {}, msg: '保存できませんでした。もう一度やり直してください' };
+  addLog({ edi: it.kigou }, ok ? 'ok' : 'ng', ok ? '1回目' : '保存失敗', it); showScan();
+  if (ok) setTimeout(() => { if (SC.cur === done && !$('#scanner').hidden) closeScanner(); }, 2000);   // 行のチェックから来たときは、リストに戻す
 }
 
 function keyOf(sheet, row) { return S.fileId + '|' + sheet + '|' + row; }
@@ -753,7 +789,7 @@ function sheetLabel(name) { return LIST_LABELS[name] || name; }
 
 // ===== 操作 =====
 /** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
-async function setItemDone(sheet, it, to) {
+async function setItemDone(sheet, it, to, shelf) {
   const k = keyOf(sheet, it.row); if (S.busy[k]) return false;
   const prev = Object.assign({ at1: '', staff1: '' }, it);
   const first = !!it.dbl && !it.done && (to ? !it.at1 : true);     // 二重チェックの 1 回目を付ける／取り消す
@@ -764,7 +800,7 @@ async function setItemDone(sheet, it, to) {
   }
   S.busy[k] = true; S.recent[k] = true; render();
   try {
-    const upd = await api('setDone', { key: it.key, kigou: it.kigou, done: to, staff: S.staff, first });
+    const upd = await api('setDone', { key: it.key, kigou: it.kigou, done: to, staff: S.staff, first, shelf: shelf || '' });
     Object.assign(it, upd);
     cacheSave('d' + S.fileId, S.data);
     return true;
@@ -787,6 +823,7 @@ async function toggle(row) {
   }
   const to = !it.done;
   if (!to && !confirm(it.dbl && it.at1 ? `「${it.kigou}」の2回目を取り消しますか？\n（1回目だけの状態に戻ります）` : `「${it.kigou}」の完了を取り消しますか？`)) return;
+  if (to && needShelf(it)) { openScanner(); askShelf({ m: { sheet: S.sheet, row }, tap: true }); return; }
   await setItemDone(S.sheet, it, to);
 }
 
@@ -946,10 +983,13 @@ function shipWarn(tag) {
 function onCode(text) {
   const now = Date.now();
   if (text === SC.last && now - SC.lastAt < 3000) return;
+  if (SC.cur && SHELF_STATES.includes(SC.cur.state)) { SC.last = text; SC.lastAt = now; handleShelf(text); return; }
+  if (SC.cur && SC.cur.shelfRaw === text) return;              // 照合が済んだ置き場の札が、まだ映っているだけ
   // 確認中・読み終えた直後の札がカメラに映り続けていても、もう一度は数えない（別の QR を読むまで）
   if (SC.cur && ['confirm', 'dup', 'over', 'saving', 'added', 'done', 'already', 'first', 'same'].includes(SC.cur.state) && SC.cur.tag && text === SC.cur.tag.raw) return;
   SC.last = text; SC.lastAt = now;
   flashHit();
+  if (shelfSym(text)) { SC.cur = { state: 'ng', tag: { raw: text }, msg: 'これは置き場の札です。先に現品票を読んでください' }; beep(false); showScan(); return; }
   const tag = parseTag(text);
   // 現品票の出荷予定日が、選んでいる出荷日と違い、その日のリストがあるときは、先にそちらへ切り替える
   // （違う日のリストの、同じ記号の行に当たってしまうのを防ぐ）
@@ -986,14 +1026,16 @@ function handleMatch(tag, m) {
   SC.cur = { state: 'confirm', tag, m, warn }; beep(true); showScan();
 }
 
-async function doneFromScan(tag, m, force) {
+async function doneFromScan(tag, m, force, shelf) {
   const it = findItem(m.sheet, m.row);
   if (!it) { toast('リストが更新されました。もう一度読み取ってください', true); SC.cur = null; showScan(); return; }
   const tq = Number(tag.qty) || 0;
+  // 菰野の1回目：この札で枚数がそろうときは、付ける前に置き場のQRを読む
+  if (needShelf(it) && !shelf && (!(tq > 0 && needQty(it) > 0) || scannedQty(it) + tq >= needQty(it))) { askShelf({ tag, m, force }); return; }
   if (!(tq > 0 && needQty(it) > 0)) {
     // 数量の分からない QR：今までどおり 1 回で完了
     SC.cur = { state: 'saving', tag, m }; showScan();
-    const ok = await setItemDone(m.sheet, it, true);
+    const ok = await setItemDone(m.sheet, it, true, shelf);
     SC.cur = ok ? { state: it.done ? 'done' : 'first', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
     addLog(tag, ok ? 'ok' : 'ng', ok ? (it.done ? '完了' : '1回目') : '保存失敗', it);
     if (!ok) { beep(false); SC.last = ''; }
@@ -1003,9 +1045,9 @@ async function doneFromScan(tag, m, force) {
   SC.cur = { state: 'saving', tag, m }; showScan();
   S.busy[k] = true; S.recent[k] = true; render();
   try {
-    const upd = await api('scanAdd', { key: it.key, kigou: it.kigou, qty: tq, raw: tag.raw, need: needQty(it), staff: S.staff, force: !!force });
+    const upd = await api('scanAdd', { key: it.key, kigou: it.kigou, qty: tq, raw: tag.raw, need: needQty(it), staff: S.staff, force: !!force, shelf: shelf || '' });
     const had1 = !!it.at1;
-    Object.assign(it, { done: upd.done, doneAt: upd.doneAt, staff: upd.staff, scans: upd.scans || [], at1: upd.at1 || '', staff1: upd.staff1 || '' });
+    Object.assign(it, { done: upd.done, doneAt: upd.doneAt, staff: upd.staff, scans: upd.scans || [], at1: upd.at1 || '', staff1: upd.staff1 || '', shelf: upd.shelf || '' });
     cacheSave('d' + S.fileId, S.data);
     if (upd.already) { SC.cur = { state: 'already', tag, m }; addLog(tag, 'warn', '完了済', it); }
     else if (upd.done) { SC.cur = { state: 'done', tag, m }; addLog(tag, 'ok', '完了', it); }
@@ -1040,11 +1082,24 @@ function showScan() {
   const willDone = it && (!(Number(c.tag && c.tag.qty) > 0) || scannedQty(it) + Number(c.tag.qty) >= needQty(it));
   const pass1 = !!(it && it.dbl && !it.at1), pass2 = !!(it && isFirst(it));       // 二重チェックの何回目か
   const passLine = pass2 ? `<div class="row2">1回目 <b>${esc(it.staff1)}</b>　${esc(it.at1)}</div>` : '';
-  if (c.state === 'confirm' && it) {
+  if (c.state === 'shelf' && it) {
+    el.innerHTML = `<div class="sres shelf"><div class="shelfask">製品置き場のQRを読んでください</div><div class="cmp"><span>置き場の共通部番</span><b>${dashHtml(shelfKey(it))}</b></div>${itemSummary(it, c.m.sheet)}
+      <div class="acts"><button class="bigno" data-sact="shelfwhy">札が読めない</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'shelfng' && it) {
+    el.innerHTML = `<div class="sres ng"><div class="head">✕ ${c.got ? '置き場が違います' : '置き場の札ではありません'}</div>
+      <div class="cmp"><span>集める製品</span><b>${dashHtml(it.kigou)}</b><span>正しい置き場</span><b>${c.got ? symHtml(shelfKey(it), [c.got]) : dashHtml(shelfKey(it))}</b>${c.got ? `<span>読んだ置き場</span><b class="bad">${symHtml(c.got, [shelfKey(it)])}</b>` : ''}</div>
+      <div class="qtywarn">チェックは付いていません。正しい置き場のQRを読んでください</div>
+      <div class="acts"><button class="bigno" data-sact="shelfwhy">札が読めない</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'shelfwhy' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">札が読めない理由を選んでください</div>${itemSummary(it, c.m.sheet)}
+      ${SHELF_WHY.map((w, n) => `<button class="pick" data-sact="why" data-n="${n}">${esc(w)}</button>`).join('')}
+      <div class="qtywarn">1回目のチェックは付きますが、「照合なし」と残ります</div>
+      <div class="acts"><button class="bigno" data-sact="shelfback">戻る</button></div></div>`;
+  } else if (c.state === 'confirm' && it) {
     el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">${willDone ? (pass1 ? '1回目のチェックにしますか？' : pass2 ? '2回目のチェックをして完了にしますか？' : 'この品目を完了にしますか？') : `この現品票を足しますか？${pass1 ? '（1回目）' : pass2 ? '（2回目）' : ''}`}</div>${itemSummary(it, c.m.sheet)}${passLine}
       ${tagLine}${Number(c.tag.qty) > 0 ? scanProg(it, c.tag.qty) : ''}
       ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
-      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? (pass1 ? '✓ 1回目にする' : '✓ 完了にする') : '＋ 足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? (pass1 ? '次へ（置き場のQR）' : '✓ 完了にする') : '＋ 足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'dup' && it) {
     el.innerHTML = `<div class="sres warn"><div class="head">同じ内容の現品票を、もう読んでいます</div>${itemSummary(it, c.m.sheet)}
       ${tagLine}${scanProg(it, c.tag.qty)}
@@ -1060,7 +1115,7 @@ function showScan() {
     el.innerHTML = `<div class="sres ok"><div class="head">＋ 足しました（まだ完了ではありません）</div>${itemSummary(it, c.m.sheet)}${scanProg(it)}
       <div class="qtywarn">あと <b>${needQty(it) - scannedQty(it)}</b>枚分の現品票を読んでください</div></div>`;
   } else if (c.state === 'first' && it) {
-    el.innerHTML = `<div class="sres ok"><div class="head">✓ 1回目のチェックをしました</div>${itemSummary(it, c.m.sheet)}
+    el.innerHTML = `<div class="sres ok"><div class="head">${it.shelf === 'OK' ? '✓ 置き場が合っています。1回目のチェックをしました' : '✓ 1回目のチェックをしました（照合なし）'}</div>${itemSummary(it, c.m.sheet)}
       <div class="qtywarn">まだ完了ではありません。2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください</div></div>`;
   } else if (c.state === 'same' && it) {
     el.innerHTML = `<div class="sres warn"><div class="head">1回目はもう済んでいます</div>${itemSummary(it, c.m.sheet)}${passLine}
@@ -1123,6 +1178,10 @@ function scannerClick(b) {
   const c = SC.cur; if (!c) return;
   if (b.dataset.sact === 'ok' && (c.state === 'confirm' || c.state === 'dup')) return doneFromScan(c.tag, c.m);
   if (b.dataset.sact === 'force' && c.state === 'over') return doneFromScan(c.tag, c.m, true);
+  if (b.dataset.sact === 'shelfwhy') { c.state = 'shelfwhy'; return showScan(); }
+  if (b.dataset.sact === 'shelfback') { c.state = 'shelf'; c.bad = ''; return showScan(); }
+  if (b.dataset.sact === 'why' && c.state === 'shelfwhy') return finishShelf(SHELF_WHY[+b.dataset.n], '');
+  if (b.dataset.sact === 'cancel' && c.tap) return closeScanner();
   if (b.dataset.sact === 'cancel') { SC.cur = null; SC.last = ''; return showScan(); }
   if (b.dataset.sact === 'switch' && c.switchTo) return switchAndRead(c.switchTo, c.tag.raw);
   if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
