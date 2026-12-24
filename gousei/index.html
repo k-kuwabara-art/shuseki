@@ -195,6 +195,14 @@
   .meta > a.zumen { display: inline-flex; align-items: center; background: #fff; border: 1px solid #1d4e89; border-radius: 6px; padding: 2px 12px; font-size: 14px; font-weight: 700; color: #1d4e89; text-decoration: none; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .notetxt { font-size: 13px; color: var(--note); }
+  .grew { width: fit-content; max-width: 100%; font-size: 13px; line-height: 1.35; font-weight: 700; color: #b3180d; background: #fff; border: 2px solid #d93025; border-radius: 6px; padding: 1px 8px; margin-top: 2px; } .grew span { display: inline-block; }   /* 完了のあとで数量が増えた印（折り返しは区切りだけ） */
+  .item.done.grown .qty { color: #b3180d; }
+  .tab .up { margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #d93025; color: #fff; box-shadow: 0 0 0 1.5px #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  /* 印の数。一覧がずれて別の品目を押さないように、一覧の中に入れず QR読取 の上に浮かせる */
+  .grewbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 15; max-width: calc(100vw - 16px); height: 36px; padding: 0 14px; border: 2px solid #d93025; border-radius: 18px; background: #fff; color: #b3180d; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }
+  @media (max-width: 640px), (max-height: 480px) { .grewbar { bottom: calc(60px + env(safe-area-inset-bottom)); } }      /* 境目は .actbar と同じにする */
+  @media (max-height: 480px) and (min-width: 480px) { .grewbar { bottom: calc(50px + env(safe-area-inset-bottom)); height: 32px; } }
+  .foot { padding-bottom: 44px; }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
   .right > .tq { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .notebtn { flex: 0 0 auto; white-space: nowrap; }
@@ -417,7 +425,7 @@ const S = {
   staff: localStorage.getItem('gousei.staff') || '',
   onlyTodo: true, factory: '', q: '',
   place: localStorage.getItem('gousei.place') || '',     // 集積場所（本社・3工場・菰野）。空ならすべて
-  busy: {}, recent: {},                                  // 品目のキー → 保存中／済ませた後も「未完了だけ」に残す
+  busy: {}, recent: {}, redo: {},                                  // 品目のキー → 保存中／済ませた後も「未完了だけ」に残す
   wrote: {}, again: false,                               // 自分が書いた記録 { at, rec }／保存が済んだら読み直す印
   draft: {},                                             // 保存できなかった備考の文
   day: '', readAt: 0, fails: 0,                          // 日付の一覧を読んだ日、最後に読めた時刻、自動の読み直しが続けて失敗した回数
@@ -620,8 +628,9 @@ const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + i.proj : '');   // 邸
 // 選んだタブが横にはみ出して隠れていたら、見えるところまで送る（リストを切り替えたときだけ）
 function showTab() {
   const box = $('#tabs'), on = box.querySelector('.tab.on');
-  if (!on || showTab.last === S.sheet) return;
-  showTab.last = S.sheet;
+  const now = S.sheet + [...box.children].map(e => e.querySelector('.up') ? e.querySelector('.up').textContent.length : 0);      // 「増N」が付いてタブが広がったときも送り直す
+  if (!on || showTab.last === now) return;
+  showTab.last = now;
   const b = box.getBoundingClientRect(), t = on.getBoundingClientRect();
   if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
 }
@@ -660,9 +669,10 @@ function holdPos(draw) {
 function render() { if (S.data && $('#scanner').hidden) holdPos(drawList); }        // QR読取の画面の裏では描かない（閉じるときに描く）
 function drawList() {
   const d = S.data;
+  keepRedo(d);
   put('#tabs', d.sheets.map(s => {
     const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(sheetLabel(s.name))}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span></button>`;
+    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(sheetLabel(s.name))}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span>${grewTab(s)}</button>`;
   }).join(''));
 
   requestAnimationFrame(showTab);
@@ -697,7 +707,7 @@ function drawList() {
 
   const q = S.q.trim().toUpperCase().replace(/\s+/g, '');
   const items = base.filter(i =>
-    (!S.onlyTodo || !i.done || S.recent[i.key]) &&
+    (!S.onlyTodo || !i.done || grew(i) || S.recent[i.key]) &&
     (!S.factory || i.cust === S.factory) &&
     (!q || hw(i.kigou + (i.common || '') + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(hw(q).toUpperCase())));
 
@@ -717,14 +727,14 @@ function drawList() {
   if (sh.byCommon) {
     // 邸別：共有04 の PDF と同じく 共通部番｜記号｜数量 を横に並べた表。邸ごとに色の帯で区切る
     const nth = {};
-    paint([staleBar(), ...groups.map((g, gi) => {
+    paint([staleBar(items), ...groups.map((g, gi) => {
       nth[g.cust] = (nth[g.cust] || 0) + 1;
       return teiHtml(g, base.filter(i => groupKey(sh, i) === g.k), gi, nth[g.cust], groups.filter(x => x.cust === g.cust).length);
     }), foot()]);
     requestAnimationFrame(setTopH);
     return;
   }
-  paint([staleBar(), ...groups.map(g => {
+  paint([staleBar(items), ...groups.map(g => {
     const allInGroup = base.filter(i => groupKey(sh, i) === g.k);
     const rest = allInGroup.filter(i => !i.done);
     const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
@@ -798,8 +808,8 @@ function teiHtml(g, allInGroup, gi, no, of) {
       zumenHtml(i),
       mie && NOTE_BTN,                                         // 三重は箱数が付いて行が高くなるので、備考は札の並びへ
     ].filter(Boolean).join('');
-    const info = firstHtml(i) + (i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(shortAt(i.doneAt)) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '') + noteHtml(i);
-    return `<div class="trow item${i.done ? ' done' : ''}${isFirst(i) ? ' first' : ''}${S.busy[i.key] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-key="${esc(i.key)}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
+    const info = firstHtml(i) + (i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(shortAt(i.doneAt)) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '') + grewHtml(i) + noteHtml(i);
+    return `<div class="trow item${i.done ? ' done' : ''}${grew(i) ? ' grown' : ''}${isFirst(i) ? ' first' : ''}${S.busy[i.key] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-key="${esc(i.key)}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
       <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : i.dbl ? (i.at1 ? '2回目のチェックを付ける' : '1回目のチェックを付ける') : '完了にする'}">${CHECK_SVG}</button></div>
       <div class="tc-com">${first ? `<span>${dashHtml(i.common || '（なし）')}</span>` : '<span class="same">〃</span>'}</div>
       <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
@@ -852,18 +862,19 @@ function itemHtml(i) {
     zumenHtml(i),
   ].filter(Boolean).join('');
   const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
-  return `<div class="item${i.done ? ' done' : ''}${S.busy[i.key] ? ' busy' : ''}" data-key="${esc(i.key)}">
+  return `<div class="item${i.done ? ' done' : ''}${grew(i) ? ' grown' : ''}${S.busy[i.key] ? ' busy' : ''}" data-key="${esc(i.key)}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
-    <div class="main"><div class="edi">${dashHtml(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}${noteHtml(i)}</div>
+    <div class="main"><div class="edi">${dashHtml(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}${grewHtml(i)}${noteHtml(i)}</div>
     <div class="right"><div class="tq"><div class="qty">${esc(i.qty)}<small>枚</small></div>${Number(i.boxes) > 0
       ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
   </div>`;
 }
 
 /** リストの上の帯。何も無いときも空の要素を返す（paint が 1 つずつ比べるため） */
-function staleBar() {
-  if (!S.stale) return '<div></div>';
-  return `<div class="stale">${S.stale === 'ng' ? `最新を読めていません（${esc(S.data.loadedAt)} の内容）。↻で読み直してください` : '前回の内容を表示中・最新を読み込んでいます…'}</div>`;
+function staleBar(items) {
+  const up = grewBar(items || []);
+  if (!S.stale) return `<div>${up}</div>`;
+  return `<div>${up}<div class="stale">${S.stale === 'ng' ? `最新を読めていません（${esc(S.data.loadedAt)} の内容）。↻で読み直してください` : '前回の内容を表示中・最新を読み込んでいます…'}</div></div>`;
 }
 
 function foot() {
@@ -923,9 +934,35 @@ const itemOf = m => m ? itemIn(S.data, m.key) : null;
 const LIST_LABELS = { '看板': '集中看板', '邸別': '集中邸別' };
 function sheetLabel(name) { return LIST_LABELS[name] || name; }
 
+// ===== 完了のあとで数量が増えた品目の印（2026-12-25 ユーザー指定「印を出す」）=====
+// 完了はそのまま、残りの数にも入れない。i.doneQty … 完了にしたときの数量（前からの完了には無いので印は出ない）。チェックを付け直すと消える
+// S.redo … 印の品目の、前の完了数量。外しても付け直すまで同じ行を残すため（あと何枚か見える。行の高さが変わって、付け直すつもりで下の品目を押すのも防ぐ）
+const num = s => Number(String(s == null ? '' : s).replace(/,/g, '')) || 0;
+const grew = i => !!i.done && i.doneQty != null && i.doneQty !== '' && num(i.qty) > num(i.doneQty);
+/** 描く前に、全部のタブの品目を見て S.redo を合わせる：印が出ていれば覚え、付け直しが済んでいれば消す（保存中と、前回の控えでは消さない）。自分が付け直したときは、保存の返事を受け取った所でも消す */
+function keepRedo(d) {
+  d.sheets.forEach(s => s.items.forEach(i => { if (!i.done || S.busy[i.key]) return; if (grew(i)) S.redo[i.key] = i.doneQty; else if (!S.stale) delete S.redo[i.key]; }));
+}
+function grewHtml(i) {
+  const from = grew(i) ? i.doneQty : i.done ? '' : S.redo[i.key] || '';
+  if (from === '' || !(num(i.qty) > num(from))) return '';
+  return `<div class="grew"><span>⚠ 完了のあと</span> <span>${esc(from)}→${esc(i.qty)}枚</span><span>（＋${+(num(i.qty) - num(from)).toFixed(2)}枚）</span></div>`;
+}
+const grewTab = s => { const n = s.items.filter(grew).length; return n ? `<span class="up">増${n}</span>` : ''; };
+const grewBar = list => { const n = list.filter(grew).length; return n ? `<button class="grewbar" id="grewbar">⚠ 完了のあと数量が増えた品目 ${n}件 ▼</button>` : ''; };
+/** 赤い帯を押すたびに、印の付いた品目へ順に送る。前に送った品目を付け直して印が消えていても、その下の印へ進む */
+function nextGrew() {
+  const all = [...document.querySelectorAll('#list .item')], up = e => e.classList.contains('grown'), keys = all.map(e => e.dataset.key), was = nextGrew.l || [];
+  let at = keys.indexOf(nextGrew.k);
+  for (let n = was.indexOf(nextGrew.k) - 1; at < 0 && n >= 0; n--) at = keys.indexOf(was[n]);      // 一覧から消えていれば、送ったときの並びで一つ上から
+  const e = all.find((x, n) => n > at && up(x)) || all.find(up); if (!e) return;
+  nextGrew.k = e.dataset.key; nextGrew.l = keys;
+  const h = e.closest('section').querySelector('.ghead,.thead');      // 上に貼りつく見出しに隠れない所へ
+  window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - document.querySelector('.top').offsetHeight - (h ? h.offsetHeight : 0) - 6));
+}
 // ===== 操作 =====
 // 受け口が返す記録の項目
-const REC = ['done', 'doneAt', 'staff', 'scans', 'note', 'at1', 'staff1', 'shelf'];
+const REC = ['done', 'doneAt', 'staff', 'scans', 'note', 'at1', 'staff1', 'shelf', 'doneQty'];
 const recOf = x => { const r = {}; REC.forEach(f => { if (f in x) r[f] = x[f]; }); return r; };
 
 /**
@@ -940,6 +977,7 @@ async function write(fn, p, it, saved, look) {
   const take = rec => {                                         // 待つ間にリストが入れ替わっていても、今のリストの同じ品目に入れる
     const r = recOf(rec), cur = itemIn(list(), k);
     S.wrote[k] = { at: Date.now(), rec: r };
+    if (r.done) delete S.redo[k];      // 付け直しが済んだ（まだ印が出るなら、次に描くとき keepRedo が覚え直す）
     Object.assign(it, r); if (cur && cur !== it) Object.assign(cur, r);
   };
   Object.assign(it, look);
@@ -965,8 +1003,8 @@ async function write(fn, p, it, saved, look) {
 /** 完了 / 取り消しを保存（タップと QR の共通処理） */
 async function setItemDone(it, to, shelf) {
   const staff = S.staff, first = !!it.dbl && !it.done && (to ? !it.at1 : true);     // 二重チェックの 1 回目を付ける／取り消す
-  const look = first ? { at1: to ? nowStr() : '', staff1: to ? staff : '' } : { done: to, doneAt: to ? nowStr() : '', staff: to ? staff : '' };
-  const r = await write('setDone', { key: it.key, kigou: it.kigou, done: to, staff, first, shelf: shelf || '' }, it,
+  const look = first ? { at1: to ? nowStr() : '', staff1: to ? staff : '' } : { done: to, doneAt: to ? nowStr() : '', staff: to ? staff : '', doneQty: '' };
+  const r = await write('setDone', { key: it.key, kigou: it.kigou, qty: it.qty, done: to, staff, first, shelf: shelf || '' }, it,
     x => first ? (to ? x.done || !!x.at1 && sameAsFirst(x) : !x.at1) : !!x.done === to, look);
   if (to && r.ok && it.done && it.staff && it.staff !== staff) toast(it.staff + 'さんが先に完了にしています');
   return r;
@@ -1334,7 +1372,7 @@ function showScan() {
   } else if (c.state === 'done' && it) {
     el.innerHTML = `<div class="sres ok"><div class="head">✓ 完了にしました</div>${itemSummary(it, c.m.sheet)}<div class="row2">次のQRを読み取れます</div></div>`;
   } else if (c.state === 'already' && it) {
-    el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div></div>`;
+    el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div>${grew(it) ? grewHtml(it) + '<div class="qtywarn">足りない分を集めたら、一覧でこの品目のチェックを付け直してください</div>' : ''}</div>`;
   } else if (c.state === 'multi') {
     el.innerHTML = `<div class="sres warn"><div class="head">同じ記号が複数あります。どれですか？</div>`
       + c.matches.map((m, n) => { const x = itemOf(m); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.proj ? '　' + esc(x.proj) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
@@ -1417,6 +1455,7 @@ document.addEventListener('click', e => {
   if (b.dataset.sheet != null) { S.sheet = b.dataset.sheet; lsSet('gousei.sheet', S.sheet); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
   if (b.dataset.factory != null) { S.factory = b.dataset.factory; clearRecent(); render(); return; }
   if (b.dataset.place != null) { S.place = b.dataset.place; lsSet('gousei.place', S.place); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
+  if (b.id === 'grewbar') { nextGrew(); return; }
   if (b.id === 'todo') { S.onlyTodo = !S.onlyTodo; clearRecent(); render(); return; }
   if (b.id === 'reload') { clearRecent(); loadDates(true).catch(readFailed); return; }
   const item = b.closest('.item'); if (!item) return;
