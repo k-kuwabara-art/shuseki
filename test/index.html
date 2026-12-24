@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow">
+<title>【見本】集中合成チェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #fff; --ink: #1c2230; --sub: #5d6676; --line: #dcdfe5;
+    --accent: #1559b5; --ok: #2c7a3a; --okbg: #e9f5ec; --okline: #b8dcc0;
+    --warn: #b3261e; --warnbg: #fdeceb; --note: #8a5300;
+    /* 0 と O、1 と I・l の見分けがつく等幅の字（読めなければ端末の等幅） */
+    --mono: "IBM Plex Mono", Consolas, "Roboto Mono", "SFMono-Regular", Menlo, monospace;
+  }
+  .edi, .tc-com, .tkno { font-variant-numeric: slashed-zero; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  /* 上に固定：操作の帯（紺）＋ リスト切替の帯（白） */
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  header { background: #2d1f3d; color: #fff; padding: 6px 12px; }
+  header .ctl, header .btn { height: 40px; }
+  header .ctl { background: #3d2c50; color: #fff; border-color: #5a446e; }
+  header .ctl option { color: #1c2230; background: #fff; }
+  header #staff.need { background: #7a1f1a; border-color: #ff8a80; color: #fff; }
+  header .btn { background: #3d2c50; color: #fff; border-color: #5a446e; }
+  .listbar { background: #fff; border-bottom: 1px solid var(--line); padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .listbar .tabs { margin-top: 0; flex: 1 1 auto; min-width: 0; }
+  .listbar .tab { height: 38px; padding: 0 14px; }
+  .listbar .prog { margin-top: 0; flex: 0 1 260px; min-width: 200px; }
+  .listbar .prog .track { height: 8px; }
+  .filterbar { max-width: 1100px; margin: 0 auto; padding: 8px 12px 0; }
+  .filterbar .filters { margin-top: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; }
+  /* 下に固定：QR 読取 */
+  .actbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); display: flex; justify-content: center; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+  .scanbig { width: 100%; max-width: 560px; height: 54px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; }
+  .scanbig:active { filter: brightness(.9); }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .title { font-weight: 700; font-size: 19px; }
+  /* 集積チェックへ行くボタン（2026-12-22 ユーザー指定） */
+  .goapp { margin-right: auto; display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 8px; background: #1559b5; border: 1px solid #6fa3ea; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .ctl { height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: #fff; }
+  select.ctl { padding-right: 28px; }
+  #staff.need { border-color: var(--warn); background: var(--warnbg); }
+  .btn { height: 46px; min-width: 46px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; }
+  .tab {
+    flex: 0 0 auto; height: 44px; padding: 0 16px; border-radius: 22px;
+    border: 1px solid var(--line); background: #fff; cursor: pointer; white-space: nowrap;
+  }
+  .tab .cnt { margin-left: 8px; font-size: 14px; color: var(--sub); }
+  .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab.on .cnt { color: #dbe6f7; }
+  .tab.alldone:not(.on) .cnt { color: var(--ok); }
+  .prog { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .prog .track { flex: 1; height: 10px; background: #e6e8ec; border-radius: 5px; overflow: hidden; }
+  .prog .fill { height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .prog .txt { font-size: 15px; white-space: nowrap; }
+  .prog .txt b { font-size: 18px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .chip {
+    height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line);
+    background: #fff; cursor: pointer; white-space: nowrap; font-size: 15px;
+  }
+  .chip.on { background: #e3ecfa; border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .filters input[type=search] { height: 40px; flex: 1; min-width: 160px; }
+  /* 集積場所の切替（本社・3工場・菰野） */
+  .seg { display: inline-flex; border: 2px solid #5a446e; border-radius: 10px; overflow: hidden; }
+  .seg:empty { display: none; }
+  .seg button { height: 40px; padding: 0 16px; border: 0; border-left: 1px solid #c9bfd6; background: #fff; font-size: 16px; font-weight: 700; color: #5a446e; cursor: pointer; white-space: nowrap; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: #5a446e; color: #fff; }
+  /* 工場・集積場所の色分け（2026-12-20 ユーザー指定）。--bg 薄い色、--dk 選んだときの濃い色 */
+  .chip[style*="--bg"] { background: var(--bg); border-color: var(--dk); color: #222; }
+  .chip[style*="--bg"].on { background: var(--dk); border-color: var(--dk); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+  .seg button[style*="--bg"] { background: var(--bg); color: #222; }
+  .seg button[style*="--bg"].on { background: var(--dk); color: #fff; }
+  .seg button .n { font-size: 12px; font-weight: 400; margin-left: 4px; opacity: .85; }
+  /* 共通部番の小見出し */
+  .csub { padding: 2px 10px 2px 14px; background: #f4f1f8; border-bottom: 1px solid #e2e6ec; font-size: 13px; color: #5a446e; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
+  .csub .k { font-family: inherit; font-weight: 400; color: #8a7b9c; margin-right: 6px; }
+  /* ===== 邸別の表（共通部番｜記号｜数量）===== */
+  .tei { margin-bottom: 14px; background: #fff; border-radius: 10px; box-shadow: 0 0 0 2px var(--tei); overflow: clip; }
+  .thead { position: sticky; top: var(--toph, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+    background: var(--tei); color: #fff; padding: 7px 12px; }
+  .thead .tno { display: inline-flex; align-items: baseline; gap: 4px; background: #fff; color: var(--tei); border-radius: 7px; padding: 1px 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .thead .tno b { font-size: 20px; margin-left: 4px; }
+  .thead .tno small { font-size: 12px; }
+  .thead .tname { font-size: 21px; font-weight: 800; letter-spacing: .02em; line-height: 1.25; min-width: 0; }
+  .thead .tname .sama { font-size: 15px; font-weight: 400; opacity: .85; margin: 0 2px; }
+  .thead .tag { display: inline-block; font-size: 14px; font-weight: 700; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.55); border-radius: 5px; padding: 0 6px; margin: 0 2px; vertical-align: 2px; }
+  .thead .tag.tag-k { background: #ffd54a; color: #3a2a00; border-color: #ffd54a; font-size: 16px; }
+  .thead .tkno { font-size: 12px; opacity: .8; font-family: var(--mono); }
+  .thead .trest { margin-left: auto; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .tei .tcols, .tei .trow { display: grid; gap: 0; padding: 0; grid-template-columns: 52px minmax(120px, 34%) 1fr 150px; align-items: center; }
+  .tcols { background: #f1f3f6; border-bottom: 1px solid #cfd5de; font-size: 12px; color: var(--sub); font-weight: 700; padding: 2px 0; }
+  .tcols > div { padding: 0 10px; } .tcols .r { text-align: right; }
+  .tei .trow { background: var(--tint, #fff); border-top: 1px solid #e3e7ee; min-height: 54px; border-left: 8px solid var(--tei); }
+  .tcols { border-left: 8px solid var(--tei); }
+  .trow.cfirst { border-top: 2px solid #9aa4b4; }
+  .trow > div { padding: 4px 10px; min-width: 0; }
+  .tc-chk { display: flex; justify-content: center; padding: 4px !important; }
+  .tc-com { font-family: var(--mono); font-weight: 700; font-size: 17px; color: #333c4d; word-break: break-all; border-right: 1px dashed #c3cad6; align-self: stretch; display: flex; align-items: center; }
+  .tc-com .same { color: #a0a8b6; font-weight: 400; font-family: inherit; padding-left: 1em; }
+  .tc-sym .edi { font-family: var(--mono); font-size: 24px; letter-spacing: .03em; }
+  .tc-sym .sp { font-weight: 600; color: #4a5263; }
+  .tc-sym .sd { font-weight: 800; color: #b3261e; background: #fff1c2; border-radius: 4px; padding: 0 3px; margin-left: 1px; box-shadow: inset 0 -3px 0 #f2b600; }
+  .tc-sym .meta { margin-top: 2px; }
+  .tc-qty { text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .tc-qty > .tq { min-width: 0; }
+  .tc-qty .qty { font-size: 28px; }
+  .tc-qty .boxes { margin-top: 3px; flex-wrap: wrap; justify-content: flex-end; white-space: normal; padding: 2px 6px; max-width: 100%; box-sizing: border-box; }
+  .tc-qty .boxes span { flex-basis: 100%; text-align: right; margin-left: 0; white-space: nowrap; }   /* 入数 は下の行へ（スマホで見切れないように） */
+  .thead .mnonyu { font-family: var(--mono); font-size: 24px; margin-right: 6px; letter-spacing: .04em; }
+  .thead .tkno.md { font-size: 15px; font-weight: 700; opacity: 1; font-family: inherit; background: rgba(255,255,255,.18); border-radius: 5px; padding: 0 6px; }
+  .tei .trow.done { background: var(--okbg); }
+  .trow.done .tc-com, .trow.done .sp { color: #5f8a68; }
+  /* 二重チェックの 1 回目だけ済んだ行：薄い黄色。2 回目で緑の完了になる */
+  .tei .trow.first { background: #fff0a8; }
+  .trow.first .chk { background: #f2b600; border-color: #d99e00; color: #3a2a00; font-weight: 800; font-size: 20px; }
+  .trow.first .chk svg { display: none; }
+  .trow.first .chk::after { content: '1'; }
+  .firstinfo { margin-top: 2px; font-size: 13px; font-weight: 700; color: #6a4300; }
+  .meta > span.dblmark { background: #fff; color: #6a4300; border: 1px solid #f2b600; font-weight: 700; }
+  .trow.done .sd { background: transparent; box-shadow: none; color: #3b6446; }
+  @media (max-width: 560px) {
+    .tei .tcols, .tei .trow { grid-template-columns: 48px minmax(90px, 32%) 1fr 78px; }
+    .tc-qty { flex-direction: column; align-items: flex-end; gap: 3px; }
+    .seg { max-width: 100%; } .seg button { padding: 0 9px; font-size: 15px; }
+    .listbar .tabs { gap: 5px; } .listbar .tab { padding: 0 8px; font-size: 15px; } .tab .cnt { margin-left: 4px; font-size: 12px; }   /* 集中看板・集中邸別・三重 が 1 行に入るように */
+    .tc-sym .edi { font-size: 20px; } .tc-com { font-size: 14px; } .thead .tname { font-size: 18px; }
+  }
+  @media (max-width: 420px) {   /* 狭いスマホ：記号が欄に収まるように余白を詰める */
+    .tei .tcols, .tei .trow { grid-template-columns: 48px 88px 1fr 78px; }
+    .tcols > div, .trow > div { padding-left: 6px; padding-right: 6px; } .tc-sym .edi { letter-spacing: 0; }
+  }
+  /* 入数で分かれた現品票の読取の進み */
+  .meta > span.scanp { background: #ffe9b0; color: #6a4300; font-weight: 700; font-size: 14px; border: 1px solid #f2b600; }
+  .sprog { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; padding: 6px 10px; background: #fff7dc; border: 1px solid #f2d27a; border-radius: 8px; font-size: 16px; }
+  .sprog b { font-size: 20px; }
+  .sprog .arrow { color: #6a4300; }
+  .sprog em { font-style: normal; font-weight: 800; color: var(--ok); }
+  .filters select { height: 40px; }
+  main { padding: 8px 12px 90px; max-width: 1100px; margin: 0 auto; }
+  .group { margin-bottom: 8px; }
+  /* 工場・M工程日の見出し（色の帯） */
+  .ghead {
+    display: flex; gap: 10px; align-items: center; padding: 3px 10px; margin-bottom: 4px;
+    background: #e4e9f1; border-left: 5px solid var(--accent); border-radius: 6px;
+    font-weight: 700; font-size: 15px;
+  }
+  .ghead .gsub { font-weight: 700; color: #33415a; font-size: 14px; background: #fff; border-radius: 5px; padding: 1px 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ghead .grest { margin-left: auto; font-size: 14px; color: #33415a; }
+  /* 品目（1 行で詰めて表示）：チェック ｜ 記号・納入・作成 ｜ 数量・備考 */
+  .item {
+    display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; align-items: center;
+    background: var(--card); border-bottom: 1px solid #e2e6ec; padding: 2px 8px 2px 5px; min-height: 44px;
+  }
+  .group .item:first-of-type { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+  .group .item:last-child { border-bottom: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+  .group { box-shadow: 0 0 0 1px #d6dbe3; border-radius: 8px; background: #fff; }
+  .group .ghead { margin: 0; border-radius: 8px 8px 0 0; }
+  .item.done { background: var(--okbg); }
+  .item.busy { opacity: .55; }
+  .chk {
+    width: 40px; height: 40px; border-radius: 9px; border: 3px solid #a3abb8; background: #fff;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .chk svg { width: 26px; height: 26px; visibility: hidden; }
+  .item.done .chk { background: var(--ok); border-color: var(--ok); }
+  .item.done .chk svg { visibility: visible; }
+  .main { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 10px; min-width: 0; }
+  .edi {
+    font-size: 20px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+    word-break: break-all; line-height: 1.2;
+  }
+  .edi .w, .tc-com .w { white-space: nowrap; }   /* 折り返しは「-」の前だけ */
+  .item.done .edi { color: #3b6446; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .meta > span { display: inline-flex; align-items: baseline; gap: 4px; background: #f0f2f5; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: var(--ink); }
+  .meta .k { color: var(--sub); font-size: 11px; }
+  .meta > span.place { background: #e3edfc; color: #0d3f86; font-weight: 700; font-size: 15px; }
+  .meta > span.place .k { color: #4a6ea8; font-weight: 400; }
+  .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
+  .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
+  .meta > a.zumen { display: inline-flex; align-items: center; background: #fff; border: 1px solid #1d4e89; border-radius: 6px; padding: 2px 12px; font-size: 14px; font-weight: 700; color: #1d4e89; text-decoration: none; }
+  .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
+  .notetxt { font-size: 13px; color: var(--note); }
+  .right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .right > .tq { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .notebtn { flex: 0 0 auto; white-space: nowrap; }
+  .notetxt { font-weight: 700; overflow-wrap: anywhere; flex-basis: 100%; }
+  .boxes { display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 8px; border-radius: 6px; background: #e4f0ff; border: 1px solid #8fb8ec; color: #0b3d7a; line-height: 1.1; white-space: nowrap; }
+  .boxes b { font-size: 19px; font-family: var(--mono); }
+  .boxes small { font-size: 12px; }
+  .boxes span { font-size: 11px; color: #4b6a90; margin-left: 4px; }
+  .item.done .boxes { background: #eef3ee; border-color: #b9cdb9; color: #3b6446; }
+  .qty { min-width: 52px; text-align: right; font-size: 23px; font-weight: 700; line-height: 1; }
+  .qty small { font-size: 12px; font-weight: 400; color: var(--sub); margin-left: 2px; }
+  .item.done .qty { color: #3b6446; }
+  .notebtn { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font-size: 13px; color: var(--sub); cursor: pointer; }
+  .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
+  .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
+  .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
+  .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
+  .foot a { color: var(--sub); }
+  #toast {
+    position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%);
+    background: #222; color: #fff; padding: 14px 20px; border-radius: 10px; font-size: 16px;
+    max-width: 90vw; display: none; z-index: 50; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  }
+  #toast.err { background: var(--warn); }
+
+  /* ===== QR 読取 ===== */
+  .scanbtn { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .scanner { position: fixed; inset: 0; z-index: 40; background: #111; color: #fff; display: flex; flex-direction: column; }
+  .scanner[hidden] { display: none; }
+  .scan-top { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #1c1c1c; }
+  .scan-top b { font-size: 18px; margin-right: auto; }
+  .scan-top .btn { background: #333; color: #fff; border-color: #444; }
+  .autolbl { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .autolbl input { width: 24px; height: 24px; }
+  .scan-view { position: relative; height: 42vh; min-height: 240px; background: #000; overflow: hidden; }
+  .scan-view video { width: 100%; height: 100%; object-fit: cover; }
+  .scan-view .frame { position: absolute; left: 50%; top: 50%; width: 56vmin; height: 56vmin; max-width: 340px; max-height: 340px; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }
+  .scan-view.hit .frame { border-color: #4cd964; }
+  .cammsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; font-size: 16px; line-height: 1.6; }
+  .cammsg:empty { display: none; }
+  .scan-body { flex: 1; overflow-y: auto; background: var(--bg); color: var(--ink); padding: 12px 14px; }
+  .sres { border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; border: 2px solid var(--line); }
+  .sres.ok { border-color: var(--ok); background: var(--okbg); }
+  .sres.warn { border-color: #e0a800; background: #fff8e1; }
+  .sres.ng { border-color: var(--warn); background: var(--warnbg); }
+  .sres .head { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .sres .edi { font-size: 26px; }
+  .sres .row2 { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--sub); font-size: 15px; margin-top: 4px; }
+  .sres .row2 b { color: var(--ink); }
+  .sres .acts { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .bigok { height: 60px; padding: 0 28px; font-size: 20px; font-weight: 700; border-radius: 10px; border: 0; background: var(--ok); color: #fff; cursor: pointer; }
+  .bigno { height: 60px; padding: 0 20px; font-size: 17px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .pick { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 15px; }
+  .qtywarn { color: #8a5300; font-weight: 700; margin-top: 6px; }
+  .pick.cand { display: flex; gap: 12px; align-items: center; min-height: 56px; }
+  .pick.cand .box { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #98a1b0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; background: #fff; }
+  .pick.cand.on { border-color: var(--ok); background: var(--okbg); }
+  .pick.cand.on .box { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .pick.cand:disabled { opacity: .6; cursor: default; }
+  .pick.cand:disabled .box { font-size: 13px; }
+  .hint { color: var(--sub); text-align: center; padding: 18px 0; font-size: 16px; }
+  .scan-tools { display: flex; gap: 10px; align-items: center; margin: 4px 0 12px; flex-wrap: wrap; }
+  .loghead { font-size: 14px; color: var(--sub); margin: 8px 0 4px; }
+  .logi { display: flex; gap: 10px; font-size: 14px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+  .logi .t { color: var(--sub); width: 64px; flex: 0 0 auto; }
+  .logi .s { width: 70px; flex: 0 0 auto; font-weight: 700; }
+  .logi .s.ok { color: var(--ok); } .logi .s.warn { color: #8a5300; } .logi .s.ng { color: var(--warn); }
+  /* ===== スマホ：上の帯を 2 段に詰めて、リストを多く出す（2026-12-22 ユーザー指定）。lg は広い画面だけの字、sm はスマホだけの字 ===== */
+  .sm { display: none; }
+  @media (max-width: 640px) {
+    .lg { display: none; } .sm { display: inline; }
+    header { padding: 4px 8px; }
+    header .title { display: none; }
+    .bar { gap: 6px; flex-wrap: nowrap; }
+    header .ctl, header .btn, .goapp { height: 34px; border-radius: 7px; }
+    header .ctl { appearance: none; -webkit-appearance: none; padding: 0 18px 0 8px; font-size: 16px; text-overflow: ellipsis;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; }
+    header #date { order: 1; flex: 0 0 auto; min-width: 116px; }
+    header #staff { order: 2; flex: 1 1 0; min-width: 0; }
+    header .btn { order: 3; flex: 0 0 auto; min-width: 36px; padding: 0; font-size: 18px; }
+    .goapp { order: 4; margin: 0; flex: 0 0 auto; padding: 0 7px; font-size: 13px; }
+    .listbar { flex-wrap: nowrap; padding: 4px 8px; gap: 8px; }
+    .listbar .tabs { gap: 5px; padding-bottom: 0; scrollbar-width: none; } .listbar .tabs::-webkit-scrollbar { display: none; }
+    .listbar .tab { height: 32px; padding: 0 10px; font-size: 14px; } .listbar .tab .cnt { margin-left: 5px; font-size: 13px; font-weight: 700; }
+    .listbar .prog { flex: 0 0 auto; min-width: 0; flex-direction: column-reverse; align-items: stretch; gap: 3px; }
+    .listbar .prog .track { flex: 0 0 4px; height: 4px; }
+    .prog .txt { font-size: 12px; text-align: center; line-height: 1.1; } .prog .txt b { font-size: 14px; }
+    .filterbar { padding: 5px 6px 0; }
+    .filterbar .filters { padding: 4px 6px; gap: 5px; border-radius: 9px; }
+    .chip { height: 32px; padding: 0 10px; font-size: 14px; }
+    #todo { flex: 0 0 auto; }
+    #factories { flex: 1 1 calc(100% - 110px); min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; } #factories::-webkit-scrollbar { display: none; }
+    #factories .chip { flex: 0 0 auto; }
+    .filters select.ctl, .filters input[type=search] { height: 34px; flex: 1 1 40%; min-width: 0; padding-left: 8px; font-size: 16px; }
+    .filters select.ctl { appearance: none; -webkit-appearance: none; padding-right: 18px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 6px center; }
+    main { padding: 5px 6px 74px; }
+    .group { margin-bottom: 6px; }
+    .actbar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); } .scanbig { height: 46px; font-size: 19px; border-radius: 11px; }
+    .thead { padding: 5px 8px; } .filters .seg { flex: 0 1 auto; } .seg button { height: 32px; }
+  }
+  /* ===== 置き場のQR照合 ===== */
+  .sres.shelf { border-color: #2f6fc0; background: #eaf2fd; }
+  .shelfask { font-size: 21px; font-weight: 700; color: #1d4f91; margin: 2px 0 8px; }
+  .cmp { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: baseline; margin: 8px 0; }
+  .cmp > span { font-size: 14px; color: var(--sub); white-space: nowrap; } .cmp b { font-size: 28px; color: var(--ink); } .cmp b.bad { color: var(--warn); } .cmp .sd { background: #ffd54a; color: #111; border-radius: 4px; padding: 0 3px; }
+  .shelfok { color: var(--ok); font-weight: 700; } .shelfno { color: #8a5300; font-weight: 700; }
+  .mihon { background: #ffe27a; color: #4a3800; padding: 5px 10px; font-size: 14px; display: flex; align-items: center; } .mihon button { margin-left: auto; height: 30px; padding: 0 12px; border: 1px solid #b08a00; border-radius: 6px; background: #fff; font-size: 14px; }
+  #demo { border: 2px dashed #b08a00; border-radius: 12px; background: #fff9e0; padding: 10px 12px; margin-bottom: 12px; } #demo p { margin: 0 0 6px; font-size: 14px; color: #4a3800; }
+  #demo button { display: block; width: 100%; text-align: left; min-height: 46px; margin-top: 6px; padding: 6px 12px; border: 1px solid #b08a00; border-radius: 8px; background: #fff; font-size: 16px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body>
+<div class="top">
+  <div class="mihon"><b>見本</b>　記録は残りません<button id="mihonReset">最初に戻す</button></div>
+  <header>
+    <div class="bar">
+      <div class="title">集中合成チェック</div>
+      <select id="date" class="ctl" aria-label="本社出荷日"></select>
+      <select id="staff" class="ctl" aria-label="担当者"></select>
+      <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻<span class="lg"> 更新</span></button>
+    </div>
+  </header>
+  <nav class="listbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+  </nav>
+</div>
+<div class="filterbar">
+  <div class="filters">
+    <span id="places" class="seg"></span>
+    <button class="chip on" id="todo">未完了だけ</button>
+    <span id="factories"></span>
+    <select id="maker" class="ctl" aria-label="作成場所" style="display:none"></select>
+    <input id="q" type="search" class="ctl" placeholder="記号・共通部番・邸名で検索">
+  </div>
+</div>
+<main id="list"><div class="loading">読み込み中…</div></main>
+<div class="actbar"><button id="scan" class="scanbig">📷 QR読取</button></div>
+<div id="toast"></div>
+
+<div id="scanner" class="scanner" hidden>
+  <div class="scan-top">
+    <b>QR読取</b>
+    <label class="autolbl"><input type="checkbox" id="autoDone">読んだらすぐ完了</label>
+    <button id="scanClose" class="btn">閉じる</button>
+  </div>
+  <div class="scan-view" id="scanView">
+    <video id="video" playsinline muted></video>
+    <div class="frame"></div>
+    <div class="cammsg" id="camMsg"></div>
+  </div>
+  <div class="scan-body">
+    <div id="scanResult"></div>
+    <div id="demo"></div>
+    <div class="scan-tools">
+      <button id="photoBtn" class="btn">📷 写真を撮って読み取る</button>
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+    </div>
+    <div id="scanLog"></div>
+  </div>
+</div>
+
+<script>
+// ===== 設定 =====
+// 集中合成チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
+const MEM = { getItem(k) { return k in this.v ? this.v[k] : null; }, setItem(k, x) { this.v[k] = String(x); }, removeItem(k) { delete this.v[k]; }, v: {} };
+const GAS_URL = '';   // 見本：どこにも送らない
+
+// 合言葉はなし（2026-12-22 ユーザー指定「合言葉いらん」）。前に配った URL の「#k=…」と、覚えていた分は消す
+if (/[#&]k=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+try { MEM.removeItem('gousei.key'); } catch (e) {}
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const WEEK = ['日','月','火','水','木','金','土'];
+const S = {
+  files: [], staffList: [], fileId: null, data: null, sheet: null,
+  staff: MEM.getItem('gousei.staff') || '',
+  onlyTodo: true, factory: '', q: '',
+  place: MEM.getItem('gousei.place') || '',     // 集積場所（本社・3工場・菰野）。空ならすべて
+  busy: {}, recent: {},
+};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/** Apps Script を呼ぶ */
+async function api(fn, arg) { return mihonApi(fn, arg); }
+async function apiOld(fn, arg) {
+  const q = new URLSearchParams({ api: fn, t: Date.now() });
+  if (fn === 'getFileData') q.set('ymd', arg);
+  else if (arg !== undefined) q.set('p', JSON.stringify(arg));
+  let res;
+  try {
+    res = await fetch(GAS_URL + '?' + q, { cache: 'no-store', redirect: 'follow' });
+  } catch (e) {
+    throw new Error('つながりませんでした。ネット接続を確認してください。');
+  }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('Apps Script から正しい返事がありません（公開範囲の設定を確認してください）'); }
+  if (!j.ok) throw new Error(j.error || 'エラー');
+  return j.result;
+}
+
+function toast(msg, err) {
+  const t = $('#toast');
+  t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast.tm); toast.tm = setTimeout(() => t.style.display = 'none', err ? 5000 : 2200);
+}
+
+function dateLabel(f) {
+  const ymd = f.date;
+  const d = new Date(+ymd.slice(0,4), +ymd.slice(4,6) - 1, +ymd.slice(6,8));
+  return `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]}) 出荷${f.note ? ' ' + f.note : ''}`;
+}
+function nowStr() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${d.getHours()}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+// ===== 起動 =====
+async function init() {
+  try {
+    loadZumen();
+    setInterval(loadZumen, 30 * 60000);
+    await loadDates();
+    setInterval(() => {
+      if (!document.hidden && !Object.keys(S.busy).length && S.fileId && $('#scanner').hidden) loadFile(true);
+    }, 60000);
+  } catch (e) { showError(e); }
+}
+
+// ===== 端末に残す前回の内容（開いた瞬間に出して、裏で最新に入れ替える） =====
+const CK = 'gousei.c.';
+function cacheSave(k, v) { try { MEM.setItem(CK + k, JSON.stringify(v)); } catch (e) {} }
+function cacheLoad(k) { try { return JSON.parse(MEM.getItem(CK + k)); } catch (e) { return null; } }
+function cachePrune(ids) {
+  try {
+    Object.keys(MEM).forEach(k => {
+      if (k.startsWith(CK + 'd') && !ids.includes(k.slice(CK.length + 1))) MEM.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+/** 出荷日の一覧と、選んでいる日のリストを 1 回で読み直す */
+async function loadDates() {
+  const c = cacheLoad('boot');
+  if (c && !S.data) showBoot(c, true);
+  const r = await api('boot', { ymd: S.picked ? S.fileId : '' });
+  cacheSave('boot', { files: r.files, staff: r.staff, today: r.today, pick: r.pick });
+  if (r.data) cacheSave('d' + r.pick, r.data);
+  cachePrune(r.files.map(f => f.id));
+  showBoot(r, false);
+  prefetch(r);
+  // この端末で前に入力した名前が担当者リストに無ければ登録しておく
+  if (S.staff && !(r.staff || []).includes(S.staff)) {
+    api('addStaff', { name: S.staff }).then(x => { if (x && x.staff) { S.staffList = x.staff; renderStaff(); } }).catch(() => {});
+  }
+}
+
+const optDate = s => matchMedia('(max-width: 640px)').matches ? s.replace(/ 出荷/, '') : s;   // スマホでは「出荷」を省いて幅を空ける
+function showBoot(r, stale) {
+  S.files = r.files; S.staffList = r.staff || []; S.mieMap = r.mieMap || {}; S.mieKomo = r.mieKomo || [];
+  renderStaff();
+  const sel = $('#date');
+  if (!S.files.length) {
+    sel.innerHTML = ''; S.fileId = null; S.data = null;
+    $('#list').innerHTML = '<div class="empty">まだデータがありません<br><small>「集中合成管理」スプレッドシートの「看板貼付」「邸別貼付」シートにデータを入れてください</small></div>';
+    return;
+  }
+  sel.innerHTML = S.files.map(f => `<option value="${esc(f.id)}">${esc(optDate(dateLabel(f)))}</option>`).join('');
+  const keep = S.picked && S.files.find(f => f.id === S.fileId);
+  const id = keep ? S.fileId : (S.files.find(f => f.id === r.pick) || S.files[S.files.length - 1]).id;
+  sel.value = id; S.fileId = id;
+  const fresh = !stale && r.data && r.data.fileId === id;
+  const d = fresh ? r.data : cacheLoad('d' + id);
+  if (d) setData(d, !fresh);
+  if (!fresh && !stale) loadFile(!!d);
+}
+
+/** 近い出荷日を先に読んでおく */
+async function prefetch(r) {
+  if (prefetch.done) return; prefetch.done = true;
+  const ids = r.files.map(f => f.id);
+  const i = Math.max(0, ids.indexOf(r.pick));
+  const want = ids.slice(Math.max(0, i - 1), i + 4).filter(id => id !== r.pick);
+  for (const id of want) {
+    try { const d = await api('getFileData', id); cacheSave('d' + id, d); } catch (e) { break; }
+  }
+}
+
+function setData(d, stale) {
+  if (!d || d.fileId !== S.fileId) return;
+  if (Object.keys(S.busy).length) return;
+  S.data = d; S.stale = !!stale;
+  if (d.staff && d.staff.length && !S.staffList.length) { S.staffList = d.staff; renderStaff(); }
+  if (!d.sheets.some(s => s.name === S.sheet)) {
+    const saved = MEM.getItem('gousei.sheet');
+    S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
+  }
+  render();
+}
+
+function renderStaff() {
+  const sel = $('#staff');
+  const list = S.staffList.slice();
+  if (S.staff && !list.includes(S.staff)) list.push(S.staff);
+  sel.innerHTML = '<option value="">担当者を選ぶ</option>'
+    + list.map(n => `<option${n === S.staff ? ' selected' : ''}>${esc(n)}</option>`).join('')
+    + '<option value="__other">その他（名前を入力）</option>';
+  sel.classList.toggle('need', !S.staff);
+}
+
+async function loadFile(silent) {
+  const id = S.fileId;
+  const c = cacheLoad('d' + id);
+  if (!silent) { if (c) setData(c, true); else $('#list').innerHTML = '<div class="loading">読み込み中…</div>'; }
+  try {
+    const d = await api('getFileData', id);
+    cacheSave('d' + id, d);
+    setData(d, false);
+  } catch (e) {
+    if (silent) return;
+    if (c) { S.stale = false; render(); toast('最新を読み込めませんでした（前回の内容を表示しています）', true); }
+    else showError(e);
+  }
+}
+
+function showError(e) {
+  $('#list').innerHTML = `<div class="empty">読み込めませんでした<br><small>${esc(e && e.message || e)}</small></div>`;
+}
+
+// ===== 表示 =====
+function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
+const groupKey = (sh, i) => i.cust + (sh.hasKouji ? '|' + i.proj : '');   // 邸別は邸名（工事名称）ごと
+
+// 選んだタブが横にはみ出して隠れていたら、見えるところまで送る（リストを切り替えたときだけ）
+function showTab() {
+  const box = $('#tabs'), on = box.querySelector('.tab.on');
+  if (!on || showTab.last === S.sheet) return;
+  showTab.last = S.sheet;
+  const b = box.getBoundingClientRect(), t = on.getBoundingClientRect();
+  if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
+}
+
+function render() {  const d = S.data; if (!d) return;
+  $('#tabs').innerHTML = d.sheets.map(s => {
+    const done = s.items.filter(i => i.done).length, all = s.items.length;
+    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(sheetLabel(s.name))}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span></button>`;
+  }).join('');
+
+  requestAnimationFrame(showTab);
+  const sh = curSheet();
+  if (!sh) { $('#list').innerHTML = '<div class="empty">チェックできるシートがありません</div>'; return; }
+
+  // 集積場所の切替（共通部番マスタを使うタブだけ）。進み具合も選んだ場所の分で出す
+  let base = sh.items;
+  if (sh.byCommon) {
+    const known = d.places || ['本社', '3工場', '菰野'];
+    const extra = [...new Set(sh.items.map(i => i.place || '未登録'))].filter(p => !known.includes(p));
+    const opts = ['', ...known, ...extra];
+    if (!opts.includes(S.place)) S.place = '';
+    const cnt = p => sh.items.filter(i => !i.done && (!p || (i.place || '未登録') === p)).length;
+    $('#places').innerHTML = opts.map(p =>
+      `<button class="${S.place === p ? 'on' : ''}" data-place="${esc(p)}"${colorStyle(PLACE_COLORS, p)}>${p ? esc(p) : 'すべて'}<span class="n">${cnt(p)}</span></button>`).join('');
+    if (S.place) base = sh.items.filter(i => (i.place || '未登録') === S.place);
+  } else {
+    $('#places').innerHTML = '';
+  }
+
+  const done = base.filter(i => i.done).length, all = base.length;
+  const restQty = base.filter(i => !i.done).reduce((s, i) => s + (Number(i.qty) || 0), 0);
+  $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
+  $('#ptxt').innerHTML = `<span class="lg">完了 </span><b>${done}</b> / ${all}<span class="lg">　残り <b>${restQty}</b>枚</span><span class="sm">・${restQty}枚</span>`;
+
+  const custs = [...new Set(base.map(i => i.cust).filter(Boolean))];
+  if (S.factory && !custs.includes(S.factory)) S.factory = '';
+  $('#factories').innerHTML = ['', ...custs].map(f =>
+    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}"${colorStyle(FACTORY_COLORS, f)}>${f ? esc(f) : 'すべて'}</button>`).join(' ');
+  $('#todo').classList.toggle('on', S.onlyTodo);
+
+  const q = S.q.trim().toUpperCase().replace(/\s+/g, '');
+  const items = base.filter(i =>
+    (!S.onlyTodo || !i.done || S.recent[key(i)]) &&
+    (!S.factory || i.cust === S.factory) &&
+    (!q || hw(i.kigou + (i.common || '') + i.proj + i.kouji + i.cust).toUpperCase().replace(/\s+/g, '').includes(hw(q).toUpperCase())));
+
+  if (!items.length) {
+    const msg = all && done === all ? (S.place ? `🎉 ${esc(S.place)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
+    $('#list').innerHTML = staleBar() + `<div class="empty">${msg}</div>` + foot();
+    return;
+  }
+
+  const groups = [];
+  items.forEach(i => {
+    const g = groupKey(sh, i);
+    let grp = groups.find(x => x.k === g);
+    if (!grp) groups.push(grp = { k: g, cust: i.cust, proj: i.proj, items: [] });
+    grp.items.push(i);
+  });
+  if (sh.byCommon) {
+    // 邸別：共有04 の PDF と同じく 共通部番｜記号｜数量 を横に並べた表。邸ごとに色の帯で区切る
+    const nth = {};
+    $('#list').innerHTML = staleBar() + groups.map((g, gi) => {
+      nth[g.cust] = (nth[g.cust] || 0) + 1;
+      return teiHtml(g, base.filter(i => groupKey(sh, i) === g.k), gi, nth[g.cust], groups.filter(x => x.cust === g.cust).length);
+    }).join('') + foot();
+    setTopH();
+    return;
+  }
+  $('#list').innerHTML = staleBar() + groups.map(g => {
+    const allInGroup = base.filter(i => groupKey(sh, i) === g.k);
+    const rest = allInGroup.filter(i => !i.done);
+    const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+    // 共通部番が変わるところに小見出し（共有04 の集中合成リストと同じ並び）
+    let lastC = null;
+    const body = g.items.map(i => {
+      let h = '';
+      if (sh.byCommon && i.common !== lastC) { lastC = i.common; h = `<div class="csub"><span class="k">共通部番</span>${esc(i.common || '（なし）')}</div>`; }
+      return h + itemHtml(i);
+    }).join('');
+    return `<section class="group"><div class="ghead">${esc(g.cust || '（顧客名なし）')}${sh.hasKouji ? `<span class="gsub">${esc(g.proj || '（邸名なし）')}</span>` : ''}<span class="grest">${rest.length ? `残り ${rest.length}件・${restQ}枚` : '✓ 完了'}</span></div>${body}</section>`;
+  }).join('') + foot();
+}
+
+// ===== 邸別の表 =====
+// 全角の英数字を半角に（ＨＫ０１２１ → HK0121）
+const hw = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
+// 邸名：最後の「・」を取り、（塩害）（１工区）などのかっこ書きは目立つ札にする
+function teiNameHtml(p) {
+  const s = hw(p).replace(/[・･\s]+$/, '').trim();
+  if (!s) return '（邸名なし）';
+  return esc(s).replace(/[（(]([^）)]*)[）)]/g, (m, x) => `<span class="tag${/工区|期|棟/.test(x) ? ' tag-k' : ''}">${x}</span>`)
+    .replace(/様/, '<span class="sama">様</span>');
+}
+// 記号：同じ共通部番の中でほかと違うところ（3CM1-10F【D】と 3CM1-10F【U】など）を色で目立たせる
+// 記号の折り返しは必ず「-」の前だけ（例 3CM3 ／ -21EU(A)。2026-12-22 ユーザー指定、集積チェックと同じ）。n を渡すと、n 文字目から後ろを目立たせる
+function dashHtml(s, n) {
+  let at = 0;
+  return String(s || '').split(/(?=[-－‐−])/).map(c => {
+    const k = n === undefined ? -1 : Math.max(0, Math.min(c.length, n - at));
+    at += c.length;
+    return `<span class="w">${k < 0 ? esc(c) : (k ? `<span class="sp">${esc(c.slice(0, k))}</span>` : '') + (k < c.length ? `<span class="sx sd">${esc(c.slice(k))}</span>` : '')}</span>`;
+  }).join('<wbr>');
+}
+function symHtml(sym, peers) {
+  const s = String(sym || '');
+  const others = peers.filter(x => x !== s);
+  if (!others.length) return `<span class="sx">${dashHtml(s)}</span>`;
+  let n = 0; // ほかの記号と共通の先頭の長さ（いちばん長く一致するもの）
+  others.forEach(o => { let k = 0; while (k < s.length && k < o.length && s[k] === o[k]) k++; n = Math.max(n, k); });
+  if (n <= 0 || n >= s.length) return `<span class="sx">${dashHtml(s)}</span>`;
+  return dashHtml(s, n);
+}
+const TEI_COLORS = ['#1f3a68', '#0f5e55', '#6b3b12', '#5a2a6e', '#7a1f3d', '#2f4f1f'];
+const COMMON_TINTS = ['#eef4ff', '#fff6e5', '#ecf8ef', '#fbeef6', '#eef7f9', '#f5f0ff'];
+// 三重：帯は 納入場所（大きく）・印刷タグ・作成場所（現品票の札の分け方と同じ）
+function mieNameHtml(p) {
+  const [nonyu, tag, place] = String(p || '').split('　');
+  return `<b class="mnonyu">${esc(hw(nonyu || '（納入場所なし）'))}</b>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${place ? `<span class="tag tag-k">${esc(place)}</span>` : ''}`;
+}
+const mdLabel = s => { const y = ymdOf(s); if (!y) return ''; const d = new Date(+y.slice(0, 4), +y.slice(4, 6) - 1, +y.slice(6, 8)); return `${+y.slice(4, 6)}/${+y.slice(6, 8)}（${'日月火水木金土'[d.getDay()]}）`; };
+function teiHtml(g, allInGroup, gi, no, of) {
+  const mie = !!(curSheet() && curSheet().mie);
+  const color = TEI_COLORS[gi % TEI_COLORS.length];
+  const rest = allInGroup.filter(i => !i.done);
+  const restQ = rest.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+  // 三重は 菰野（菰野出荷日）と 本社・3工場（本社出荷日）で M工程日 が違うので、帯にはある日をすべて出す
+  const mds = mie ? [...new Set(g.items.map(i => i.plan).filter(Boolean))].sort() : [];
+  const proj = mie ? (mds.length ? 'M工程日 ' + mds.map(mdLabel).join('・') : '') :((g.items[0] && g.items[0].kouji) || '');
+  // 共通部番のかたまり（同じ部番は 1 回だけ書き、かたまりごとに色を変える）
+  let lastC = null, ci = -1;
+  const rows = g.items.map(i => {
+    const first = i.common !== lastC;
+    if (first) { lastC = i.common; ci++; }
+    const peers = g.items.filter(x => x.common === i.common).map(x => x.kigou);
+    const meta = [
+      !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
+      !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
+      Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+      i.dbl && !i.done && !i.at1 && '<span class="dblmark">二重チェック</span>',
+      zumenHtml(i),
+    ].filter(Boolean).join('');
+    return `<div class="trow item${i.done ? ' done' : ''}${isFirst(i) ? ' first' : ''}${S.busy[key(i)] ? ' busy' : ''}${first ? ' cfirst' : ''}" data-row="${i.row}" style="--tint:${COMMON_TINTS[ci % COMMON_TINTS.length]}">
+      <div class="tc-chk"><button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : i.dbl ? (i.at1 ? '2回目のチェックを付ける' : '1回目のチェックを付ける') : '完了にする'}">${CHECK_SVG}</button></div>
+      <div class="tc-com">${first ? `<span>${dashHtml(i.common || '（なし）')}</span>` : '<span class="same">〃</span>'}</div>
+      <div class="tc-sym"><div class="edi">${symHtml(i.kigou, peers)}</div>${meta ? `<div class="meta">${meta}</div>` : ''}${firstHtml(i)}${i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : ''}${noteHtml(i)}</div>
+      <div class="tc-qty"><div class="tq"><span class="qty">${esc(i.qty)}<small>枚</small></span>${mie && Number(i.boxes) > 0 ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
+    </div>`;
+  }).join('');
+  return `<section class="tei" style="--tei:${color}">
+    <div class="thead">
+      <span class="tno">${esc(g.cust || '')}<b>${no}</b><small>/${of}${mie ? '組' : '邸'}</small></span>
+      <span class="tname">${mie ? mieNameHtml(g.proj) : teiNameHtml(g.proj)}</span>
+      ${proj ? `<span class="tkno${mie ? ' md' : ''}">${esc(proj)}</span>` : ''}
+      <span class="trest">${rest.length ? `残り ${rest.length}件・${restQ}枚${rest.some(isFirst) ? `（1回目済 ${rest.filter(isFirst).length}件）` : ''}` : '✓ 完了'}</span>
+    </div>
+    <div class="tcols"><div></div><div>共通部番</div><div>記号</div><div class="r">数量</div></div>
+    ${rows}
+  </section>`;
+}
+// 上の固定帯の高さ（邸名の帯をその下に貼りつけるため）
+function setTopH() { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); }
+window.addEventListener('resize', setTopH);
+
+// 備考（2026-12-22 ユーザー指定「集中合成 これも備考欄」。集積チェックと同じ）
+const NOTE_BTN = '<button class="notebtn" data-act="note">備考</button>';
+function noteHtml(i) { return i.note ? `<div class="notetxt">備考：${esc(i.note)}</div>` : ''; }
+
+// 図面（2026-12-22 ユーザー指定、集積チェックと同じ）：社内ネットワークの中だけで、共有フォルダの図面を直接見る
+const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
+// 図面フォルダに図面が無いと確かめた記号には「図面」ボタンを出さない（社内の PC が 1 時間ごとに記号の名前だけ送ってくる）。
+// 一覧が読めないとき・まだ確かめていない新しい記号は、ボタンを出したままにする
+const zkey = s => hw(s).replace(/\s+/g, ' ').trim();
+let zumenNone = new Set((cacheLoad('zumen') || {}).none || []);
+async function loadZumen() { return;
+  try {
+    const j = await (await fetch(GAS_URL + '?api=getZumen&t=' + Date.now(), { cache: 'no-store' })).json();
+    if (!j.ok || !j.result || !Array.isArray(j.result.none)) return;
+    const same = j.result.none.length === zumenNone.size && j.result.none.every(k => zumenNone.has(k));
+    zumenNone = new Set(j.result.none);
+    cacheSave('zumen', j.result);
+    if (!same && S.data && $('#scanner').hidden && !Object.keys(S.busy).length && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render();
+  } catch (e) {}
+}
+function zumenHtml(i) { return ''; } function zumenHtmlOld(i) { const k = hw(i.kigou).trim(); return k && !zumenNone.has(zkey(k)) && `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(k)}" target="zumen" rel="noopener">図面</a>`; }
+
+function itemHtml(i) {
+  const meta = [
+    !i.done && scannedQty(i) > 0 && `<span class="scanp">読取 ${scannedQty(i)}/${needQty(i)}枚</span>`,
+    curSheet() && curSheet().byCommon && !S.place && `<span class="place">${esc(i.place || '未登録')}</span>`,
+    Number(i.tei) > 1 && `<span>${esc(i.tei)}<span class="k">邸</span></span>`,
+    Number(i.orders) > 1 && `<span><span class="k">受注</span>${esc(i.orders)}件</span>`,
+    zumenHtml(i),
+  ].filter(Boolean).join('');
+  const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
+  return `<div class="item${i.done ? ' done' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-row="${i.row}">
+    <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
+    <div class="main"><div class="edi">${dashHtml(i.kigou)}</div><div class="meta">${meta}</div>${doneinfo}${noteHtml(i)}</div>
+    <div class="right"><div class="tq"><div class="qty">${esc(i.qty)}<small>枚</small></div>${Number(i.boxes) > 0
+      ? `<div class="boxes"><b>${esc(i.boxes)}</b><small>箱</small>${i.pack ? `<span>入数${esc(i.pack)}</span>` : ''}</div>` : ''}</div>${NOTE_BTN}</div>
+  </div>`;
+}
+
+function staleBar() { return S.stale ? '<div class="stale">前回の内容を表示中・最新を読み込んでいます…</div>' : ''; }
+
+function foot() {
+  const d = S.data;
+  return `<div class="foot">${esc(d.loadedAt)} 時点（見本）</div>`;
+}
+
+// ===== 二重チェック（三重タブの菰野だけ。2026-12-23 ユーザー指定）=====
+// i.dbl … 対象の品目、i.at1／i.staff1 … 1 回目の時刻と担当者。1 回目と違う担当者が 2 回目を付けると完了
+const isFirst = i => !!(i.dbl && i.at1 && !i.done);
+const sameAsFirst = i => { const n = s => String(s || '').replace(/[\s　]/g, ''); return [i.staff1, ...String(i.staff1 || '').split('・')].some(x => n(x) === n(S.staff)); };
+function firstHtml(i) {
+  if (!i.dbl || !i.at1) return '';
+  return `<div class="firstinfo">1回目 ${esc(i.at1)}　${esc(i.staff1)}${shelfHtml(i)}${i.done ? '' : '<br>2回目は別の担当者'}</div>`;
+}
+
+// ===== 置き場のQR照合（菰野の1回目だけ）=====
+// 置き場の札のQRは「置場,記号」。1回目のチェックが付く直前に読み、品目の記号と同じときだけ付ける
+const SHELF_STATES = ['shelf', 'shelfng', 'shelfwhy'];
+const SHELF_WHY = ['札が汚れている・はがれている', '札がまだ貼られていない', 'そのほか'];
+const needShelf = i => !!(i && i.dbl && !i.done && !i.at1);
+const shelfSym = t => { const m = String(t).trim().match(/^置場[,，](.+)$/); return m ? m[1].trim() : ''; };
+const sameSym = (a, b) => nz(hw(a)) === nz(hw(b));
+function shelfHtml(i) { return !i.shelf ? '' : i.shelf === 'OK' ? '　<span class="shelfok">置き場 ✓</span>' : `　<span class="shelfno">照合なし（${esc(i.shelf)}）</span>`; }
+function askShelf(p) { SC.cur = Object.assign({ state: 'shelf', tag: {} }, p); showScan(); $('.scan-body').scrollTop = 0; }
+function handleShelf(text) {
+  const c = SC.cur, it = findItem(c.m.sheet, c.m.row);
+  if (text === c.tag.raw || text === c.bad) return;             // 読み終えた現品票・違うと出した札が、まだ映っているだけ
+  flashHit();
+  const sym = shelfSym(text);
+  if (sym && sameSym(sym, it.kigou)) { beep(true); finishShelf('OK', text); return; }
+  Object.assign(c, { state: 'shelfng', bad: text, got: sym });
+  beep(false); addLog(c.tag, 'ng', sym ? '置き場違い' : '札でない', it); showScan();
+}
+async function finishShelf(shelf, raw) {
+  const c = SC.cur;
+  if (!c.tap) { await doneFromScan(c.tag, c.m, c.force, shelf); if (SC.cur) SC.cur.shelfRaw = raw; return; }
+  const it = findItem(c.m.sheet, c.m.row);
+  SC.cur = { state: 'saving', tag: {}, m: c.m }; showScan();
+  const ok = await setItemDone(c.m.sheet, it, true, shelf);
+  const done = SC.cur = ok ? { state: 'first', tag: {}, m: c.m, shelfRaw: raw } : { state: 'ng', tag: {}, msg: '保存できませんでした。もう一度やり直してください' };
+  addLog({ edi: it.kigou }, ok ? 'ok' : 'ng', ok ? '1回目' : '保存失敗', it); showScan();
+  if (ok) setTimeout(() => { if (SC.cur === done && !$('#scanner').hidden) closeScanner(); }, 2000);   // 行のチェックから来たときは、リストに戻す
+}
+
+function keyOf(sheet, row) { return S.fileId + '|' + sheet + '|' + row; }
+function key(i) { return keyOf(S.sheet, i.row); }
+function findItem(sheet, row) {
+  const sh = S.data && S.data.sheets.find(s => s.name === sheet);
+  return sh && sh.items.find(i => i.row === row);
+}
+// 画面の表記（2026-12-20 ユーザー指定「集中看板　集中邸別　と表記」）。データのリスト名は 看板・邸別 のまま
+const LIST_LABELS = { '看板': '集中看板', '邸別': '集中邸別' };
+function sheetLabel(name) { return LIST_LABELS[name] || name; }
+
+// ===== 操作 =====
+/** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
+async function setItemDone(sheet, it, to, shelf) {
+  const k = keyOf(sheet, it.row); if (S.busy[k]) return false;
+  const prev = Object.assign({ at1: '', staff1: '' }, it);
+  const first = !!it.dbl && !it.done && (to ? !it.at1 : true);     // 二重チェックの 1 回目を付ける／取り消す
+  if (first) Object.assign(it, { at1: to ? nowStr() : '', staff1: to ? S.staff : '' });
+  else {
+    Object.assign(it, { done: to, doneAt: to ? nowStr() : '' });
+    if (to && S.staff) it.staff = S.staff;
+  }
+  S.busy[k] = true; S.recent[k] = true; render();
+  try {
+    const upd = await api('setDone', { key: it.key, kigou: it.kigou, done: to, staff: S.staff, first, shelf: shelf || '' });
+    Object.assign(it, upd);
+    cacheSave('d' + S.fileId, S.data);
+    return true;
+  } catch (e) {
+    Object.assign(it, prev);
+    toast((e && e.message) || '保存できませんでした', true);
+    return false;
+  } finally {
+    delete S.busy[k]; render();
+  }
+}
+
+async function toggle(row) {
+  const it = findItem(S.sheet, row);
+  if (!it) return;
+  if (!S.staff) { toast('先に右上で担当者を選んでください', true); $('#staff').focus(); return; }
+  if (isFirst(it) && sameAsFirst(it)) {     // 1 回目を付けた本人が押した：2 回目にはできないので、取り消しだけ聞く
+    if (confirm(`「${it.kigou}」の1回目は ${it.staff1} が付けています。\n2回目は別の担当者が付けてください。\n\n1回目を取り消しますか？`)) await setItemDone(S.sheet, it, false);
+    return;
+  }
+  const to = !it.done;
+  if (!to && !confirm(it.dbl && it.at1 ? `「${it.kigou}」の2回目を取り消しますか？\n（1回目だけの状態に戻ります）` : `「${it.kigou}」の完了を取り消しますか？`)) return;
+  if (to && needShelf(it)) { openScanner(); askShelf({ m: { sheet: S.sheet, row }, tap: true }); return; }
+  await setItemDone(S.sheet, it, to);
+}
+
+async function editNote(row) {
+  const it = findItem(S.sheet, row);
+  if (!it || S.busy[key(it)]) return;
+  const v = prompt(`「${it.kigou}」の備考`, it.note || '');
+  if (v === null || v.trim() === (it.note || '')) return;
+  const k = key(it); S.busy[k] = true; render();
+  try {
+    const upd = await api('setNote', { key: it.key, kigou: it.kigou, note: v.trim() });
+    Object.assign(it, upd); cacheSave('d' + S.fileId, S.data); toast('備考を保存しました');
+  } catch (e) { toast((e && e.message) || '保存できませんでした', true); }
+  finally { delete S.busy[k]; render(); }
+}
+
+function clearRecent() { S.recent = {}; }
+
+// ===== QR 読取 =====
+// QR の中の文字を「, タブ 改行 空白」で区切り、記号と同じものを探す。邸別は邸名（なければ工事番号）でも絞り込む。
+const SC = { stream: null, raf: 0, lastFrame: 0, last: '', lastAt: 0, log: [], cur: null, canvas: document.createElement('canvas'), ac: null };
+
+async function openScanner() {
+  if (!S.data) { toast('リストを読み込んでから使ってください', true); return; }
+  if (!S.staff) { toast('先に右上で担当者を選んでください', true); $('#staff').focus(); return; }
+  try { SC.ac = SC.ac || new (window.AudioContext || window.webkitAudioContext)(); SC.ac.resume(); } catch (e) {}
+  $('#scanner').hidden = false;
+  $('#autoDone').checked = MEM.getItem('gousei.auto') === '1';
+  SC.cur = null; showScan(); renderLog();
+  if (!window.jsQR) { camMsg('読み取り部品を読み込めませんでした。\nネット接続を確認して、画面を開き直してください。'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camMsg('このブラウザではカメラを使えません。\nChrome か Safari で開いてください。'); return;
+  }
+  camMsg('カメラを起動中…');
+  try {
+    SC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    const v = $('#video'); v.srcObject = SC.stream; await v.play();
+    camMsg(''); SC.raf = requestAnimationFrame(tick);
+  } catch (e) {
+    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    camMsg(denied
+      ? 'カメラの使用が許可されていません。\nアドレスバーの鍵マーク（サイトの設定）でカメラを「許可」にして、もう一度「QR読取」を押してください。'
+      : 'カメラを起動できませんでした。\n下の「写真を撮って読み取る」を使ってください。');
+  }
+}
+
+function closeScanner() {
+  cancelAnimationFrame(SC.raf); SC.raf = 0;
+  if (SC.stream) { SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; }
+  $('#video').srcObject = null;
+  $('#scanner').hidden = true; render();
+}
+
+function camMsg(t) { $('#camMsg').textContent = t; $('#camMsg').style.whiteSpace = 'pre-line'; }
+
+function tick() {
+  if (!SC.stream) return;
+  const v = $('#video');
+  if (v.readyState >= 2 && Date.now() - SC.lastFrame > 120) {
+    SC.lastFrame = Date.now();
+    const r = decodeFrom(v, v.videoWidth, v.videoHeight, 960);
+    if (r) onCode(r);
+  }
+  SC.raf = requestAnimationFrame(tick);
+}
+
+function decodeFrom(src, w, h, maxSide) {
+  if (!w || !h) return null;
+  const sc = Math.min(1, maxSide / Math.max(w, h)), c = SC.canvas;
+  c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const r = jsQR(img.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+  return r ? qrText(r) : null;
+}
+
+function qrText(r) {
+  const b = new Uint8Array(r.binaryData || []);
+  if (!b.length) return r.data;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) {}
+  try { return new TextDecoder('shift_jis').decode(b); } catch (e) {}
+  return r.data;
+}
+
+async function decodePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    for (const side of [1600, 1100, 2400]) {
+      const r = decodeFrom(img, img.naturalWidth, img.naturalHeight, side);
+      if (r) return r;
+    }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+const nz = s => String(s || '').toUpperCase().replace(/[\s　]/g, '');
+
+/**
+ * 集中合成の現品票の QR（共有 47合成集中 の「現品票作成_集中合成.html」で作成）：
+ *   記号,仕切数量,受注ｵｰﾀﾞ番号,顧客名,出荷予定日,計画納入日,集積予定日,工事名称,管理番号,工事番号,品目番号,区分3,品名
+ * それ以外の QR でも、先頭を記号として探す。
+ */
+function parseTag(t) {
+  const p = String(t).replace(/[\r\n]+$/, '').split(/[,\t]/).map(s => s.trim());
+  // 三重の現品票：記号,数量,印刷タグ,納入場所,M工程日,作成場所（札は 納入場所・印刷タグ・作成場所 ごと。リストの日は 本社出荷日／菰野出荷日 なので M工程日 から引く）
+  if (p.length === 6 && /^\d+$/.test(p[1]) && /^\d{4}\D\d{1,2}\D\d{1,2}$/.test(p[4]))
+    return { raw: t, mie: true, edi: p[0], qty: p[1], ord: '', cust: '三重工場', ship: '', mday: p[4], proj: [p[3], p[2], p[5]].join('　'), projNo: '' };
+  return { raw: t, edi: p[0] || '', qty: p[1] || '', ord: p[2] || '', cust: p[3] || '', ship: p[4] || '', proj: p[7] || '', projNo: p[9] || '' };
+}
+const ncust = s => nz(s).replace(/工場$/, '工');                 // 九州工場 と 九州工 を同じに扱う
+// ボタンの色分け（2026-12-20 ユーザー指定：三重 クリーム・奈良 オレンジ・岡山 緑・九州 青・東北 白・二宮 ピンク・竜ケ崎 紫。本社・3工場・菰野 はそれと重ならない色）
+const FACTORY_COLORS = [['三重', '#fff4c7', '#b8962e'], ['奈良', '#ffd8b0', '#e07a1a'], ['岡山', '#cdeec6', '#3f9a3a'], ['九州', '#cfe3fb', '#2f6fc0'],
+  ['東北', '#ffffff', '#6b7280'], ['二宮', '#ffd9e8', '#d6558b'], ['竜ケ崎', '#e6d8f7', '#7d4fb8'], ['竜ヶ崎', '#e6d8f7', '#7d4fb8']];
+const PLACE_COLORS = [['本社', '#ffd6d1', '#c8392b'], ['3工場', '#c8f0ec', '#1a8c80'], ['菰野', '#eadfcf', '#8a6233']];
+function colorStyle(list, name) {
+  const c = name && list.find(x => String(name).includes(x[0]));
+  return c ? ` style="--bg:${c[1]};--dk:${c[2]}"` : '';
+}
+// 三重の札の M工程日 → リストの日（菰野集積の記号は 菰野出荷日、本社・3工場は 本社出荷日）
+function mieShip(tag) {
+  const e = (S.mieMap || {})[ymdOf(tag.mday)];
+  if (!e || typeof e !== 'object') return typeof e === 'string' ? e : '';
+  const komo = (S.mieKomo || []).includes(String(tag.edi || '').toUpperCase().replace(/[\s　]/g, ''));
+  return (komo ? e.k : e.h) || e.h || e.k || '';
+}
+function ymdOf(s) { const m = String(s || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + String(m[2]).padStart(2, '0') + String(m[3]).padStart(2, '0') : ''; }
+
+/** 今の出荷日のリストから 記号＋顧客名（邸別は邸名も）で探す。今のタブを優先 */
+function findMatches(tag) {
+  const out = [];
+  const order = [curSheet(), ...S.data.sheets.filter(s => s.name !== S.sheet)].filter(Boolean);
+  for (const sh of order) {
+    if (!!tag.mie !== !!sh.mie) continue;                    // 三重の札は三重のタブだけ、集中の札は三重のタブを見ない
+    let hit = sh.items.filter(it => nz(it.kigou) === nz(tag.edi));
+    if (tag.cust) { const c = hit.filter(it => ncust(it.cust) === ncust(tag.cust)); if (c.length) hit = c; }
+    if (sh.hasKouji) {
+      // 邸名で絞る（QR では「,」が「，」になっているので揃える）。邸名が合わなければ工事番号で
+      const pn = s => nz(s).replace(/，/g, ',');
+      let k = tag.proj ? hit.filter(it => it.proj && pn(it.proj) === pn(tag.proj)) : [];
+      if (!k.length && tag.projNo) k = hit.filter(it => String(it.kouji || '').split(' ').some(x => x && nz(x) === nz(tag.projNo)));
+      // 邸名・工事番号のある札は、合う邸の行だけ（ほかの邸の同じ記号に当てない。別の出荷日の札で「数量が多すぎます」になっていた）
+      if (k.length || tag.proj || tag.projNo) hit = k;
+    }
+    hit.forEach(it => out.push({ sheet: sh.name, row: it.row }));
+    if (out.length) break;                                    // 今のタブで見つかったら、ほかのタブは見ない
+  }
+  return out;
+}
+/** 現品票の出荷予定日が、選んでいる出荷日と違うとき注意を出す */
+function shipWarn(tag) {
+  const f = S.files.find(x => x.id === S.fileId), y = ymdOf(tag.ship);
+  return f && y && y !== f.date ? `⚠ 現品票の出荷予定日 ${esc(tag.ship)} ／ 選んでいる出荷日 ${esc(dateLabel(f))}` : '';
+}
+
+function onCode(text) {
+  const now = Date.now();
+  if (text === SC.last && now - SC.lastAt < 3000) return;
+  if (SC.cur && SHELF_STATES.includes(SC.cur.state)) { SC.last = text; SC.lastAt = now; handleShelf(text); return; }
+  if (SC.cur && SC.cur.shelfRaw === text) return;              // 照合が済んだ置き場の札が、まだ映っているだけ
+  // 確認中・読み終えた直後の札がカメラに映り続けていても、もう一度は数えない（別の QR を読むまで）
+  if (SC.cur && ['confirm', 'dup', 'over', 'saving', 'added', 'done', 'already', 'first', 'same'].includes(SC.cur.state) && SC.cur.tag && text === SC.cur.tag.raw) return;
+  SC.last = text; SC.lastAt = now;
+  flashHit();
+  if (shelfSym(text)) { SC.cur = { state: 'ng', tag: { raw: text }, msg: 'これは置き場の札です。先に現品票を読んでください' }; beep(false); showScan(); return; }
+  const tag = parseTag(text);
+  // 現品票の出荷予定日が、選んでいる出荷日と違い、その日のリストがあるときは、先にそちらへ切り替える
+  // （違う日のリストの、同じ記号の行に当たってしまうのを防ぐ）
+  const y = tag.mie ? mieShip(tag) : ymdOf(tag.ship), cur = S.files.find(f => f.id === S.fileId);
+  const other = y && cur && y !== cur.date && S.files.find(f => f.date === y);
+  if (other) { SC.cur = { state: 'ng', tag, msg: `この現品票は ${dateLabel(other)} の札です`, switchTo: other.id }; beep(false); addLog(tag, 'ng', '出荷日違い'); showScan(); return; }
+  const ms = findMatches(tag);
+  if (!ms.length) { SC.cur = { state: 'ng', tag, msg: 'この出荷日のリストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); showScan(); return; }
+  if (ms.length > 1) {
+    const open = ms.filter(m => !findItem(m.sheet, m.row).done);
+    if (open.length !== 1) { SC.cur = { state: 'multi', tag, matches: ms }; beep(true); showScan(); return; }
+    ms.splice(0, ms.length, open[0]);
+  }
+  handleMatch(tag, ms[0]);
+}
+
+// 入数で分かれた現品票：読んだ札の数量を行ごとに足し、行の数量に届いたら完了にする
+const scannedQty = it => (it.scans || []).reduce((s, x) => s + (Number(x[0]) || 0), 0);
+const needQty = it => Number(it.qty) || 0;
+
+function handleMatch(tag, m) {
+  const it = findItem(m.sheet, m.row);
+  if (it.done) { SC.cur = { state: 'already', tag, m }; beep(false); addLog(tag, 'warn', '完了済', it); showScan(); return; }
+  if (isFirst(it) && sameAsFirst(it)) { SC.cur = { state: 'same', tag, m }; beep(false); addLog(tag, 'warn', '1回目済', it); showScan(); return; }
+  const warn = shipWarn(tag);
+  const tq = Number(tag.qty) || 0, need = needQty(it), have = scannedQty(it);
+  if (tq > 0 && need > 0) {
+    // 同じ中身の札をもう読んでいる（6・6 のように同じ札が 2 枚あるか、読み直し）
+    if ((it.scans || []).some(x => x[1] === tag.raw)) { SC.cur = { state: 'dup', tag, m, warn }; beep(false); showScan(); return; }
+    // 足すと行の数量を超える
+    if (have + tq > need) { SC.cur = { state: 'over', tag, m, warn }; beep(false); showScan(); return; }
+  }
+  if ($('#autoDone').checked && !warn) { beep(true); doneFromScan(tag, m); return; }
+  SC.cur = { state: 'confirm', tag, m, warn }; beep(true); showScan();
+}
+
+async function doneFromScan(tag, m, force, shelf) {
+  const it = findItem(m.sheet, m.row);
+  if (!it) { toast('リストが更新されました。もう一度読み取ってください', true); SC.cur = null; showScan(); return; }
+  const tq = Number(tag.qty) || 0;
+  // 菰野の1回目：この札で枚数がそろうときは、付ける前に置き場のQRを読む
+  if (needShelf(it) && !shelf && (!(tq > 0 && needQty(it) > 0) || scannedQty(it) + tq >= needQty(it))) { askShelf({ tag, m, force }); return; }
+  if (!(tq > 0 && needQty(it) > 0)) {
+    // 数量の分からない QR：今までどおり 1 回で完了
+    SC.cur = { state: 'saving', tag, m }; showScan();
+    const ok = await setItemDone(m.sheet, it, true, shelf);
+    SC.cur = ok ? { state: it.done ? 'done' : 'first', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。もう一度読み取ってください' };
+    addLog(tag, ok ? 'ok' : 'ng', ok ? (it.done ? '完了' : '1回目') : '保存失敗', it);
+    if (!ok) { beep(false); SC.last = ''; }
+    showScan(); return;
+  }
+  const k = keyOf(m.sheet, it.row); if (S.busy[k]) return;
+  SC.cur = { state: 'saving', tag, m }; showScan();
+  S.busy[k] = true; S.recent[k] = true; render();
+  try {
+    const upd = await api('scanAdd', { key: it.key, kigou: it.kigou, qty: tq, raw: tag.raw, need: needQty(it), staff: S.staff, force: !!force, shelf: shelf || '' });
+    const had1 = !!it.at1;
+    Object.assign(it, { done: upd.done, doneAt: upd.doneAt, staff: upd.staff, scans: upd.scans || [], at1: upd.at1 || '', staff1: upd.staff1 || '', shelf: upd.shelf || '' });
+    cacheSave('d' + S.fileId, S.data);
+    if (upd.already) { SC.cur = { state: 'already', tag, m }; addLog(tag, 'warn', '完了済', it); }
+    else if (upd.done) { SC.cur = { state: 'done', tag, m }; addLog(tag, 'ok', '完了', it); }
+    else if (isFirst(it) && !had1) { SC.cur = { state: 'first', tag, m }; addLog(tag, 'ok', '1回目', it); }
+    else { SC.cur = { state: 'added', tag, m }; addLog(tag, 'ok', `${scannedQty(it)}/${needQty(it)}`, it); }
+  } catch (e) {
+    SC.cur = { state: 'ng', tag, msg: ((e && e.message) || '保存できませんでした') + '。もう一度読み取ってください' };
+    addLog(tag, 'ng', '保存失敗', it); beep(false); SC.last = '';
+  } finally {
+    delete S.busy[k]; render(); showScan();
+  }
+}
+// 読んだ枚数の表示（6/8枚 → この札で 8/8）
+function scanProg(it, add) {
+  const need = needQty(it), have = scannedQty(it);
+  if (!need) return '';
+  const after = have + (Number(add) || 0);
+  return `<div class="sprog"><span>読んだ現品票 <b>${have}</b> / ${need}枚</span>${add ? `<span class="arrow">→ この札で <b>${after}</b> / ${need}枚${after >= need ? `　<em>${it.dbl && !it.at1 ? '1回目' : '完了'}</em>` : `　あと ${need - after}枚`}</span>` : ''}</div>`;
+}
+
+function itemSummary(it, sheet) {
+  return `<div class="edi">${dashHtml(it.kigou)}</div>
+    <div class="row2"><span>${esc(it.cust)}</span>${it.proj ? `<span>${sheet === '三重' ? '札' : '邸名'} <b>${esc(it.proj)}</b></span>` : ''}<span>枚数 <b>${esc(it.qty)}</b></span>${Number(it.orders) > 1 ? `<span>受注 <b>${esc(it.orders)}</b>件</span>` : ''}<span>${esc(sheetLabel(sheet))}</span></div>
+`;
+}
+
+function showScan() {
+  const c = SC.cur, el = $('#scanResult');
+  if (!c) { el.innerHTML = '<div class="hint">QRを白い枠に入れてください</div>'; return; }
+  const it = c.m && findItem(c.m.sheet, c.m.row);
+  const tagLine = c.tag && c.tag.qty ? `<div class="row2">この現品票の数量 <b>${esc(c.tag.qty)}</b>${c.tag.ord ? `　受注オーダ <b>${esc(c.tag.ord)}</b>` : ''}</div>` : '';
+  const willDone = it && (!(Number(c.tag && c.tag.qty) > 0) || scannedQty(it) + Number(c.tag.qty) >= needQty(it));
+  const pass1 = !!(it && it.dbl && !it.at1), pass2 = !!(it && isFirst(it));       // 二重チェックの何回目か
+  const passLine = pass2 ? `<div class="row2">1回目 <b>${esc(it.staff1)}</b>　${esc(it.at1)}</div>` : '';
+  if (c.state === 'shelf' && it) {
+    el.innerHTML = `<div class="sres shelf"><div class="shelfask">製品置き場のQRを読んでください</div>${itemSummary(it, c.m.sheet)}
+      <div class="acts"><button class="bigno" data-sact="shelfwhy">札が読めない</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'shelfng' && it) {
+    el.innerHTML = `<div class="sres ng"><div class="head">✕ ${c.got ? '置き場が違います' : '置き場の札ではありません'}</div>
+      <div class="cmp"><span>集める製品</span><b>${c.got ? symHtml(it.kigou, [c.got]) : dashHtml(it.kigou)}</b>${c.got ? `<span>読んだ置き場</span><b class="bad">${symHtml(c.got, [it.kigou])}</b>` : ''}</div>
+      <div class="qtywarn">チェックは付いていません。正しい置き場のQRを読んでください</div>
+      <div class="acts"><button class="bigno" data-sact="shelfwhy">札が読めない</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'shelfwhy' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">札が読めない理由を選んでください</div>${itemSummary(it, c.m.sheet)}
+      ${SHELF_WHY.map((w, n) => `<button class="pick" data-sact="why" data-n="${n}">${esc(w)}</button>`).join('')}
+      <div class="qtywarn">1回目のチェックは付きますが、「照合なし」と残ります</div>
+      <div class="acts"><button class="bigno" data-sact="shelfback">戻る</button></div></div>`;
+  } else if (c.state === 'confirm' && it) {
+    el.innerHTML = `<div class="sres${c.warn ? ' warn' : ''}"><div class="head">${willDone ? (pass1 ? '1回目のチェックにしますか？' : pass2 ? '2回目のチェックをして完了にしますか？' : 'この品目を完了にしますか？') : `この現品票を足しますか？${pass1 ? '（1回目）' : pass2 ? '（2回目）' : ''}`}</div>${itemSummary(it, c.m.sheet)}${passLine}
+      ${tagLine}${Number(c.tag.qty) > 0 ? scanProg(it, c.tag.qty) : ''}
+      ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? (pass1 ? '次へ（置き場のQR）' : '✓ 完了にする') : '＋ 足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'dup' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">同じ内容の現品票を、もう読んでいます</div>${itemSummary(it, c.m.sheet)}
+      ${tagLine}${scanProg(it, c.tag.qty)}
+      <div class="qtywarn">入数で分けた<b>別の札</b>（同じ数量の札がもう 1 枚ある）なら「足す」。<br>さっきと<b>同じ札</b>を読み直しただけなら「やめる」。</div>
+      ${c.warn ? `<div class="qtywarn">${c.warn}</div>` : ''}
+      <div class="acts"><button class="bigok" data-sact="ok">${willDone ? (pass1 ? '別の札なので1回目にする' : '別の札なので完了') : '別の札なので足す'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'over' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">数量が多すぎます</div>${itemSummary(it, c.m.sheet)}
+      ${tagLine}${scanProg(it)}
+      <div class="qtywarn">残りは <b>${needQty(it) - scannedQty(it)}</b>枚ですが、この現品票は <b>${esc(c.tag.qty)}</b>枚です。<br>別の邸・別の出荷日の札でないか確かめてください。</div>
+      <div class="acts"><button class="bigok" data-sact="force">${pass1 ? 'それでも1回目にする' : 'それでも完了にする'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else if (c.state === 'added' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">＋ 足しました（まだ完了ではありません）</div>${itemSummary(it, c.m.sheet)}${scanProg(it)}
+      <div class="qtywarn">あと <b>${needQty(it) - scannedQty(it)}</b>枚分の現品票を読んでください</div></div>`;
+  } else if (c.state === 'first' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">${it.shelf === 'OK' ? '✓ 置き場が合っています。1回目のチェックをしました' : '✓ 1回目のチェックをしました（照合なし）'}</div>${itemSummary(it, c.m.sheet)}
+      <div class="qtywarn">まだ完了ではありません。2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください</div></div>`;
+  } else if (c.state === 'same' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">1回目はもう済んでいます</div>${itemSummary(it, c.m.sheet)}${passLine}
+      <div class="qtywarn">2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください（右上で担当者を選び直す）</div></div>`;
+  } else if (c.state === 'saving' && it) {
+    el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
+  } else if (c.state === 'done' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">✓ 完了にしました</div>${itemSummary(it, c.m.sheet)}<div class="row2">次のQRを読み取れます</div></div>`;
+  } else if (c.state === 'already' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div></div>`;
+  } else if (c.state === 'multi') {
+    el.innerHTML = `<div class="sres warn"><div class="head">同じ記号が複数あります。どれですか？</div>`
+      + c.matches.map((m, n) => { const x = findItem(m.sheet, m.row); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}<b>${esc(x.kigou)}</b>　${esc(x.cust)}${x.proj ? '　' + esc(x.proj) : ''}　${esc(x.qty)}枚　${esc(sheetLabel(m.sheet))}</button>` : ''; }).join('')
+      + `<div class="acts"><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+  } else {
+    const t = c.tag || {};
+    el.innerHTML = `<div class="sres ng"><div class="head">✕ ${esc(c.msg || '読み取れませんでした')}</div>
+      ${t.raw ? `<div class="row2">読んだ内容：<b>${esc(t.raw)}</b></div>` : ''}
+      ${c.switchTo ? `<div class="qtywarn">いま開いているのは <b>${esc(dateLabel(S.files.find(f => f.id === S.fileId)))}</b> のリストです</div>
+        <div class="acts"><button class="bigok" data-sact="switch">${esc(dateLabel(S.files.find(f => f.id === c.switchTo)))} に切り替えて読む</button><button class="bigno" data-sact="cancel">やめる</button></div>`
+        : c.msg === 'この出荷日のリストにありません' ? '<div class="row2">出荷日の選択が合っているか、邸名が合っているか確認してください</div>' : ''}</div>`;
+  }
+}
+
+function addLog(tag, cls, label, it) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  SC.log.unshift({ t: `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`, cls, label, edi: it ? it.kigou : tag.edi, sub: it ? it.cust : '', qty: it ? it.qty : '' });
+  SC.log = SC.log.slice(0, 30); renderLog();
+}
+function renderLog() {
+  if (!SC.log.length) { $('#scanLog').innerHTML = ''; return; }
+  const n = SC.log.filter(l => l.cls === 'ok').length;
+  $('#scanLog').innerHTML = `<div class="loghead">読み取り履歴（完了 ${n} 件）</div>`
+    + SC.log.map(l => `<div class="logi"><span class="t">${l.t}</span><span class="s ${l.cls}">${esc(l.label)}</span><span>${esc(l.edi)}　${esc(l.sub)}${l.qty ? '　' + esc(l.qty) + '枚' : ''}</span></div>`).join('');
+}
+
+function flashHit() { const v = $('#scanView'); v.classList.add('hit'); setTimeout(() => v.classList.remove('hit'), 400); }
+function beep(ok) {
+  try {
+    const ac = SC.ac; if (!ac) throw 0;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = ok ? 'sine' : 'square'; o.frequency.value = ok ? 1320 : 220; g.gain.value = 0.2;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.12 : 0.45));
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(ok ? 60 : [120, 80, 120]);
+}
+
+/** 出荷日を切り替えて、同じ札をもう一度読む */
+async function switchAndRead(id, raw) {
+  SC.cur = { state: 'ng', tag: {}, msg: '読み込み中…' }; showScan();
+  $('#date').value = id; S.fileId = id; S.picked = true; S.data = null; clearRecent();
+  await loadFile();
+  if (!S.data || S.data.fileId !== id) { SC.cur = { state: 'ng', tag: {}, msg: 'リストを読み込めませんでした。もう一度読み取ってください' }; showScan(); return; }
+  SC.cur = null; SC.last = ''; onCode(raw);
+}
+
+function scannerClick(b) {
+  if (b.id === 'scanClose') return closeScanner();
+  if (b.id === 'photoBtn') return $('#photo').click();
+  const c = SC.cur; if (!c) return;
+  if (b.dataset.sact === 'ok' && (c.state === 'confirm' || c.state === 'dup')) return doneFromScan(c.tag, c.m);
+  if (b.dataset.sact === 'force' && c.state === 'over') return doneFromScan(c.tag, c.m, true);
+  if (b.dataset.sact === 'shelfwhy') { c.state = 'shelfwhy'; return showScan(); }
+  if (b.dataset.sact === 'shelfback') { c.state = 'shelf'; c.bad = ''; return showScan(); }
+  if (b.dataset.sact === 'why' && c.state === 'shelfwhy') return finishShelf(SHELF_WHY[+b.dataset.n], '');
+  if (b.dataset.sact === 'cancel' && c.tap) return closeScanner();
+  if (b.dataset.sact === 'cancel') { SC.cur = null; SC.last = ''; return showScan(); }
+  if (b.dataset.sact === 'switch' && c.switchTo) return switchAndRead(c.switchTo, c.tag.raw);
+  if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
+}
+
+$('#photo').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!window.jsQR) { toast('読み取り部品を読み込めませんでした', true); return; }
+  const t = await decodePhoto(f).catch(() => null);
+  if (t) { SC.last = ''; onCode(t); }
+  else { SC.cur = { state: 'ng', tag: {}, msg: 'QRが見つかりませんでした。QRを大きく、ピントを合わせて撮ってください' }; beep(false); showScan(); }
+});
+$('#autoDone').addEventListener('change', e => MEM.setItem('gousei.auto', e.target.checked ? '1' : '0'));
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.closest('#scanner')) { scannerClick(b); return; }
+  if (b.id === 'scan') { openScanner(); return; }
+  if (b.dataset.sheet != null) { S.sheet = b.dataset.sheet; MEM.setItem('gousei.sheet', S.sheet); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.factory != null) { S.factory = b.dataset.factory; clearRecent(); render(); return; }
+  if (b.dataset.place != null) { S.place = b.dataset.place; MEM.setItem('gousei.place', S.place); S.factory = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
+  if (b.id === 'todo') { S.onlyTodo = !S.onlyTodo; clearRecent(); render(); return; }
+  if (b.id === 'reload') { clearRecent(); loadDates().catch(showError); return; }
+  const item = b.closest('.item'); if (!item) return;
+  const row = +item.dataset.row;
+  if (b.dataset.act === 'toggle') toggle(row);
+  if (b.dataset.act === 'note') editNote(row);
+});
+$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); });
+$('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
+$('#staff').addEventListener('change', async e => {
+  let v = e.target.value;
+  const isOther = v === '__other';
+  if (isOther) {
+    v = (prompt('担当者の名前（登録すると次からどの端末でも選べます）') || '').replace(/[\s　]+/g, ' ').trim().slice(0, 20);
+    if (!v) { renderStaff(); return; }
+    if (!S.staffList.includes(v)) S.staffList.push(v);
+  }
+  S.staff = v; MEM.setItem('gousei.staff', v); renderStaff();
+  // 入力した名前は 担当者リストに登録する（2026-12-20 ユーザー「名前 一度入力したら 登録できるように」）
+  if (isOther) {
+    try {
+      const r = await api('addStaff', { name: v });
+      if (r && r.staff) { S.staffList = r.staff; renderStaff(); toast(`「${v}」を担当者に登録しました`); }
+    } catch (err) { toast('担当者の登録ができませんでした（この端末では使えます）', true); }
+  }
+});
+
+// ===== 見本のしくみ（このページの中だけで記録する。どこにも送らない）=====
+const DB = [{"name":"三重","label":"三重","hasKouji":true,"byCommon":true,"mie":true,"items":[{"row":13,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|2CM1-10SD","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"2CM1-10SD","qty":"16","orders":"2","plan":"2027/01/05","common":"2CM1-10SU","place":"菰野","tei":"1","boxes":"2","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":14,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|2CM1-10SU","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"2CM1-10SU","qty":"16","orders":"2","plan":"2027/01/05","common":"2CM1-10SU","place":"菰野","tei":"1","boxes":"2","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":15,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|2CM1-20ED","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"2CM1-20ED","qty":"8","orders":"4","plan":"2027/01/05","common":"2CM1-20ED","place":"菰野","tei":"1","boxes":"1","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":16,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|2CM1-20EU","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"2CM1-20EU","qty":"8","orders":"4","plan":"2027/01/05","common":"2CM1-20EU","place":"菰野","tei":"1","boxes":"1","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":17,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|3CM1-10FD","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"3CM1-10FD","qty":"4","orders":"4","plan":"2027/01/05","common":"3CM1-10FU","place":"菰野","tei":"1","boxes":"1","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":18,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|3CM1-10FU","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"3CM1-10FU","qty":"4","orders":"4","plan":"2027/01/05","common":"3CM1-10FU","place":"菰野","tei":"1","boxes":"1","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":19,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|3CM1-10SD","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"3CM1-10SD","qty":"1","orders":"1","plan":"2027/01/05","common":"3CM1-10WU","place":"菰野","tei":"1","boxes":"1","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":20,"key":"20270105|三重|三重工場|AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ|3CM1-10SU","cust":"三重工場","kouji":"","proj":"AI14ZZ　印刷タグ未設定【XEVO】　3工場ロボ","kigou":"3CM1-10SU","qty":"1","orders":"1","plan":"2027/01/05","common":"3CM1-10WU","place":"菰野","tei":"1","boxes":"1","pack":"12","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":true,"at1":"","staff1":"","shelf":""},{"row":3,"key":"20270105|三重|三重工場|AI12ZZ　既存柱【XEVO】　集中|C3M-14","cust":"三重工場","kouji":"","proj":"AI12ZZ　既存柱【XEVO】　集中","kigou":"C3M-14","qty":"39","orders":"9","plan":"2027/01/07","common":"C3M-14","place":"本社","tei":"1","boxes":"5","pack":"8","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":false,"at1":"","staff1":"","shelf":""},{"row":4,"key":"20270105|三重|三重工場|AI12ZZ　既存柱【XEVO】　集中|C3M-20","cust":"三重工場","kouji":"","proj":"AI12ZZ　既存柱【XEVO】　集中","kigou":"C3M-20","qty":"26","orders":"4","plan":"2027/01/07","common":"C3M-20","place":"本社","tei":"1","boxes":"3","pack":"10","done":false,"doneAt":"","staff":"","scans":[],"note":"","dbl":false,"at1":"","staff1":"","shelf":""}]}];
+const DB_FIRST = JSON.stringify(DB);
+const DAY = '20270105', clone = x => JSON.parse(JSON.stringify(x));
+const mihonItem = k => DB[0].items.find(i => i.key === k);
+async function mihonApi(fn, p) {
+  await new Promise(r => setTimeout(r, 250));
+  const data = () => clone({ fileId: DAY, sheets: DB, places: ['本社', '3工場', '菰野'], staff: ['見本Ａ', '見本Ｂ'], loadedAt: nowStr().split(' ')[1] });
+  if (fn === 'boot') return { files: [{ id: DAY, date: DAY }], today: DAY, pick: DAY, staff: ['見本Ａ', '見本Ｂ'], data: data(),
+    mieMap: { [DAY]: { h: DAY, k: DAY } }, mieKomo: DB[0].items.filter(i => i.place === '菰野').map(i => nz(i.kigou)) };
+  if (fn === 'getFileData') return data();
+  if (fn === 'addStaff') return {};
+  const it = mihonItem(p.key), out = () => clone({ done: it.done, doneAt: it.doneAt, staff: it.staff, scans: it.scans, at1: it.at1, staff1: it.staff1, shelf: it.shelf, note: it.note });
+  if (fn === 'setNote') { it.note = p.note; return out(); }
+  const second = () => { if (it.dbl && it.at1 && !it.done && it.staff1 === p.staff) throw new Error('1回目と同じ担当者です'); };
+  const pass = () => {
+    if (it.dbl && !it.at1) { if (!p.shelf) throw new Error('置き場のQRを読んでいません'); Object.assign(it, { at1: nowStr(), staff1: p.staff, shelf: p.shelf, scans: [] }); }
+    else Object.assign(it, { done: true, doneAt: nowStr(), staff: p.staff });
+  };
+  if (fn === 'setDone') {
+    if (p.done) { second(); pass(); }
+    else if (p.first) Object.assign(it, { at1: '', staff1: '', shelf: '', scans: [] });
+    else Object.assign(it, { done: false, doneAt: '', staff: '', scans: [] });
+    return out();
+  }
+  if (fn === 'scanAdd') {
+    if (it.done) return Object.assign(out(), { already: true });
+    second(); it.scans.push([p.qty, p.raw]);
+    if (p.force || scannedQty(it) >= p.need) pass();
+    return out();
+  }
+  throw new Error('見本では使えません');
+}
+// 札が手元に無くても試せるように、読んだことにするボタンを出す
+function tagsOf(i) {
+  const [nonyu, tag, place] = i.proj.split('　'), out = []; let q = Number(i.qty); const pack = Number(i.pack) || q;
+  while (q > 0) { const n = Math.min(q, pack); out.push({ n, raw: [i.kigou, n, tag, nonyu, i.plan, place].join(',') }); q -= n; }
+  return out;
+}
+function demo() {
+  const c = SC.cur, it = c && c.m && findItem(c.m.sheet, c.m.row), el = $('#demo');
+  let list = [], head = '見本用：現品票を読んだことにする';
+  if (c && SHELF_STATES.includes(c.state)) {
+    const peer = DB[0].items.find(x => x.place === '菰野' && x.kigou !== it.kigou && x.kigou.slice(0, -1) === it.kigou.slice(0, -1)) || DB[0].items[0];
+    head = '見本用：置き場の札を読んだことにする';
+    list = [['正しい置き場', it.kigou, `置場,${it.kigou}`], ['となりの置き場', peer.kigou, `置場,${peer.kigou}`]];
+  } else if (!c || !['confirm', 'dup', 'over', 'saving'].includes(c.state)) {
+    const rows = curSheet().items.filter(i => i.place === '菰野' && !i.done && !(isFirst(i) && sameAsFirst(i))).slice(0, 3);
+    rows.forEach(i => tagsOf(i).filter(t => !(i.scans || []).some(s => s[1] === t.raw)).forEach(t => list.push([i.kigou, `${t.n}枚`, t.raw])));
+  }
+  el.style.display = list.length ? '' : 'none';
+  el.innerHTML = `<p>${head}</p>` + list.map(x => `<button data-demo="${esc(x[2])}"><b>${esc(x[0])}</b>　${esc(x[1])}</button>`).join('');
+}
+const showScanBase = showScan; showScan = function () { showScanBase(); demo(); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'mihonReset') { DB.splice(0, DB.length, ...JSON.parse(DB_FIRST)); MEM.v = {}; S.staff = ''; S.data = null; S.sheet = null; S.place = ''; S.onlyTodo = true; S.busy = {}; SC.log = []; clearRecent(); closeScanner(); loadDates(); toast('最初に戻しました'); return; }
+  if (b.dataset.demo) { SC.last = ''; onCode(b.dataset.demo); $('.scan-body').scrollTop = 0; }
+});
+
+init();
+</script>
+</body>
+</html>
