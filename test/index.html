@@ -755,11 +755,12 @@ function firstHtml(i) {
 }
 
 // ===== 置き場のQR照合（菰野の1回目だけ）=====
-// 置き場の札のQRは「置場,記号」。1回目のチェックが付く直前に読み、品目の記号と同じときだけ付ける
+// 置き場の札のQRは「置場,共通部番」。1回目のチェックが付く直前に読み、品目の共通部番と同じときだけ付ける（共通部番が無い品目は記号で見る）
 const SHELF_STATES = ['shelf', 'shelfng', 'shelfwhy'];
 const SHELF_WHY = ['札が汚れている・はがれている', '札がまだ貼られていない', 'そのほか'];
 const needShelf = i => !!(i && i.dbl && !i.done && !i.at1);
 const shelfSym = t => { const m = String(t).trim().match(/^置場[,，](.+)$/); return m ? m[1].trim() : ''; };
+const shelfKey = i => String(i.common || '').trim() || i.kigou;
 const sameSym = (a, b) => nz(hw(a)) === nz(hw(b));
 function shelfHtml(i) { return !i.shelf ? '' : i.shelf === 'OK' ? '　<span class="shelfok">置き場 ✓</span>' : `　<span class="shelfno">照合なし（${esc(i.shelf)}）</span>`; }
 function askShelf(p) { SC.cur = Object.assign({ state: 'shelf', tag: {} }, p); showScan(); $('.scan-body').scrollTop = 0; }
@@ -768,7 +769,7 @@ function handleShelf(text) {
   if (text === c.tag.raw || text === c.bad) return;             // 読み終えた現品票・違うと出した札が、まだ映っているだけ
   flashHit();
   const sym = shelfSym(text);
-  if (sym && sameSym(sym, it.kigou)) { beep(true); finishShelf('OK', text); return; }
+  if (sym && sameSym(sym, shelfKey(it))) { beep(true); finishShelf('OK', text); return; }
   Object.assign(c, { state: 'shelfng', bad: text, got: sym });
   beep(false); addLog(c.tag, 'ng', sym ? '置き場違い' : '札でない', it); showScan();
 }
@@ -1089,11 +1090,11 @@ function showScan() {
   const pass1 = !!(it && it.dbl && !it.at1), pass2 = !!(it && isFirst(it));       // 二重チェックの何回目か
   const passLine = pass2 ? `<div class="row2">1回目 <b>${esc(it.staff1)}</b>　${esc(it.at1)}</div>` : '';
   if (c.state === 'shelf' && it) {
-    el.innerHTML = `<div class="sres shelf"><div class="shelfask">製品置き場のQRを読んでください</div>${itemSummary(it, c.m.sheet)}
+    el.innerHTML = `<div class="sres shelf"><div class="shelfask">製品置き場のQRを読んでください</div><div class="cmp"><span>置き場の共通部番</span><b>${dashHtml(shelfKey(it))}</b></div>${itemSummary(it, c.m.sheet)}
       <div class="acts"><button class="bigno" data-sact="shelfwhy">札が読めない</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'shelfng' && it) {
     el.innerHTML = `<div class="sres ng"><div class="head">✕ ${c.got ? '置き場が違います' : '置き場の札ではありません'}</div>
-      <div class="cmp"><span>集める製品</span><b>${c.got ? symHtml(it.kigou, [c.got]) : dashHtml(it.kigou)}</b>${c.got ? `<span>読んだ置き場</span><b class="bad">${symHtml(c.got, [it.kigou])}</b>` : ''}</div>
+      <div class="cmp"><span>集める製品</span><b>${dashHtml(it.kigou)}</b><span>正しい置き場</span><b>${c.got ? symHtml(shelfKey(it), [c.got]) : dashHtml(shelfKey(it))}</b>${c.got ? `<span>読んだ置き場</span><b class="bad">${symHtml(c.got, [shelfKey(it)])}</b>` : ''}</div>
       <div class="qtywarn">チェックは付いていません。正しい置き場のQRを読んでください</div>
       <div class="acts"><button class="bigno" data-sact="shelfwhy">札が読めない</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'shelfwhy' && it) {
@@ -1280,9 +1281,9 @@ function demo() {
   const c = SC.cur, it = c && c.m && findItem(c.m.sheet, c.m.row), el = $('#demo');
   let list = [], head = '見本用：現品票を読んだことにする';
   if (c && SHELF_STATES.includes(c.state)) {
-    const peer = DB[0].items.find(x => x.place === '菰野' && x.kigou !== it.kigou && x.kigou.slice(0, -1) === it.kigou.slice(0, -1)) || DB[0].items[0];
+    const others = DB[0].items.filter(x => x.place === '菰野' && !sameSym(shelfKey(x), shelfKey(it))), peer = others.find(x => shelfKey(x).slice(0, -1) === shelfKey(it).slice(0, -1)) || others[0];
     head = '見本用：置き場の札を読んだことにする';
-    list = [['正しい置き場', it.kigou, `置場,${it.kigou}`], ['となりの置き場', peer.kigou, `置場,${peer.kigou}`]];
+    list = [['正しい置き場', shelfKey(it), `置場,${shelfKey(it)}`], ['ちがう置き場', shelfKey(peer), `置場,${shelfKey(peer)}`]];
   } else if (!c || !['confirm', 'dup', 'over', 'saving'].includes(c.state)) {
     const rows = curSheet().items.filter(i => i.place === '菰野' && !i.done && !(isFirst(i) && sameAsFirst(i))).slice(0, 3);
     rows.forEach(i => tagsOf(i).filter(t => !(i.scans || []).some(s => s[1] === t.raw)).forEach(t => list.push([i.kigou, `${t.n}枚`, t.raw])));
