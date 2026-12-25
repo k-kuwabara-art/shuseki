@@ -421,7 +421,7 @@ try { localStorage.removeItem('gousei.key'); } catch (e) {}
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const WEEK = ['日','月','火','水','木','金','土'];
 const S = {
-  files: [], staffList: [], fileId: null, data: null, sheet: null,
+  files: [], staffList: [], staffOff: [], fileId: null, data: null, sheet: null,
   staff: localStorage.getItem('gousei.staff') || '',
   onlyTodo: true, factory: '', q: '',
   place: localStorage.getItem('gousei.place') || '',     // 集積場所（本社・3工場・菰野）。空ならすべて
@@ -482,10 +482,18 @@ function init() {
 /** 自動の読み直し（60秒ごと・画面に戻ったとき）。日が変わったとき・起動の読み込みがまだのときは、日付の一覧から読み直す */
 function autoLoad() {
   if (document.hidden || autoLoad.on || Object.keys(S.busy).length || !$('#scanner').hidden) return;
+  dropStaff();
   const t = nowStr().slice(0, 10);
   if (S.fileId && S.day === t) { loadFile(true, true); return; }
   if (S.day && S.day !== t) { S.picked = false; S.day = ''; }       // 自分で選んだ日を外すのは、日が変わったときの 1 回だけ
   loadDates().catch(() => { if (S.data) markOld(); });
+}
+
+/** 担当者から外した名前を選んだままなら、空に戻して選び直してもらう。読み取り中・保存中は変えず、次の機会にする */
+function dropStaff() {
+  if (!S.staffOff.includes(S.staff) || !$('#scanner').hidden || Object.keys(S.busy).length) return;
+  toast(`「${S.staff}」は担当者から外れました。担当者を選び直してください`, true);
+  S.staff = ''; lsSet('gousei.staff', ''); renderStaff();
 }
 
 /** 最新を読めなかった：出ているリストは消さず、前の内容だと分かる印を残す */
@@ -531,8 +539,10 @@ async function loadDates(force) {
   cachePrune(r.files.map(f => f.id));
   showBoot(r, false);
   prefetch(r);
-  // この端末で前に入力した名前が担当者リストに無ければ登録しておく
-  if (S.staff && !(r.staff || []).includes(S.staff)) {
+  // 担当者から外した名前を選んだままの端末は、選び直してもらう。それ以外で、この端末で前に入力した名前が担当者リストに無ければ登録しておく
+  S.staffOff = r.staffOff || [];
+  if (S.staffOff.includes(S.staff)) dropStaff();
+  else if (S.staff && !(r.staff || []).includes(S.staff)) {
     api('addStaff', { name: S.staff }).then(x => { if (x && x.staff) { S.staffList = x.staff; renderStaff(); } }).catch(() => {});
   }
 }
@@ -1083,7 +1093,7 @@ function closeScanner() {
   cancelAnimationFrame(SC.raf); SC.raf = 0;
   if (SC.stream) { SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; }
   $('#video').srcObject = null;
-  $('#scanner').hidden = true; render();
+  $('#scanner').hidden = true; render(); dropStaff();
   if (history.state && history.state.scan && !SC.back) { SC.back = true; history.back(); }
   if (Date.now() - S.readAt > 60000) autoLoad();               // 読取中は自動の読み直しを休んでいるので、閉じたら読む
 }
@@ -1278,6 +1288,7 @@ async function doneFromScan(tag, m, how) {
   const here = () => SC.cur === my && !$('#scanner').hidden;
   const say = c => { if (SC.cur === my) { SC.cur = Object.assign({ tag, m, shelfRaw: how.raw }, c); showScan(); } };
   while (S.busy[m.key]) await sleep(100);                       // 同じ品目の前の札を保存中：終わるまで待って、今の数で見直す
+  if (!S.staff) { beep(false); toast('先に右上で担当者を選んでください', true); return; }      // 待つ間に、外した名前が空に戻った
   const it = itemOf(m);
   if (!it) { if (here()) gone(tag); else { beep(false); toast(tag.edi + '：リストが新しくなりました。もう一度読み取ってください', true); } return; }
   const tq = Number(tag.qty) || 0, need = needQty(it), count = tq > 0 && need > 0;
@@ -1470,6 +1481,7 @@ $('#staff').addEventListener('change', async e => {
   if (isOther) {
     v = (prompt('担当者の名前（登録すると次からどの端末でも選べます）') || '').replace(/[\s　]+/g, ' ').trim().slice(0, 20);
     if (!v) { renderStaff(); return; }
+    if (S.staffOff.includes(v)) { toast(`「${v}」は担当者から外した名前です。別の名前を選んでください`, true); renderStaff(); return; }
     if (!S.staffList.includes(v)) S.staffList.push(v);
   }
   S.staff = v; lsSet('gousei.staff', v); renderStaff();
