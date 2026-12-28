@@ -294,6 +294,13 @@
     .item .meta, .item .doneinfo, .item .grew, .item .notetxt, .item > .otherdone { grid-column: 2 / -1; }
     .notebtn { height: 28px; } a.zumen { padding: 0 7px; margin-left: 2px; }
   }
+  /* 3H の図面確認の結果（だれが・いつ・図面を見たか） */
+  .h3rec { margin-top: 3px; line-height: 1.35; } .h3rec:empty { display: none; }
+  .h3rec span { display: inline-block; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; border: 1px solid #c9c9d0; border-radius: 4px; padding: 0 5px; margin: 0 3px 2px 0; background: #f1f1f3; color: #555; }
+  .h3rec i { font-style: normal; white-space: nowrap; }
+  .h3rec span.ok { background: #e7f6ec; border-color: #9fd3b0; color: #14682f; }
+  .h3rec span.ng { background: #fff1cc; border-color: #e3b04b; color: #7a4b00; }
+  .item > .h3rec { grid-column: 2 / -1; margin: 0 0 2px; }
 /* 3H の図面確認の窓 */
 .h3w { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 10px; }
 .h3w[hidden] { display: none; }
@@ -423,7 +430,7 @@ function nowStr() {
 
 // ===== 起動 =====
 async function init() {
-  loadZumen(); sendH3();
+  loadZumen(); sendH3(); loadH3(); $('#reload').addEventListener('click', loadH3);
   setInterval(loadZumen, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });      // 図面が開けずに戻ってきたときなどに、今の番地を聞き直す
   window.addEventListener('online', () => { if (!zumenAt) loadZumen(); });      // 電波が無くて聞けなかったときは、戻ったらすぐ聞き直す
@@ -888,7 +895,7 @@ function itemHtml(i, peers, show) {
   return `<div class="item${i.done ? ' done' : ''}${grew(i) ? ' grown' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-key="${esc(i.key)}">
     <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
     <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''} ${zumenHtml(i)}</div><div class="meta">${meta}</div>${doneinfo}${grewHtml(i)}${note}</div>
-    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div><button class="notebtn" data-act="note">備考</button></div>${otherHtml(i)}
+    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div><button class="notebtn" data-act="note">備考</button></div>${otherHtml(i)}${is3H(i) ? h3RecHtml([i.edi, i.alt].filter(Boolean).join('|'), i.mDate, i.place) : ''}
   </div>`;
 }
 
@@ -925,7 +932,7 @@ document.addEventListener('click', e => {      // 一覧の「図面」：開け
 }, true);
 // ===== 3H の図面確認（2026-12-28 ユーザー指定）=====
 // 3H の品目は、図面を開くまでチェックを付けられない。社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのままチェックできる（「そのままチェック入れたい」）
-// 確認したことは「集中合成管理」の 3H図面確認 シートにも 1 行残す。レーザーのQR記録・溶接QR と同じ仕組み
+// 確認したことは、スプレッドシート「3H図面確認の記録」にも 1 行残す。レーザーのQR記録・溶接QR と同じ仕組み
 const H3_APP = '三重', H3_KEY = 'mie.h3', H3_LOG = 'mie.h3log';
 const H3LOG_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec';
 let H3 = null;      // いま出している窓 { items, res, seen, miss, raw }
@@ -988,6 +995,7 @@ function logH3(items, st) {
   const c = s => String(s == null ? '' : s).replace(/,/g, ' '), t = Date.now();
   h3Keep(h3Q().concat(items.map((i, n) => ({ id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 8) + n, t, w: S.staff, z: st,
     text: [c(ediText(i.edi)), c(i.qty), c(i.tag), c(i.place), c(i.mDate), c(i.maker) + ' 【3H】'].join(',') }))).slice(-500));      // 札のQRと同じ並び
+  h3Mine = h3Mine.concat(h3Q().slice(-items.length).map(h3Row)); h3Index();
   sendH3();
 }
 async function sendH3() {
@@ -1004,6 +1012,56 @@ async function sendH3() {
   if (h3Q().length) h3Tm = setTimeout(sendH3, done.length ? 500 : 120000);
 }
 window.addEventListener('online', sendH3);
+// ===== 3H の図面確認の結果（2026-12-28 ユーザー指定「アプリにも出す」）=====
+// レーザー・溶接・集積・三重 のどれかで 3H の図面を確かめた記録（スプレッドシート「3H図面確認の記録」）を、品目の下に出す。だれが・いつ・図面を見たか
+// 表示だけ。チェックや残りの数には入れない。記号・M工程日・納入場所が同じものだけ（納入場所の無い記録は、記号と M工程日 だけで見る）。4 つのアプリで同じ部品
+const H3_APPS = ['レーザー', '溶接', '集積', '三重'];
+const H3_ZT = [['na', '図面の登録なし'], ['ok', '図面を見た'], ['ng', '開いた（Wi-Fiなし）'], ['ng', '図面を見ていない（Wi-Fiなし）'], ['ng', '図面を見ていない（図面が出ない）']];
+let h3Got = [], h3Map = new Map(), h3GotAt = 0, h3Read = false, h3Reading = false;   // h3GotAt … 最後に読みに行った時刻、h3Read … そのとき読めたか
+const h3N = s => String(s == null ? '' : s).normalize('NFKC').toUpperCase().replace(/\s/g, '').replace(/^[=+@]+/, '').replace(/^[-‐−]$/, '');
+// 記号は 札とリストで書き方が違うことがある（PZ1.6-ZF-8-1253 と ZF-8-1253、P4.5X35X35-D1761 と P4.5-D1761、末尾の = など）ので [本体, 材質, 寸法] に分ける
+const h3P = s => { const n = h3N(s).replace(/[()=@+]/g, ''), m = /^(P[A-Z]?\d+(?:\.\d+)?)(X[\dX.]+)?-(.+)$/.exec(n); return m ? [m[3], m[1], m[2] || ''] : [n, '', '']; };
+const h3Bad = (a, b) => a[0] === b[0] && !!((a[1] && b[1] && a[1] !== b[1]) || (a[2] && b[2] && a[2] !== b[2]));      // 本体が同じでも、材質か寸法がはっきり違えば別の品目
+const h3K = (sym, md) => h3P(sym)[0] + '|' + h3N(md).replace(/\/0/g, '/');
+// この端末で確かめた分は、送り終わる前からすぐ出す（受け口の返事と同じ並び：日時・名前・アプリ・記号・M工程日・図面・納入場所）
+const h3Row = x => { const f = String(x.text || '').split(','), d = new Date(x.t), p = n => String(n).padStart(2, '0');
+  return [d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), x.w, '三重', f[0], f[4], x.z, f[3]]; };
+let h3Mine = h3Q().filter(x => x && x.text).map(h3Row);
+function h3Index() {
+  h3Map = new Map();
+  h3Got.concat(h3Mine).forEach(r => { const k = h3K(r[3], r[4]); if (!h3Map.has(k)) h3Map.set(k, []); h3Map.get(k).push(r); });
+  const kae = [...document.querySelectorAll('.h3rec')].map(e => [e, h3Chips(e.dataset.s, e.dataset.m, e.dataset.p)]).filter(x => x[0].innerHTML !== x[1] && x[0].dataset.h !== x[1]);   // もう出ている品目は、そこだけ書きかえる
+  if (!kae.length) return;
+  const v = holdPlace.view, hold = holdPlace(); holdPlace.view = v;   // 札が増えて行が高くなっても、見ていた行を動かさない（押し間違いを防ぐ）
+  kae.forEach(x => { x[0].dataset.h = x[1]; x[0].innerHTML = x[1]; });
+  hold();
+}
+/** syms … 記号（別の書き方があれば | で区切る）。同じアプリの同じ人は、一番新しい 1 回だけ */
+function h3Chips(syms, md, place) {
+  const got = {}, pl = h3N(place), all = String(syms).split('|').filter(Boolean), qs = all.map(h3P);
+  all.forEach(s => (h3Map.get(h3K(s, md)) || []).forEach(r => {
+    if (pl && h3N(r[6]) && h3N(r[6]) !== pl) return;
+    const w = h3P(r[3]); if (qs.some(q => h3Bad(q, w))) return;
+    const k = r[2] + '|' + h3N(r[1]); if (!got[k] || got[k][0] < r[0]) got[k] = r;
+  }));
+  return Object.values(got).sort((a, b) => H3_APPS.indexOf(a[2]) - H3_APPS.indexOf(b[2]) || (a[0] < b[0] ? -1 : 1)).map(r => {
+    const z = H3_ZT[r[5]] || ['na', '図面 不明'], m = /^\d{4}\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})/.exec(r[0]);
+    return '<span class="' + z[0] + '">' + (z[0] === 'ok' ? '✓ ' : z[0] === 'ng' ? '⚠ ' : '') + esc(r[2] + '：' + z[1]) + '　' + esc(r[1]) + '　<i>' + esc(m ? +m[1] + '/' + +m[2] + ' ' + m[3] : r[0]) + '</i></span>';
+  }).join('');
+}
+const h3RecHtml = (syms, md, place) => '<div class="h3rec" data-s="' + esc(syms) + '" data-m="' + esc(md) + '" data-p="' + esc(place) + '">' + h3Chips(syms, md, place) + '</div>';
+async function loadH3() {
+  if (h3Reading) return;
+  h3Reading = true; h3Read = false; h3GotAt = Date.now();
+  const ac = 'AbortController' in window ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 30000) : 0;
+  try {
+    const j = await (await fetch(H3LOG_URL + '?api=getH3&t=' + Date.now(), { cache: 'no-store', redirect: 'follow', signal: ac ? ac.signal : undefined })).json();
+    if (j && j.ok && j.result && Array.isArray(j.result.rows)) { h3Got = j.result.rows.filter(Array.isArray); h3Read = true; h3Index(); }
+  } catch (e) { } finally { clearTimeout(tm); h3Reading = false; }   // 読めなくても、ふつうの操作はそのまま。次の機会に読み直す
+}
+setInterval(() => { if (!document.hidden && Date.now() - h3GotAt > (h3Read ? 290000 : 110000)) loadH3(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - h3GotAt > 60000) loadH3(); });
+window.addEventListener('online', () => { if (!h3Read) loadH3(); });
 // ===== 完了のあとで数量が増えた品目の印（2026-12-25 ユーザー指定「印を出す」）=====
 // 完了はそのまま、残りの数にも入れない。i.doneQty … 完了にしたときの数量（前からの完了には無いので印は出ない）。チェックを付け直すと消える
 // S.redo … 印の品目の、前の完了数量。外しても付け直すまで同じ行を残すため（あと何枚か見える。行の高さが変わって、付け直すつもりで下の品目を押すのも防ぐ）
@@ -1295,7 +1353,7 @@ async function doneCands() {
   const c = SC.cur; if (!c || c.state !== 'cands') return;
   const list = c.cands.filter(x => c.sel[x.key] && !x.done);
   if (!list.length) { toast('完了にする候補を選んでください', true); return; }
-  const h3s = list.filter(x => is3H(x, c.tag));
+  const h3s = list.filter(x => is3H(x, c.tag)).map(x => Object.assign({ place: c.tag.place, tag: c.tag.tag }, x));      // 候補は札と同じ納入場所のものだけ。記録に納入場所を残す
   if (h3s.length && (!await h3Scan(c.tag, h3s) || SC.cur !== c)) return;
   const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff; showScan();
   const ok = [], ng = []; let first = '';
