@@ -570,7 +570,7 @@ function setData(d, stale) {
   if (!d || d.fileId !== S.fileId) return;        // 途中で日付が変わった
   if (S.data && S.data.fileId === d.fileId && isBusy(d.fileId)) { if (!stale) S.again = true; return; }      // 同じ日の書き込み中は上書きせず、終わってから読み直す
   d = { ...d, sheets: d.sheets.map(s => ({ ...s, items: s.items.filter(i => !hiddenTag(i.tag)) })) };
-  S.data = d; S.stale = !!stale;
+  S.data = d; S.stale = !!stale; if (!stale) h3WaitCheck(d);
   if (!d.sheets.some(s => s.name === S.sheet)) {
     const saved = localStorage.getItem('shuseki.sheet');
     S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
@@ -971,11 +971,22 @@ if (navigator.connection && navigator.connection.addEventListener) navigator.con
 let h3Mem = null, h3Sending = false, h3Tm = 0;      // h3Mem … 端末に保存できないときだけ使う
 function h3Q() { if (h3Mem) return h3Mem; try { const q = JSON.parse(localStorage.getItem(H3_LOG)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
 function h3Keep(q) { h3Mem = keep(H3_LOG, JSON.stringify(q)) ? null : q; }
-function logH3(items, st) {
+/** 品目の印（key を短い英数字にしたもの）。取り消したときに、同じ品目の記録だけを消すため、id の終わりに付ける */
+function h3Mark(key) {
+  let a = 0xdeadbeef, b = 0x41c6ce57; const s = String(key || ''); if (!s) return '';
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const h3MarkOf = id => { const m = /^[^-]+-[^-]+-([0-9a-z]+)$/.exec(String(id || '')); return m ? m[1] : ''; };
+/** st … 図面の番号（H3_ZT の並び）。5 は完了の取り消しで、その品目のそれまでの記録を消す（keep … この人の分は残す） */
+function logH3(items, st, keepWho) {
   const c = s => String(s == null ? '' : s).replace(/,/g, ' '), t = Date.now();
-  h3Keep(h3Q().concat(items.map((i, n) => ({ id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 8) + n, t, w: S.staff, z: st,
+  h3Keep(h3Q().concat(items.map((i, n) => ({ id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 8) + n + (i.key ? '-' + h3Mark(i.key) : ''), t, w: S.staff || (st === 5 ? '不明' : ''), z: st, keep: keepWho || undefined,
     text: [c(ediText(i.edi)), c(i.qty), c(i.tag), c(i.place), c(i.mDate), c(i.maker) + ' 【3H】'].join(',') }))).slice(-500));      // 札のQRと同じ並び
-  h3Mine = h3Mine.concat(h3Q().slice(-items.length).map(h3Row)); h3Index();
+  const add = h3Q().slice(-items.length).map(h3Row);
+  if (st === 5) h3Off = h3Off.concat(add); else h3Mine = h3Mine.concat(add);
+  h3Index();
   sendH3();
 }
 async function sendH3() {
@@ -995,6 +1006,22 @@ window.addEventListener('online', sendH3);
 // ===== 3H の図面確認の結果（2026-12-28 ユーザー指定「アプリにも出す」）=====
 // レーザー・溶接・集積・三重 のどれかで 3H の図面を確かめた記録（スプレッドシート「3H図面確認の記録」）を、品目の下に出す。だれが・いつ・図面を見たか
 // 表示だけ。チェックや残りの数には入れない。記号・M工程日・納入場所が同じものだけ（納入場所の無い記録は、記号と M工程日 だけで見る）。4 つのアプリで同じ部品
+/** 取り消しで記録も消す品目か。リストに 3H の印が無くても、札の 3H で記録を残していることがある */
+const h3Has = it => is3H(it) || h3Got.concat(h3Mine).some(r => r[2] === H3_APP && h3MarkOf(r[7]) === h3Mark(it.key));
+/** 完了を取り消した品目の記録を消す。now … 取り消した後の品目。二重チェックで 1 回目が残っていれば、その人の分は残す */
+const h3Undo = now => { if (!now.done) logH3([now], 5, now.at1 ? now.staff1 || '不明' : ''); };
+/** 取り消しの返事が届かなかった品目 [key, 出荷日, 1 回目の取り消しか, 時刻]。読み直して、本当に取り消されていたら記録も消す。画面を閉じても忘れない（1 日） */
+const H3_WAIT = H3_LOG + 'Wait';
+let h3Wait = [];
+try { const w = JSON.parse(localStorage.getItem(H3_WAIT)); if (Array.isArray(w)) h3Wait = w.filter(x => Array.isArray(x) && Date.now() - x[3] < 86400000); } catch (e) {}
+function h3WaitSet(k, w) { const n = h3Wait.length; h3Wait = h3Wait.filter(x => x[0] !== k); if (w) h3Wait.push(w); if (w || n !== h3Wait.length) keep(H3_WAIT, JSON.stringify(h3Wait)); }
+function h3WaitCheck(d) {
+  h3Wait.filter(w => w[1] === d.fileId).forEach(w => {
+    const x = (d.sheets || []).reduce((r, s) => r || (s.items || []).find(i => i.key === w[0]), null);
+    if (x && (x.done || (w[2] && x.at1))) return;      // まだ書かれていないのかもしれない。次の読み直しでも見る
+    h3WaitSet(w[0]); if (x) h3Undo(x);
+  });
+}
 const H3_APPS = ['レーザー', '溶接', '集積', '三重'];
 const H3_ZT = [['na', '図面の登録なし'], ['ok', '図面を見た'], ['ng', '開いた（Wi-Fiなし）'], ['ng', '図面を見ていない（Wi-Fiなし）'], ['ng', '図面を見ていない（図面が出ない）']];
 let h3Got = [], h3Map = new Map(), h3GotAt = 0, h3Read = false, h3Reading = false;   // h3GotAt … 最後に読みに行った時刻、h3Read … そのとき読めたか
@@ -1005,11 +1032,17 @@ const h3Bad = (a, b) => a[0] === b[0] && !!((a[1] && b[1] && a[1] !== b[1]) || (
 const h3K = (sym, md) => h3P(sym)[0] + '|' + h3N(md).replace(/\/0/g, '/');
 // この端末で確かめた分は、送り終わる前からすぐ出す（受け口の返事と同じ並び：日時・名前・アプリ・記号・M工程日・図面・納入場所）
 const h3Row = x => { const f = String(x.text || '').split(','), d = new Date(x.t), p = n => String(n).padStart(2, '0');
-  return [d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), x.w, '集積', f[0], f[4], x.z, f[3]]; };
-let h3Mine = h3Q().filter(x => x && x.text).map(h3Row);
+  return [d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), x.w, '集積', f[0], f[4], x.z, f[3], x.id, x.keep]; };
+let h3Mine = h3Q().filter(x => x && x.text && x.z !== 5).map(h3Row), h3Off = h3Q().filter(x => x && x.text && x.z === 5).map(h3Row);
+/** この端末で取り消した記録か（表から消し終わる前や、消す前の一覧が届いたときのため）。取り消しの後に付け直したものは出す。比べ方は受け口と同じ */
+const h3Dead = r => r[2] === H3_APP && h3Off.some(o => {
+  if (r[0] > o[0] || (o[8] && h3N(o[8]) === h3N(r[1]))) return false;
+  const a = h3MarkOf(r[7]), b = h3MarkOf(o[7]);
+  return a && b ? a === b : h3N(o[3]) === h3N(r[3]) && h3N(o[4]) === h3N(r[4]) && h3N(o[6]) === h3N(r[6]);
+});
 function h3Index() {
   h3Map = new Map();
-  h3Got.concat(h3Mine).forEach(r => { const k = h3K(r[3], r[4]); if (!h3Map.has(k)) h3Map.set(k, []); h3Map.get(k).push(r); });
+  h3Got.concat(h3Mine).filter(r => !h3Dead(r)).forEach(r => { const k = h3K(r[3], r[4]); if (!h3Map.has(k)) h3Map.set(k, []); h3Map.get(k).push(r); });
   const kae = [...document.querySelectorAll('.h3rec')].map(e => [e, h3Chips(e.dataset.s, e.dataset.m, e.dataset.p)]).filter(x => x[0].innerHTML !== x[1] && x[0].dataset.h !== x[1]);   // もう出ている品目は、そこだけ書きかえる
   if (!kae.length) return;
   const v = holdPlace.view, hold = holdPlace(); holdPlace.view = v;   // 札が増えて行が高くなっても、見ていた行を動かさない（押し間違いを防ぐ）
@@ -1033,10 +1066,11 @@ const h3RecHtml = (syms, md, place) => '<div class="h3rec" data-s="' + esc(syms)
 async function loadH3() {
   if (h3Reading) return;
   h3Reading = true; h3Read = false; h3GotAt = Date.now();
+  const q = h3Q(), sent = h3Mine.concat(h3Off).filter(r => !q.some(x => x && x.id === r[7]));      // もう届いた分は、読めたら表の中身にまかせる（ほかの人が取り消したら消えるように）
   const ac = 'AbortController' in window ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 30000) : 0;
   try {
     const j = await (await fetch(H3LOG_URL + '?api=getH3&t=' + Date.now(), { cache: 'no-store', redirect: 'follow', signal: ac ? ac.signal : undefined })).json();
-    if (j && j.ok && j.result && Array.isArray(j.result.rows)) { h3Got = j.result.rows.filter(Array.isArray); h3Read = true; h3Index(); }
+    if (j && j.ok && j.result && Array.isArray(j.result.rows)) { h3Got = j.result.rows.filter(Array.isArray); h3Mine = h3Mine.filter(r => !sent.includes(r)); h3Off = h3Off.filter(r => !sent.includes(r)); h3Read = true; h3Index(); }
   } catch (e) { } finally { clearTimeout(tm); h3Reading = false; }   // 読めなくても、ふつうの操作はそのまま。次の機会に読み直す
 }
 setInterval(() => { if (!document.hidden && Date.now() - h3GotAt > (h3Read ? 290000 : 110000)) loadH3(); }, 60000);
@@ -1082,10 +1116,12 @@ async function setItemDone(sheet, it, to) {
   try {
     const upd = await api('setDone', { key: it.key, fileId: fid, sheet: sheet, row: it.row, edi: it.edi, qty: it.qty, done: to, staff: staff, first });
     Object.assign(it, upd); wroteRec(fid, it.key, upd);
+    h3WaitSet(it.key); if (!to && h3Has(prev)) h3Undo(it);      // 3H の図面確認の記録も消す
     cacheSave('d' + fid, S.data && S.data.fileId === fid ? S.data : data);      // 途中で日付を変えても、その日の控えへ
     if (to && upd.done && upd.staff && upd.staff !== staff) toast(`${upd.staff}さんが先に完了にしています`, true);
     return true;
   } catch (e) {
+    if (!to && h3Has(prev) && /分かりません/.test((e && e.message) || '')) h3WaitSet(it.key, [it.key, fid, !!prev.dbl && !prev.done, Date.now()]);      // 返事だけ届かなかったのかもしれない
     Object.assign(it, prev); S.again = true; setItemDone.msg = (e && e.message) || '';
     toast(`「${(it.edi || it.prod || '').trim()}」${(e && e.message) || '保存できませんでした'}`, true);
     return false;
