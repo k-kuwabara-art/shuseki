@@ -422,6 +422,7 @@ async function init() {
   loadZumen();
   setInterval(loadZumen, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });      // 図面が開けずに戻ってきたときなどに、今の番地を聞き直す
+  window.addEventListener('online', () => { if (!zumenAt) loadZumen(); });      // 電波が無くて聞けなかったときは、戻ったらすぐ聞き直す
   setInterval(autoLoad, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.readAt > 10000) autoLoad(); });      // 画面に戻ったときもすぐ読み直す
   await loadDates().catch(bootFail);
@@ -770,7 +771,7 @@ function otherHtml(i) {
 // 社内の番地（192.168.…:8090）の形のものだけ使う。下の番地は、まだ何も届いていない端末のための初めの値
 const zumenBase = u => /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:8090$/.test(u || '') ? u : '';
 let ZUMEN_URL = (zumenBase((cacheLoad('zumen') || {}).url) || 'http://192.168.0.2:8090') + '/z?k=';
-var zumenAt;      // 最後に番地と一覧を聞いた時刻
+var zumenAt;      // 最後に番地と一覧を聞いた時刻（聞けなかったときは 0 に戻し、次の機会にすぐ聞き直す）
 // 図面フォルダに図面が無いと確かめた記号には「図面」ボタンを出さない（社内の PC が 1 時間ごとに記号の名前だけ送ってくる）。
 // 一覧が読めないとき・まだ確かめていない新しい記号は、ボタンを出したままにする
 const zkey = s => hw(s).replace(/\s+/g, ' ').trim();
@@ -779,7 +780,7 @@ async function loadZumen() {
   zumenAt = Date.now();
   try {
     const j = await (await fetch('https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec' + '?api=getZumen&t=' + Date.now(), { cache: 'no-store' })).json();
-    if (!j.ok || !j.result || !Array.isArray(j.result.none)) return;
+    if (!j.ok || !j.result || !Array.isArray(j.result.none)) { zumenAt = 0; return; }
     const same = j.result.none.length === zumenNone.size && j.result.none.every(k => zumenNone.has(k));
     zumenNone = new Set(j.result.none);
     const base = zumenBase(j.result.url);
@@ -790,7 +791,7 @@ async function loadZumen() {
     }
     cacheSave('zumen', j.result);
     if (!same && S.data && $('#scanner').hidden && !Object.keys(S.busy).length && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render();
-  } catch (e) {}
+  } catch (e) { zumenAt = 0; }
 }
 // 図面番号のない板（P 3.2X 80X 200 など）には出さない
 const zumenHtml = i => !i.edi || /^P[MZ]?\s*[\d.]+\s*X[\d\sX.]+$/i.test(ediText(hw(i.edi))) || zumenNone.has(zkey(i.edi)) ? '' : `<a class="zumen" href="${ZUMEN_URL}${encodeURIComponent(ediText(hw(i.edi)))}" target="zumen" rel="noopener">図面</a>`;
