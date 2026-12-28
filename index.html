@@ -298,8 +298,20 @@
     .item .chk { grid-column: 1; grid-row: 1 / span 6; } .item .edi { grid-column: 2; grid-row: 1; } .item .right { grid-column: 3; grid-row: 1; }
     .item .meta, .item .firstinfo, .item .doneinfo, .item .grew, .item .notetxt, .item > .otherdone { grid-column: 2 / -1; }
   }
-</style>
-<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+/* 3H の図面確認の窓 */
+.h3w { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 10px; }
+.h3w[hidden] { display: none; }
+.h3box { width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; background: #fff; color: var(--ink); border-radius: 14px; border-top: 8px solid #d93025; padding: 14px 16px; }
+.h3t { font-size: 20px; font-weight: 700; line-height: 1.35; }
+.h3box .edi { margin-top: 8px; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.h3box .row2 { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--sub); font-size: 15px; margin-top: 4px; }
+.h3box a.zumen { display: flex; justify-content: center; min-height: 60px; margin: 12px 0 0; border: 0; border-radius: 10px; background: #1d4e89; color: #fff; font-size: 20px; }
+.h3see { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; min-height: 40px; font-size: 16px; font-weight: 700; color: var(--warn); text-align: center; line-height: 1.4; }
+.h3see.ok { color: var(--ok); }
+.zno { min-height: 40px; padding: 2px 14px; border-radius: 8px; border: 1px solid #9aa3b2; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
+.h3act { display: flex; gap: 8px; margin-top: 12px; }
+.h3act .bigok { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 18px; line-height: 1.2; } .h3act .bigok:disabled { background: #a7afbb; cursor: default; } .h3act .bigok.noz { background: #b45309; }
+</style><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
 <body>
 <div class="top">
@@ -350,9 +362,14 @@
   </div>
 </div>
 
+<div id="h3" class="h3w" hidden><div class="h3box" role="dialog" aria-modal="true" aria-label="3Hの図面確認">
+  <div class="h3t">【3H】図面を確認してください</div>
+  <div id="h3Item"></div><div id="h3Zumen"></div>
+  <div class="h3act"><button id="h3No" class="bigno">やめる</button><button id="h3Yes" class="bigok"></button></div>
+</div></div>
+
 <script>
-// ===== 設定 =====
-// 集積チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
+// ===== 設定 =====// 集積チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbxL_cQxHRe_oI_dwICOELAhAMQQnecp32L8icxqiRkIeroQJonetZijux4Y4K9g099lww/exec';
 
 // 合言葉はなし（2026-12-22 ユーザー指定「合言葉いらん」）。前に配った URL の「#k=…」と、覚えていた分は消す
@@ -414,7 +431,7 @@ function nowStr() {
 
 // ===== 起動 =====
 async function init() {
-  loadZumen();
+  loadZumen(); sendH3();
   setInterval(loadZumen, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });      // 図面が開けずに戻ってきたときなどに、今の番地を聞き直す
   window.addEventListener('online', () => { if (!zumenAt) loadZumen(); });      // 電波が無くて聞けなかったときは、戻ったらすぐ聞き直す
@@ -820,6 +837,7 @@ async function loadZumen() {
       document.querySelectorAll('a.zumen').forEach(a => { const h = a.getAttribute('href'); if (h.startsWith(old)) a.setAttribute('href', ZUMEN_URL + h.slice(old.length)); });
     }
     cacheSave('zumen', j.result);
+    h3Draw();      // 3H の窓を出していれば、新しい一覧で描き直す
     if (!same && S.data && $('#scanner').hidden && !Object.keys(S.busy).length && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render();
   } catch (e) { zumenAt = 0; }
 }
@@ -873,6 +891,99 @@ const myFirst = i => isFirst(i) && sameAsFirst(i);      // 自分が 1 回目を
 const shortAt = s => { const m = String(s || '').match(/^\d{4}\/(\d{1,2}\/\d{1,2})\s+(\d{1,2}:\d{2})/); return m ? m[1] + ' ' + m[2] : String(s || ''); };   // 2026/12/24 15:08:30 → 12/24 15:08
 const firstHtml = i => i.dbl && i.at1 ? `<div class="firstinfo">1回目 ${esc(shortAt(i.at1))}　${esc(i.staff1)}${i.done ? '' : '<span class="lg">　2回目は別の担当者</span>'}</div>` : '';
 
+// ===== 社内 Wi-Fi につながっていないとき =====
+// 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（チェックや記録は携帯の電波でもできる）。2026-12-28 ユーザー指定
+// 携帯の電波・圏外と分かるのは Android だけ。iPhone は圏外のときだけ分かる
+function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
+let zumenWarnAt = 0;
+document.addEventListener('click', e => {      // 一覧の「図面」：開けない画面へ行く前に知らせる。すぐもう一度押せば、そのまま開く
+  const a = e.target.closest && e.target.closest('a.zumen');
+  if (!a || a.closest('#h3, #dim') || !offWifi()) return;
+  if (Date.now() - zumenWarnAt < 5000) { zumenWarnAt = 0; return; }
+  zumenWarnAt = Date.now(); e.preventDefault();
+  toast('図面は社内 Wi-Fi でだけ見られます。Wi-Fi につないでください（それでも開くときは、もう一度押す）', true);
+}, true);
+// ===== 3H の図面確認（2026-12-28 ユーザー指定）=====
+// 3H の品目は、図面を開くまでチェックを付けられない。社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのままチェックできる（「そのままチェック入れたい」）
+// 確認したことは「集中合成管理」の 3H図面確認 シートにも 1 行残す。レーザーのQR記録・溶接QR と同じ仕組み
+const H3_APP = '集積', H3_KEY = 'shuseki.h3', H3_LOG = 'shuseki.h3log';
+const H3LOG_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec';
+let H3 = null;      // いま出している窓 { items, res, seen, miss, raw }
+/** 品目（ほかの日から探した候補には 3H の欄が無いことがあるので、キーと札でも見る） */
+const is3H = (i, tag) => /3H/i.test(i.h3 || '') || /\|3H(\||$)/.test(i.key || '') || !!(tag && /3H/i.test(tag.note || ''));
+/** 1 図面を開いた／0 図面の登録なし／3 見ていない（社内 Wi-Fi なし）／4 見ていない（図面が出ない）／-1 まだ押せない */
+const h3St = () => H3.seen ? 1 : !zumenHtml(H3.items[0]) ? 0 : offWifi() ? 3 : H3.miss ? 4 : -1;
+const h3Id = () => S.staff + '|' + H3.items.map(i => i.key).join('/');
+/** 窓を出し、確認したら true、やめたら false を返す */
+function h3Ask(items, raw) {
+  if (H3) return Promise.resolve(false);
+  return new Promise(res => {
+    H3 = { items, res, raw, seen: false, miss: false };
+    // 図面を見ている間にこの画面が読み込み直しになっても、同じ品目なら開いた印を引き継ぐ（30分）
+    try { const o = JSON.parse(localStorage.getItem(H3_KEY)); if (o && o.id === h3Id() && Date.now() - o.t < 30 * 60000) { H3.seen = !!o.seen; H3.miss = !!o.miss; } } catch (e) {}
+    const i = items[0], n = items.length;
+    $('#h3Item').innerHTML = `<div class="edi">${esc(i.edi)}　${esc(n > 1 ? items.reduce((s, x) => s + num(x.qty), 0) : i.qty)}枚</div>
+      <div class="row2">${n > 1 ? `<span><b>${n}件</b>まとめて</span>` : ''}${i.place ? `<span>納入 <b>${esc(i.place)}</b></span>` : ''}${n === 1 && i.mDate ? `<span>M工程日 <b>${esc(shortDate(i.mDate))}</b></span>` : ''}${i.maker ? `<span>作成 ${esc(i.maker)}</span>` : ''}</div>`;
+    h3Draw(); $('#h3').hidden = false;
+  });
+}
+function h3Draw() {
+  if (!H3) return;
+  const st = h3St(), z = zumenHtml(H3.items[0]), y = $('#h3Yes');
+  $('#h3Zumen').innerHTML = z.replace('>図面</a>', '>📐 図面を見る</a>') + `<div class="h3see${st === 1 ? ' ok' : ''}">${
+    st === 1 ? '<span>✓ 図面を開きました</span>' + (z ? '<button class="zno">図面が出ない</button>' : '')
+    : st === 0 ? 'この記号の図面は登録されていません'
+    : st === 3 ? '⚠ 社内 Wi-Fi なし：図面は見られません'
+    : st === 4 ? '⚠ もう一度開くか、図面を見ずにチェックできます' : '先に図面を見てください'}</div>`;
+  y.disabled = st < 0; y.classList.toggle('noz', st >= 3); y.textContent = st >= 3 ? '図面を見ずにチェック' : '確認した・チェック';
+}
+function h3Close(yes) {
+  if (!H3) return;
+  const st = h3St(), h = H3;
+  if (yes && st < 0) { h3Draw(); return; }      // 押す直前に電波が変わったとき
+  if (yes) logH3(h.items, st);
+  H3 = null; $('#h3').hidden = true;
+  try { localStorage.removeItem(H3_KEY); } catch (e) {}
+  h.res(!!yes);
+}
+$('#h3').addEventListener('click', e => {
+  if (!H3) return;
+  if (e.target.closest('#h3No')) return h3Close(false);
+  if (e.target.closest('#h3Yes')) return h3Close(true);
+  if (e.target.closest('.zno')) { H3.seen = false; H3.miss = true; loadZumen().then(h3Draw); }      // 番地が変わったせいかもしれないので聞き直す
+  else if (e.target.closest('a.zumen')) { if (offWifi()) return; H3.seen = true; H3.miss = false; }
+  else return;
+  keep(H3_KEY, JSON.stringify({ id: h3Id(), seen: H3.seen, miss: H3.miss, t: Date.now() }));
+  setTimeout(h3Draw, 0);      // 押したボタンが開き終わってから描き直す
+});
+window.addEventListener('popstate', () => { if (H3 && !SC.back) h3Close(false); });      // 端末の「戻る」で、窓だけ残さない
+window.addEventListener('online', h3Draw); window.addEventListener('offline', h3Draw);
+if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', h3Draw);
+
+// 記録：端末に残してから送る。送れなくてもチェックは止めず、あとで送り直す（同じ id はシートで 1 行だけになる）
+let h3Mem = null, h3Sending = false, h3Tm = 0;      // h3Mem … 端末に保存できないときだけ使う
+function h3Q() { if (h3Mem) return h3Mem; try { const q = JSON.parse(localStorage.getItem(H3_LOG)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+function h3Keep(q) { h3Mem = keep(H3_LOG, JSON.stringify(q)) ? null : q; }
+function logH3(items, st) {
+  const c = s => String(s == null ? '' : s).replace(/,/g, ' '), t = Date.now();
+  h3Keep(h3Q().concat(items.map((i, n) => ({ id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 8) + n, t, w: S.staff, z: st,
+    text: [c(ediText(i.edi)), c(i.qty), c(i.tag), c(i.place), c(i.mDate), c(i.maker) + ' 【3H】'].join(',') }))).slice(-500));      // 札のQRと同じ並び
+  sendH3();
+}
+async function sendH3() {
+  clearTimeout(h3Tm);
+  if (h3Sending || !h3Q().length) return;
+  h3Sending = true;
+  let done = []; const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 60000);
+  try {
+    const res = await fetch(H3LOG_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ac.signal, body: JSON.stringify({ api: 'addH3', app: H3_APP, rows: h3Q().slice(0, 50) }) });
+    const j = await res.json();
+    if (j && j.ok && j.result && Array.isArray(j.result.done)) done = j.result.done;
+  } catch (e) {} finally { clearTimeout(tm); h3Sending = false; }
+  if (done.length) h3Keep(h3Q().filter(x => !done.includes(x.id)));
+  if (h3Q().length) h3Tm = setTimeout(sendH3, done.length ? 500 : 120000);
+}
+window.addEventListener('online', sendH3);
 // ===== 完了のあとで数量が増えた品目の印（2026-12-25 ユーザー指定「印を出す」）=====
 // 完了はそのまま、残りの数にも入れない。i.doneQty … 完了にしたときの数量（前からの完了には無いので印は出ない）。チェックを付け直すと消える
 // S.redo … 印の品目の、前の完了数量。外しても付け直すまで同じ行を残すため（あと何枚か見える。行の高さが変わって、付け直すつもりで下の品目を押すのも防ぐ）
@@ -933,9 +1044,13 @@ async function toggle(ik) {
   const mine = myFirst(it), to = !it.done && !mine, name = it.edi.trim();
   if (!to && !confirm(mine ? `「${name}」の1回目は ${it.staff1} が付けています。\n2回目は別の担当者が付けてください。\n\n1回目を取り消しますか？`      // 本人は 2 回目にできないので、取り消しだけ聞く
     : it.dbl && it.at1 ? `「${name}」の2回目を取り消しますか？\n（1回目だけの状態に戻ります）` : `「${name}」の完了を取り消しますか？`)) return;
-  await setItemDone(S.sheet, it, to);
+  if (!to || !is3H(it)) { await setItemDone(S.sheet, it, to); return; }
+  const sheet = S.sheet, was = it.at1 || '', n = String(it.qty);
+  if (!await h3Ask([it])) return;
+  const now = findItem(sheet, ik);               // 図面を見ている間に、リストが読み直されていることがある
+  if (!now || now.done || (now.at1 || '') !== was || String(now.qty) !== n || S.busy[key(now)]) { toast('その間にリストが変わりました。もう一度確かめてください', true); return; }
+  await setItemDone(sheet, now, true);
 }
-
 async function editNote(ik) {
   const it = findItem(S.sheet, ik);
   if (!it) return;
@@ -1093,6 +1208,7 @@ function narrow(ms, t) {
 const waiting = c => !!c && (c.state === 'multi' || (c.state === 'cands' && (!c.mine || c.cands.some(x => c.sel[x.key])) && c.cands.some(x => !closed(x))));
 const closed = x => !!x.done || myFirst(x);      // もう選べない候補（完了済み・自分が 1 回目を付けたもの）
 function onCode(text, photo) {
+  if (H3) { if (H3.raw === text) SC.seen[text] = Date.now(); return; }      // 3H の窓を出している間は読まない
   const now = Date.now(), c = SC.cur, last = SC.seen[text] || 0;
   if (c && c.tag && c.tag.raw === text && ['confirm', 'prod', 'looking', 'cands', 'csaving', 'saving', 'multi', 'switch', 'first', 'same'].includes(c.state)) { SC.seen[text] = now; return; }      // いま出している札
   if (!photo && now - last < 1500) { SC.seen[text] = now; return; }      // 写り続けている札は読み直さない
@@ -1177,6 +1293,8 @@ async function doneCands() {
   const c = SC.cur; if (!c || c.state !== 'cands') return;
   const list = c.cands.filter(x => c.sel[x.key] && !closed(x));
   if (!list.length) { toast(c.cands.some(x => x.dbl) ? 'チェックする候補を選んでください' : '完了にする候補を選んでください', true); return; }
+  const h3s = list.filter(x => is3H(x, c.tag));
+  if (h3s.length && (!await h3Scan(c.tag, h3s) || SC.cur !== c)) return;
   const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff; showScan();
   const ok = [], ng = []; let first = '';
   for (const x of list) {
@@ -1206,9 +1324,23 @@ function handleMatch(tag, m) {
 /** 読んだ後にリストが入れ替わって、その品目が無くなっていた */
 function gone(tag) { toast('リストが更新されました。もう一度読み取ってください', true); delete SC.seen[tag.raw]; SC.cur = null; showScan(); }
 
+/** QR読取から 3H の窓を出す。やめたときは、写り続けている同じ札ですぐまた出さない */
+async function h3Scan(tag, items) {
+  const yes = await h3Ask(items, tag.raw);
+  if (!yes) { SC.seen[tag.raw] = Date.now(); if (SC.cur && SC.cur.tag !== tag) { SC.cur = null; showScan(); } }
+  return yes;
+}
+
 async function doneFromScan(tag, m) {
-  const it = itemOf(m);
+  let it = itemOf(m);
   if (!it) { gone(tag); return; }
+  if (is3H(it)) {
+    const was = it.at1 || '', n = String(it.qty);
+    if (!await h3Scan(tag, [it])) return;
+    it = itemOf(m);
+    if (!it) { gone(tag); return; }
+    if (it.done || (it.at1 || '') !== was || String(it.qty) !== n) { handleMatch(tag, m); return; }      // その間にほかの人がチェックした・枚数が変わった
+  }
   const mine = SC.cur = { state: 'saving', tag, m }; showScan();
   const ok = await setItemDone(m.sheet, it, true);
   const one = ok && isFirst(it);                 // 1 回目が付いた（まだ完了ではない）
