@@ -355,6 +355,88 @@
   .goapp.apBtn + .title { margin-right: auto; }
   @media (min-width: 641px) and (max-width: 1000px) and (min-height: 481px) { .apBtn .sm { display: none; } .bar .apBtn .lg { display: inline; } }
   @media (max-width: 640px), (max-height: 480px) { .goapp.apBtn { padding: 0 7px; font-size: 14px; } .apBtn svg { width: 15px; height: 15px; margin-right: 4px; } }
+
+  /* ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）：1段目＝リスト（スマホは折り返して全部見せる）、同じ色の線の下に 2段目＝納入場所か邸名（2つ以上のときだけ）、3段目＝進み具合・作成場所・未完了だけ・検索 ===== */
+  .listbar { flex-wrap: nowrap; background: #d3d9e4; border: 0; border-bottom: 3px solid var(--lk, var(--accent)); padding: 4px 6px 0; gap: 0; }
+  .listbar .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 4px; flex: 1 1 100%; min-width: 0; max-width: 1088px; margin: 0 auto; padding: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .listbar .tabs::-webkit-scrollbar { display: none; }
+  .listbar .tab, .listbar .tab[style*="--bg"] { height: 41px; padding: 2px 4px 0; border: 0; border-top: 4px solid var(--dk, #5a6b86); border-radius: 9px 9px 0 0; background: #fff; color: #263146; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; white-space: nowrap; }
+  .listbar .tab > b { font-size: 15px; }
+  .listbar .tab .t2 { display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .listbar .tab .cnt { display: inline; margin: 0; font-size: 17px; font-weight: 700; color: #263146; } .listbar .tab .cnt small { font-size: 11px; font-weight: 700; }
+  .listbar .tab.alldone:not(.on) .cnt { color: var(--ok); } .listbar .tab .up { margin: 0; line-height: 1.3; }
+  .listbar .tab.on, .listbar .tab[style*="--bg"].on { background: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)) var(--dk, var(--accent)); border-top-color: transparent; background-clip: border-box; background-origin: border-box; color: #fff; box-shadow: none; } .listbar .tab.on .cnt { color: #fff; }
+  .filterbar { max-width: none; background: #fff; padding: 5px 6px 4px; border-bottom: 1px solid #c3cad6; }
+  .filterbar .filters { max-width: 1088px; margin: 0 auto; border: 0; border-radius: 0; padding: 0; gap: 4px 6px; flex-wrap: wrap; }
+  .filters #factories { flex: 1 1 100%; min-width: 0; max-width: 100%; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .filters #factories:empty { display: none; }
+  .fb { height: 40px; padding: 0 6px; border: 1px solid #aab3c2; border-left: 6px solid var(--dk, #5a6b86); border-radius: 8px; background: #fff; color: #1c2230; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+  .fb .n { font-size: 18px; font-weight: 700; } .fb.fin .n { color: var(--ok); }
+  .fb.on { background: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)) var(--dk, #5a6b86); background-origin: border-box; border-color: transparent; border-left-width: 1px; padding: 0 8px; color: #fff; box-shadow: inset 0 0 0 2px #fff; } .fb.on .n { color: #fff; }
+  .filters .prog { order: 1; flex: 1 1 0; min-width: 64px; margin: 0; display: block; }
+  .filters .prog .txt { font-size: 13px; text-align: left; line-height: 1.15; overflow: hidden; } .filters .prog .txt b { font-size: 13px; }
+  .prog .p1 { display: flex; gap: 4px; color: #4a5568; white-space: nowrap; } .prog .p1 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .prog .p2 { display: block; font-weight: 700; } .filters .prog .p2 b { font-size: 15px; }
+  .filters .prog .track { height: 5px; margin-bottom: 1px; }
+  .filters #maker { order: 2; flex: 0 1 112px; width: 112px; min-width: 0; height: 38px; border: 1px solid #aab3c2; border-radius: 9px; padding: 0 18px 0 8px; font-size: 16px; font-weight: 700; color: #263146; text-overflow: ellipsis; } .filters #maker.on { border: 2px solid #334155; background-color: #eef0f3; }
+  #todo, #find { order: 3; flex: 0 0 auto; height: 38px; padding: 0 9px; border-radius: 9px; border: 1px solid #aab3c2; background: #fff; color: #263146; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; } #find { order: 4; min-width: 40px; cursor: pointer; }
+  #todo::before { content: ""; width: 16px; height: 16px; line-height: 16px; border: 2px solid #6b7688; border-radius: 4px; font-size: 13px; text-align: center; box-sizing: content-box; }
+  #todo.on { border-color: #59616e; background: #eef0f3; color: #263146; } #todo.on::before { content: "✓"; background: #334155; border-color: #334155; color: #fff; }
+  .filters.mk #find .ft { display: none; }
+  .filters #q { order: 6; display: none; flex: 1 1 100%; height: 42px; border: 2px solid var(--accent); } .filters.finding #q, .filters #q:focus { display: block; } .finding #find { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (max-width: 379px) { .prog .pp { display: none; } .filterbar .filters { gap: 4px; } #todo { padding: 0 6px; font-size: 13px; } .filters #maker { flex-basis: 96px; padding-left: 6px; } .filters #maker.on { flex-basis: 106px; } #find { min-width: 36px; padding: 0 5px; font-size: 13px; } .filters #factories { gap: 4px; } .fb { padding: 0 4px; border-left-width: 5px; font-size: 14px; gap: 3px; } .fb.on { padding: 0 6px; } .fb .n { font-size: 16px; } .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 2px 2px 0; } .listbar .tab > b { font-size: 14px; } .listbar .tab:has(.up) .cnt small { display: none; } }
+  @media (max-width: 340px) { #todo::before { width: 12px; height: 12px; line-height: 12px; font-size: 10px; } .filters .prog { min-width: 52px; } .filters #maker { flex-basis: 86px; padding: 0 15px 0 4px; } .filters #maker.on { flex-basis: 96px; padding: 0 13px 0 3px; } .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 2px; } .listbar .tab > b { font-size: 13px; } }
+  @media (min-width: 641px) { #find { display: none; } .filters #q { display: block; flex: 1 1 150px; border: 1px solid #aab3c2; order: 5; } .filters #factories { flex: 0 1 auto; } .fb { min-width: 104px; } .filters .prog { flex: 0 1 150px; min-width: 110px; } .filters #maker { flex: 0 1 150px; width: 150px; } }
+  @media (max-height: 480px) and (min-width: 480px) {   /* 横向き：2 段のまま 1 行にまとめる */
+    .listbar { align-items: flex-end; } .listbar .tab, .listbar .tab[style*="--bg"] { height: 35px; padding: 0 6px; border-top-width: 3px; } .listbar .tab > b { font-size: 13px; } .listbar .tab .cnt { font-size: 15px; } .listbar .tab .cnt small { display: none; } .listbar .tab .up { font-size: 11px; line-height: 1.2; }
+    .filters #factories { flex: 1 1 0; gap: 3px; } .fb { height: 34px; min-width: 0; padding: 0 3px; border-left-width: 4px; font-size: 14px; gap: 3px; } .fb .n { font-size: 15px; } .filterbar .filters { gap: 4px 5px; }
+    .filters #factories:empty ~ .prog { flex: 1 1 0; } .filters .prog { flex: 0 0 auto; min-width: 0; } .filters .prog .track, .prog .pp { display: none; } .prog .p1 b { max-width: 64px; }
+    .filters #maker { flex: 0 1 120px; height: 34px; } #todo, #find { height: 34px; padding: 0 6px; font-size: 13px; } #find { display: flex; min-width: 36px; } .filters #q { display: none; order: 6; flex: 1 1 100%; height: 34px; border: 2px solid var(--accent); }
+  }
+  @media (max-width: 640px) and (min-height: 481px), (max-width: 479px) {   /* たてのスマホ：集積・集中合成と同じ立ったタブの 1 段。入りきらない分は横に送る */
+    .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 2px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 1px 2px 0; min-width: 0; border-radius: 7px 7px 0 0; }
+    .listbar .tab > b { font-size: 13px; letter-spacing: -.6px; } .listbar .tab .cnt small { display: none; } .listbar .tab .up { font-size: 10px; padding: 0 2px; line-height: 1.2; }
+    .fb, #todo, #find, .filters #maker { height: 34px; } .filterbar { padding: 4px 6px 3px; }
+  }
+  @media (max-width: 379px) { .listbar .tab > b { font-size: 12.5px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 1px 2px 0; min-width: 34px; } }
+  /* まだ右・左にリストがある印 */
+  .listbar { position: relative; } .listbar.hr::after, .listbar.hl::before { position: absolute; top: 4px; bottom: 0; width: 18px; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; font-weight: 700; color: #1e293b; background: #d3d9e4; pointer-events: none; z-index: 1; } .listbar.hr::after { content: "›"; right: 0; box-shadow: -5px 0 6px rgba(30,41,59,.28); } .listbar.hl::before { content: "‹"; left: 0; box-shadow: 5px 0 6px rgba(30,41,59,.28); }
+  /* スマホ：品番を多く見せる。□の大きさ（40px）はそのまま、字のすき間だけ詰める */
+  @media (max-width: 640px), (max-height: 480px) {
+    .item { padding-top: 1px; padding-bottom: 1px; min-height: 43px; } .item .edi { line-height: 1.15; } .meta > span { line-height: 17px; } .notebtn { height: 25px; } a.zumen { line-height: 1.35; vertical-align: 1px; } .ghead { padding-top: 1px; padding-bottom: 1px; }
+    .actbar { padding-top: 3px; padding-bottom: calc(3px + env(safe-area-inset-bottom)); } .scanbig { height: 42px; } main { padding-bottom: 66px; }
+  }
+  @media (max-height: 480px) and (min-width: 480px) { .scanbig { height: 38px; } main { padding-bottom: 58px; } }
+  @media (min-width: 641px) and (min-height: 481px) { .filters #factories { display: flex; flex: 1 1 100%; flex-wrap: wrap; overflow: visible; } .filters #factories:empty { display: none; } }   /* PC：マウスでは横に送りにくいので、場所は折り返して全部見せる */
+  #pbtn { border: 0; background: none; font: inherit; color: #263146; padding: 0; } #pbtn .track, #pbtn .fill, #pbtn .txt, #pbtn .v1, #pbtn .v2 { display: block; } #pbtn .v2 { display: none; } .fb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 641px) and (min-height: 481px) { #pbtn { pointer-events: none; } }
+  @media (max-width: 640px), (max-height: 480px) {   /* スマホ：納入場所（邸名）は、進み具合を兼ねたボタンを押すと全部が一覧で出る */
+    .filterbar { position: relative; } .bs #pbtn .v1 { display: none; } .bs #pbtn .v2 { display: block; }
+    .filters.bs #pbtn { position: relative; flex: 1 1 0; min-width: 84px; height: 38px; padding: 0 15px 4px 7px; line-height: 1.1; overflow: hidden; border: 1px solid #aab3c2; border-radius: 9px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 5px top 11px; cursor: pointer; }
+    .bs #pbtn .track { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; margin: 0; border-radius: 0; } .bs #pbtn .p1 { color: inherit; } .filters.bs #pbtn .p1 b { font-size: 15px; max-width: none; } .bs #pbtn .p2 { font-size: 12px; white-space: nowrap; } .filters.bs #pbtn .p2 b { font-size: 14px; } .bs #pbtn i { font-style: normal; font-weight: 400; font-size: 11px; }
+    .filters.bs.sel #pbtn { background-color: var(--lk, var(--accent)); border-color: transparent; color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E"); }
+    .filters #factories { display: none; position: absolute; left: 0; right: 0; top: 100%; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 7px; padding: 9px 8px 11px; max-height: calc(100vh - 175px); overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 0 0 12px 12px; box-shadow: 0 10px 24px rgba(0,0,0,.35); } .filters #factories.teis { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 5px 7px; }
+    .filterbar.open { z-index: 30; cursor: pointer; } .filterbar.open::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(15,23,42,.45); } .filterbar.open #factories:not(:empty) { display: grid; }
+    .filters #factories .fb { height: 44px; min-width: 0; padding: 0 7px; border-left-width: 6px; font-size: 15px; gap: 6px; } .filters #factories .fb .n { font-size: 18px; }
+    .filters #factories.teis .fb { height: auto; min-height: 42px; padding: 3px 10px; justify-content: space-between; } .filters #factories.teis .fb b { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; line-height: 1.25; }   /* 邸名は長く、終わりの字だけ違うものがあるので切らない */
+  }
+  @media (max-height: 480px) and (min-width: 480px) { .filters #factories { max-height: calc(100vh - 92px); } .filters.bs #pbtn { height: 36px; flex: 0 1 210px; margin-right: auto; } .bs #pbtn .v2 { display: flex; align-items: baseline; gap: 8px; line-height: 29px; } }
+  @media (max-width: 640px) and (min-height: 481px), (max-width: 479px) { .datebar { font-size: 12.5px; padding: 1px 8px; margin-bottom: 4px; } }
+  @media (max-width: 379px) { .filters.bs #pbtn { padding-left: 5px; } .filters.bs #pbtn .p1 b { font-size: 14px; } }
+  @media (max-width: 340px) { .filters.bs #pbtn { min-width: 66px; } .bs #pbtn .p1 b { letter-spacing: -.3px; } .bs #pbtn i { display: none; } }
+  @media (max-width: 479px) { .filters.bs #maker { flex-basis: 98px; padding: 0 16px 0 7px; } .filters.bs #maker.on { flex-basis: 104px; } .filters.bs #pbtn { padding-right: 8px; } .bs #pbtn .p1 { padding-right: 8px; } }
+  @media (max-width: 374px) { .bs #pbtn i { display: none; } }
+  @media (max-width: 340px) { .filters.bs #maker { flex-basis: 86px; padding: 0 13px 0 4px; } .filters.bs #maker.on { flex-basis: 92px; padding: 0 12px 0 3px; } }
+  /* たてのスマホ：場所のボタンの字と ⌄ の間をあける。タブのすき間は、9 つ入る幅のときだけ広げる */
+  @media (max-width: 640px) and (min-height: 481px), (max-width: 479px) { .filters.bs #pbtn { padding: 1px 6px 4px 8px; line-height: 1.12; } .filters.bs #pbtn .p1 { padding-right: 13px; } .filters.bs #pbtn .p1 b { font-size: 14px; } .bs #pbtn .p2 { font-size: 11px; } .filters.bs #pbtn .p2 b { font-size: 14px; } .bs #pbtn i { font-size: 10.5px; } }
+  @media (min-width: 385px) and (max-width: 479px) { .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 1px 1px 0; } }
+  /* ===== 色 C（2026-12-29 ユーザーが選んだ案）：上は濃紺でまとめ、選んだタブだけ光る。下は白で字をくっきり ===== */
+  body { background: #e9edf3; } header, .listbar { background: #0f1b33; } header .ctl, header .btn, header .goapp, header .goapp.apBtn { background-color: #1e2d4d; border-color: #3a4c72; color: #fff; }
+  .listbar { border-bottom: 3px solid #ffc933; } .listbar .tab, .listbar .tab[style*="--bg"] { background: #1e2d4d; border-top: 2px solid var(--dk, #5a6b86); color: #c9d5ea; } .listbar .tab .cnt { color: #fff; } .listbar .tab.alldone:not(.on) .cnt { color: #6ee7a0; }
+  .listbar .tab.on, .listbar .tab[style*="--bg"].on { background: #ffc933; border-top-color: #ffc933; color: #0f1b33; } .listbar .tab.on .cnt { color: #0f1b33; } .listbar .tab.on.alldone .cnt { color: #0b5a2a; }
+  .listbar.hr::after, .listbar.hl::before { background: #0f1b33; color: #ffc933; }
+  .filterbar { background: #f7f9fc; } @media (max-width: 640px), (max-height: 480px) { .filters.bs.sel #pbtn { background-color: #0f1b33; } } #todo.on { background: #fff; border: 2px solid #0f1b33; } #todo.on::before { background: #0f1b33; border-color: #0f1b33; }
+  .fb.on { background: #0f1b33; border-color: #0f1b33; }
+  .datebar { background: transparent; border-color: transparent; color: #33415a; }
+  .group { box-shadow: 0 1px 4px rgba(15,27,51,.22); } .ghead, .ghead[style*="--bg"] { background: #33456b; border-left: 8px solid var(--dk, #5a6b86); box-shadow: none; } .ghead .gplace, .ghead .grest { color: #fff; } .ghead .gfac, .ghead .gfac[style*="--bg"] { background: #dfe6f2; border-color: transparent; color: #0f1b33; }
+  .group .item:nth-child(odd):not(.done) { background: #f5f8fc; } .chk { border-color: #6b7a96; } .scanbig { background: #0f1b33; box-shadow: inset 0 0 0 2px #ffc933; }
 </style><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
 <body>
@@ -370,13 +452,14 @@
   </header>
   <nav class="listbar">
     <div class="tabs" id="tabs"></div>
-    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+
   </nav>
 </div>
 <div class="filterbar">
   <div class="filters">
-    <button class="chip on" id="todo">未完了だけ</button>
     <span id="factories"></span>
+    <button class="prog" id="pbtn" type="button" aria-expanded="false"><span class="track"><span class="fill" id="pfill"></span></span><span class="txt" id="ptxt"></span></button>
+    <button class="chip on" id="todo">未完了だけ</button><button id="find" type="button" aria-label="検索">🔍<span class="ft"> 検索</span></button>
     <select id="maker" class="ctl" aria-label="作成場所"></select>
     <input id="q" type="search" class="ctl" placeholder="記号・納入で検索">
   </div>
@@ -710,7 +793,7 @@ function renderStaff() {
     + list.map(n => `<option>${esc(n)}</option>`).join('')
     + '<option value="__other">その他（名前を入力）</option>');
   $('#staff').value = S.staff;
-  $('#staff').classList.toggle('need', !S.staff);
+  $('#staff').classList.toggle('need', !S.staff); setTopH();
 }
 
 async function loadFile(silent, auto) {
@@ -743,17 +826,20 @@ function showError(e) {
 function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
 
 // 納入場所の見出しを、上に固定した帯のすぐ下に貼りつける
-function setTopH() { document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px'); }
+function setTopH() { document.querySelector('.top').style.top = -topHide() + 'px'; document.documentElement.style.setProperty('--toph', topH() + 'px'); }
 window.addEventListener('resize', setTopH);
 
 // 選んだタブが横にはみ出して隠れていたら、見えるところまで送る（リストを切り替えたときだけ）
 function showTab() {
   const box = $('#tabs'), on = box.querySelector('.tab.on');
-  const now = S.sheet + [...box.children].map(e => e.querySelector('.up') ? e.querySelector('.up').textContent.length : 0);      // 「増N」が付いてタブが広がったときも送り直す
-  if (!on || showTab.last === now) return;
-  showTab.last = now;
+  const now = S.fileId + '|' + S.sheet + [...box.children].map(e => e.querySelector('.up') ? e.querySelector('.up').textContent.length : 0);      // 「増N」が付いてタブが広がったときも送り直す
+  if (!on || showTab.last === now) { hashi(); return; }
+  const who = S.fileId + '|' + S.sheet, force = !showTab.last || showTab.who !== who;
+  showTab.last = now; showTab.who = who;
   const b = box.getBoundingClientRect(), t = on.getBoundingClientRect();
-  if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
+  const mid = (t.left + t.right) / 2;      // 自分で送って探している間は、数の印が変わっただけでは戻さない
+  if ((force || mid > b.left && mid < b.right) && (t.left < b.left + 22 || t.right > b.right - 22)) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
+  hashi();
 }
 
 /** 中身が変わったときだけ入れかえる */
@@ -772,7 +858,7 @@ function holdPlace() {
   const view = [S.fileId, S.sheet, S.onlyTodo, S.factory, S.maker, S.q].join('\n'), same = holdPlace.view === view;
   holdPlace.view = view;
   if (!same || window.scrollY < 4) return () => {};
-  const top = $('.top').offsetHeight, rows = [];
+  const top = topH(), rows = [];
   for (const e of document.querySelectorAll('#list .item')) {
     const b = e.getBoundingClientRect();
     if (b.top > window.innerHeight) break;
@@ -784,37 +870,82 @@ function holdPlace() {
   };
 }
 
+// ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）。数はどこでも「残りの件数」、終わったら ✓、もともと無いときは － =====
+function tabHtml(s) {
+  const done = s.items.filter(i => i.done).length, all = s.items.length, fin = all && done === all, on = s.name === S.sheet;
+  return `<button class="tab${on ? ' on' : ''}${fin ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${on ? ' aria-current="true"' : ''}${colorStyle(sheetColor(s.name))}><b>${esc(tabLabel(s.name))}</b><span class="t2"><span class="cnt">${fin ? '✓<small> 完了</small>' : all ? `<small>残り </small>${all - done}` : '－'}</span>${grewTab(s)}</span></button>`;
+}
+/** 納入場所（Skye は邸名）のボタン。色は選んでいるリストと同じ */
+function facHtml(f, sh, chipOf) {
+  const its = sh.items.filter(i => !f || chipOf(i) === f), n = its.filter(i => !i.done).length, on = S.factory === f;
+  return `<button class="fb${on ? ' on' : ''}${n ? '' : ' fin'}" data-factory="${esc(f)}"${on ? ' aria-current="true"' : ''}${colorStyle(sheetColor(sh.name))}><b>${f ? esc(f) : 'すべて'}</b><span class="n">${n || '✓'}</span></button>`;
+}
+/** 進み具合。PC は字だけ（v1）、スマホは納入場所（邸名）を選ぶボタンを兼ねる（v2。場所が 2 つ以上のとき） */
+function progHtml(done, all, byTei) {
+  const nokori = all && done === all ? '✓ 完了' : `残り<b>${all - done}</b>件`;
+  return `<span class="v1"><span class="p1">${S.factory ? `<b>${esc(S.factory)}</b>` : '<span class="pp">完了</span>'}<span>${done}/${all}</span></span><span class="p2">${nokori}</span></span>`
+    + `<span class="v2"><span class="p1">${S.factory ? `<b>${esc(S.factory)}</b>` : `<b>${byTei ? '邸名' : '納入場所'}</b>`}</span><span class="p2">${nokori.replace('件', '')} <i>${done}/${all}</i></span></span>`;
+}
+/** 納入場所（邸名）の一覧の出し入れ（スマホだけ。PC は並べて出したまま） */
+function setBasho(on) { const b = document.querySelector('.filterbar'); b.classList.toggle('open', on); $('#factories').style.maxHeight = on ? Math.max(150, innerHeight - b.getBoundingClientRect().bottom - 8) + 'px' : ''; $('#pbtn').setAttribute('aria-expanded', on); }
+document.addEventListener('click', e => {
+  const open = document.querySelector('.filterbar').classList.contains('open');
+  if (e.target.closest('#pbtn')) { if (matchMedia(SMALL).matches) setBasho(!open); return; }
+  if (open && (e.target.closest('.fb') || !e.target.closest('#factories'))) setBasho(false);
+});
+document.querySelector('.filterbar').addEventListener('click', () => { });      // iPhone は、受け手の無い所を押しても合図を出さないことがある
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setBasho(false); });
+/** 上に固定した帯の見えている高さ。たてのスマホで表を送っている間は、日付と担当者の段をしまう（担当者を選ぶ前はしまわない） */
+function topHide() { return S.staff && matchMedia('(max-width: 640px) and (min-height: 481px), (max-width: 479px)').matches ? document.querySelector('.top header').offsetHeight : 0; }
+function topH() { return document.querySelector('.top').offsetHeight - topHide(); }
+/** 検索の欄の出し入れ。閉じたら言葉も消す（しぼったままの表を全部と思わないように） */
+function setFind(on) {
+  document.querySelector('.filters').classList.toggle('finding', on);
+  $('#find').innerHTML = on ? '✕<span class="ft"> 閉じる</span>' : '🔍<span class="ft"> 検索</span>';
+  $('#find').setAttribute('aria-label', on ? '検索を閉じる' : '検索');
+}
+function toggleFind() {
+  const on = !document.querySelector('.filters').classList.contains('finding');
+  setFind(on);
+  if (on) { $('#q').focus(); return; }
+  clearTimeout(S.qt); $('#q').value = ''; $('#q').blur();
+  if (S.q) { S.q = ''; render(); }
+}
+/** 画面を回したときは、選んだタブが見える所まで送り直す（高さだけの変化＝文字入力の欄などでは動かさない） */
+const muki = () => innerWidth + '|' + matchMedia('(max-height: 480px) and (min-width: 480px)').matches;
+let lastW = muki();
+window.addEventListener('resize', () => { if (muki() === lastW) return; lastW = muki(); showTab.last = ''; requestAnimationFrame(showTab); });
+/** タブが右・左にまだあるときだけ、端に › ‹ を出す */
+function hashi() { const b = $('#tabs'), c = document.querySelector('.listbar').classList, m = b.scrollWidth - b.clientWidth; c.toggle('hl', m > 2 && b.scrollLeft > 2); c.toggle('hr', m > 2 && b.scrollLeft < m - 2); }
+$('#tabs').addEventListener('scroll', hashi, { passive: true });
+window.addEventListener('resize', () => requestAnimationFrame(hashi));
 function render() {
   const d = S.data; if (!d || !$('#scanner').hidden) return;      // QR読取の裏では描かない（閉じたときに描く）
   const hold = holdPlace();
   requestAnimationFrame(setTopH);
   keepRedo(d);
-  put('#tabs', d.sheets.map(s => {
-    const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${colorStyle(sheetColor(s.name))}>${esc(tabLabel(s.name))}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span>${grewTab(s)}</button>`;
-  }).join(''));
+  put('#tabs', d.sheets.map(tabHtml).join(''));
+  { const c = sheetColor(S.sheet || ''); document.documentElement.style.setProperty('--lk', c ? c[2].replace(/[0-9a-f]{2}/gi, h => Math.round(parseInt(h, 16) * .84).toString(16).padStart(2, '0')) : 'var(--accent)'); document.documentElement.style.setProperty('--lb', c ? c[1] : '#e4e9f1'); }
 
   requestAnimationFrame(showTab);
   const sh = curSheet();
   if (!sh) { paint(['<div class="empty">チェックできるシートがありません</div>']); return; }
 
-  const done = sh.items.filter(i => i.done).length, all = sh.items.length;
-  $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
-  put('#ptxt', `<span class="lg">完了 </span><b>${done}</b> / ${all}<span class="lg">　残り <b>${all - done}</b></span>`);
-
   const byTei = sh.name === 'Skye' && sh.items.some(i => i.tei);      // Skye は納入場所の代わりに邸名で切り替える
   const chipOf = i => byTei ? (i.tei || '（邸名なし）') : placeOf(i);
   const places = [...new Set(sh.items.map(chipOf))].sort(byTei ? (a, b) => a.localeCompare(b, 'ja', { numeric: true }) : placeCmp(sh.name));
-  const chipCnt = f => { if (!byTei) return ''; const n = sh.items.filter(i => !i.done && (!f || chipOf(i) === f)).length; return `<small>${n || '✓'}</small>`; };
   if (S.factory && !places.includes(S.factory)) S.factory = '';
-  put('#factories', places.length < 2 ? '' : ['', ...places].map(f =>
-    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}">${f ? esc(f) : 'すべて'}${chipCnt(f)}</button>`).join(' '));
-  $('#factories').classList.toggle('teis', byTei);
+  put('#factories', places.length < 2 ? '' : ['', ...places].map(f => facHtml(f, sh, chipOf)).join(''));      // 1 つしか無いときは選ぶ意味が無いので出さない
+  { const c = document.querySelector('.filters').classList, many = places.length > 1; c.toggle('bs', many); c.toggle('sel', !!S.factory); $('#factories').classList.toggle('teis', byTei); $('#pbtn').disabled = !many; if (!many) setBasho(false); }
+  // 進み具合は、選んだ納入場所（邸名）の分で出す
+  const base = S.factory ? sh.items.filter(i => chipOf(i) === S.factory) : sh.items, done = base.filter(i => i.done).length, all = base.length;
+  $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
+  put('#ptxt', progHtml(done, all, byTei));
   const makers = [...new Set(sh.items.map(i => i.maker).filter(Boolean))].sort();
   if (S.maker && !makers.includes(S.maker)) S.maker = '';
-  put('#maker', '<option value="">作成：すべて</option>'
+  put('#maker', '<option value="">作成場所</option>'
     + makers.map(m => `<option${m === S.maker ? ' selected' : ''}>${esc(m)}</option>`).join(''));
-  $('#maker').style.display = makers.length > 1 ? '' : 'none';
+  $('#maker').style.display = makers.length > 1 ? '' : 'none'; $('#maker').classList.toggle('on', !!S.maker); document.querySelector('.filters').classList.toggle('mk', makers.length > 1);
   $('#todo').classList.toggle('on', S.onlyTodo);
 
   const nq = s => String(s || '').normalize('NFKC').toUpperCase().replace(/\s+/g, ''), q = nq(S.q);      // 全角で打っても探せるように
@@ -825,7 +956,7 @@ function render() {
     (!q || nq(i.edi + i.place + i.tag + (i.alt || '') + (i.tei || '')).includes(q)));
 
   if (!items.length) {
-    const msg = all && done === all ? '🎉 このシートはすべて完了しました' : '該当する品目はありません';
+    const msg = all && done === all ? (S.factory ? `🎉 ${esc(S.factory)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
     paint([`<div>${staleBar()}</div>`, `<div class="empty">${msg}</div>`, foot()]); hold();
     return;
   }
@@ -1203,7 +1334,7 @@ function nextGrew() {
   const e = all.find((x, n) => n > at && up(x)) || all.find(up); if (!e) return;
   nextGrew.k = e.dataset.key; nextGrew.l = keys;
   const h = e.closest('section').querySelector('.ghead,.thead');      // 上に貼りつく見出しに隠れない所へ
-  window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - document.querySelector('.top').offsetHeight - (h ? h.offsetHeight : 0) - 6));
+  window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - topH() - (h ? h.offsetHeight : 0) - 6));
 }
 // ===== 操作 =====
 /** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
@@ -1655,7 +1786,8 @@ document.addEventListener('click', e => {
 });
 $('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); window.scrollTo(0, 0); });
 $('#maker').addEventListener('change', e => { S.maker = e.target.value; clearRecent(); render(); });
-$('#q').addEventListener('input', e => { S.q = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(render, 200); });      // 打ち終わりを少し待つ
+$('#find').addEventListener('click', toggleFind);
+$('#q').addEventListener('input', e => { S.q = e.target.value; if (S.q) setFind(true); clearTimeout(S.qt); S.qt = setTimeout(render, 200); });      // 打ち終わりを少し待つ
 $('#staff').addEventListener('change', e => {
   let v = e.target.value;
   if (v === '__other') { v = (prompt('担当者の名前') || '').trim(); if (!v) { renderStaff(); return; } }      // 入れずに閉じたら、今の名前のまま
