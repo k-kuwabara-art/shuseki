@@ -359,6 +359,42 @@
   .goapp.apBtn + .title { margin-right: auto; }
   @media (min-width: 641px) and (max-width: 1000px) and (min-height: 481px) { .apBtn .sm { display: none; } .bar .apBtn .lg { display: inline; } }
   @media (max-width: 640px), (max-height: 480px) { .goapp.apBtn { padding: 0 7px; font-size: 14px; } .apBtn svg { width: 15px; height: 15px; margin-right: 4px; } }
+
+  /* ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）：1段目＝リスト、同じ色の線の下に 2段目＝工場（2つ以上のときだけ）、3段目＝進み具合・作成場所・未完了だけ・検索 ===== */
+  .listbar { flex-wrap: nowrap; background: #d3d9e4; border: 0; border-bottom: 3px solid var(--lk, var(--accent)); padding: 4px 6px 0; gap: 0; }
+  .listbar .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 4px; flex: 1 1 100%; min-width: 0; max-width: 1088px; margin: 0 auto; padding: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .listbar .tabs::-webkit-scrollbar { display: none; }
+  .listbar .tab, .listbar .tab[style*="--bg"] { height: 41px; padding: 2px 4px 0; border: 0; border-top: 4px solid var(--dk, #5a6b86); border-radius: 9px 9px 0 0; background: #fff; color: #263146; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; white-space: nowrap; }
+  .listbar .tab .tl { display: flex; align-items: baseline; gap: 2px; } .listbar .tab .tl b { font-size: 15px; } .listbar .tab .tl small { font-size: 11px; font-weight: 700; }
+  .listbar .tab .t2 { display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .listbar .tab .cnt { display: inline; margin: 0; font-size: 17px; font-weight: 700; color: #263146; } .listbar .tab .cnt small { font-size: 11px; font-weight: 700; }
+  .listbar .tab.alldone:not(.on) .cnt { color: var(--ok); } .listbar .tab .up { margin: 0; line-height: 1.3; }
+  .listbar .tab.on, .listbar .tab[style*="--bg"].on { background: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)) var(--dk, var(--accent)); border-top-color: transparent; background-clip: border-box; background-origin: border-box; color: #fff; box-shadow: none; } .listbar .tab.on .cnt { color: #fff; }
+  .filterbar { max-width: none; background: #fff; padding: 5px 6px 4px; border-bottom: 1px solid #c3cad6; }
+  .filterbar .filters { max-width: 1088px; margin: 0 auto; border: 0; border-radius: 0; padding: 0; gap: 4px 6px; flex-wrap: wrap; }
+  .filters #factories { flex: 1 1 100%; min-width: 0; max-width: 100%; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .filters #factories:empty { display: none; }
+  .fb { height: 40px; padding: 0 6px; border: 1px solid #aab3c2; border-left: 6px solid var(--dk, #5a6b86); border-radius: 8px; background: #fff; color: #1c2230; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+  .fb .n { font-size: 18px; font-weight: 700; } .fb.fin .n { color: var(--ok); }
+  .fb.on { background: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)) var(--dk, #5a6b86); background-origin: border-box; border-color: transparent; border-left-width: 1px; padding: 0 8px; color: #fff; box-shadow: inset 0 0 0 2px #fff; } .fb.on .n { color: #fff; }
+  .filters .prog { order: 1; flex: 1 1 0; min-width: 64px; margin: 0; display: block; }
+  .filters .prog .txt { font-size: 13px; text-align: left; line-height: 1.15; overflow: hidden; } .filters .prog .txt b { font-size: 13px; }
+  .prog .p1 { display: flex; gap: 4px; color: #4a5568; white-space: nowrap; } .prog .p1 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .prog .p2 { display: block; font-weight: 700; } .filters .prog .p2 b { font-size: 15px; }
+  .filters .prog .track { height: 5px; margin-bottom: 1px; }
+  .filters #maker { order: 2; flex: 0 1 112px; width: 112px; min-width: 0; height: 38px; border: 1px solid #aab3c2; border-radius: 9px; padding: 0 18px 0 8px; font-size: 16px; font-weight: 700; color: #263146; text-overflow: ellipsis; } .filters #maker.on { border: 2px solid #334155; background-color: #eef0f3; }
+  #todo, #find { order: 3; flex: 0 0 auto; height: 38px; padding: 0 9px; border-radius: 9px; border: 1px solid #aab3c2; background: #fff; color: #263146; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; } #find { order: 4; min-width: 40px; cursor: pointer; }
+  #todo::before { content: ""; width: 16px; height: 16px; line-height: 16px; border: 2px solid #6b7688; border-radius: 4px; font-size: 13px; text-align: center; box-sizing: content-box; }
+  #todo.on { border-color: #59616e; background: #eef0f3; color: #263146; } #todo.on::before { content: "✓"; background: #334155; border-color: #334155; color: #fff; }
+  .filters.mk #find .ft { display: none; }
+  .filters #q { order: 6; display: none; flex: 1 1 100%; height: 42px; border: 2px solid var(--accent); } .filters.finding #q, .filters #q:focus { display: block; } .finding #find { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (max-width: 379px) { .prog .pp { display: none; } .filterbar .filters { gap: 4px; } #todo { padding: 0 6px; font-size: 13px; } .filters #maker { flex-basis: 96px; padding-left: 6px; } .filters #maker.on { flex-basis: 106px; } #find { min-width: 36px; padding: 0 5px; font-size: 13px; } .filters #factories { gap: 4px; } .fb { padding: 0 4px; border-left-width: 5px; font-size: 14px; gap: 3px; } .fb.on { padding: 0 6px; } .fb .n { font-size: 16px; } .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 2px 2px 0; } .listbar .tab .tl b { font-size: 14px; } .listbar .tab .tl small { font-size: 10px; } .listbar .tab:has(.up) .cnt small { display: none; } }
+  @media (max-width: 340px) { #todo::before { width: 12px; height: 12px; line-height: 12px; font-size: 10px; } .filters .prog { min-width: 52px; } .filters #maker { flex-basis: 86px; padding: 0 15px 0 4px; } .filters #maker.on { flex-basis: 96px; padding: 0 13px 0 3px; } .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 2px; } .listbar .tab .tl b { font-size: 13px; } }
+  @media (min-width: 641px) { #find { display: none; } .filters #q { display: block; flex: 1 1 150px; border: 1px solid #aab3c2; order: 5; } .filters #factories { flex: 0 1 auto; } .fb { min-width: 104px; } .filters .prog { flex: 0 1 150px; min-width: 110px; } .filters #maker { flex: 0 1 150px; width: 150px; } }
+  @media (max-height: 480px) and (min-width: 480px) {   /* 横向き：2 段のまま 1 行にまとめる */
+    .listbar { align-items: flex-end; } .listbar .tab, .listbar .tab[style*="--bg"] { height: 35px; padding: 0 6px; border-top-width: 3px; } .listbar .tab .tl b { font-size: 13px; } .listbar .tab .tl small { font-size: 10px; } .listbar .tab .cnt { font-size: 15px; } .listbar .tab .cnt small { display: none; } .listbar .tab .up { font-size: 11px; line-height: 1.2; }
+    .filters #factories { flex: 1 1 0; gap: 3px; } .fb { height: 34px; min-width: 0; padding: 0 3px; border-left-width: 4px; font-size: 14px; gap: 3px; } .fb .n { font-size: 15px; } .filterbar .filters { gap: 4px 5px; }
+    .filters #factories:empty ~ .prog { flex: 1 1 0; } .filters .prog { flex: 0 0 auto; min-width: 0; } .filters .prog .track, .prog .pp { display: none; } .prog .p1 b { max-width: 64px; }
+    .filters #maker { flex: 0 1 120px; height: 34px; } #todo, #find { height: 34px; padding: 0 6px; font-size: 13px; } #find { display: flex; min-width: 36px; } .filters #q { display: none; order: 6; flex: 1 1 100%; height: 34px; border: 2px solid var(--accent); }
+  }
+  @media (max-height: 480px) and (min-width: 480px) and (max-width: 740px) { .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 0 3px; } .listbar .tab .tl small { display: none; } }   /* 横向きの小さいスマホ：4 つとも入るように、違う所だけ出す */
 </style><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
 <body>
@@ -374,13 +410,13 @@
   </header>
   <nav class="listbar">
     <div class="tabs" id="tabs"></div>
-    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
   </nav>
 </div>
 <div class="filterbar">
   <div class="filters">
-    <button class="chip on" id="todo">未完了だけ</button>
     <span id="factories"></span>
+    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+    <button class="chip on" id="todo">未完了だけ</button><button id="find" type="button" aria-label="検索">🔍<span class="ft"> 検索</span></button>
     <select id="maker" class="ctl" aria-label="作成場所"></select>
     <input id="q" type="search" class="ctl" placeholder="記号・納入で検索">
   </div>
@@ -743,33 +779,71 @@ function holdPlace() {
   };
 }
 
+// ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）。数はどこでも「残りの件数」、終わったら ✓、もともと無いときは － =====
+/** 4 つとも 1 画面に入るように、同じ所は小さく・違う所は大きく（全工場【本社】→ 全工場 本社、菰野（岡山）→ 菰野 岡山） */
+function tabName(name) {
+  const m = /^(.+?)[【（(](.+?)[】）)]$/.exec(name.trim());
+  if (!m) return `<b>${esc(name.trim())}</b>`;
+  return /^全/.test(m[1]) ? `<small>${esc(m[1])}</small><b>${esc(hw(m[2]))}</b>` : `<b>${esc(m[1])}</b><small>${esc(m[2])}</small>`;
+}
+function tabHtml(s) {
+  const done = s.items.filter(i => i.done).length, all = s.items.length, fin = all && done === all, on = s.name === S.sheet;
+  return `<button class="tab${on ? ' on' : ''}${fin ? ' alldone' : ''}" data-sheet="${esc(s.name)}" title="${esc(s.name.trim())}"${on ? ' aria-current="true"' : ''}${colorStyle(sheetColor(s.name))}><span class="tl">${tabName(s.name)}</span><span class="t2"><span class="cnt">${fin ? '✓<small> 完了</small>' : all ? `<small>残り </small>${all - done}` : '－'}</span>${grewTab(s)}</span></button>`;
+}
+function facHtml(f, sh) {
+  const its = sh.items.filter(i => !f || i.factory === f), n = its.filter(i => !i.done).length, on = S.factory === f;
+  return `<button class="fb${on ? ' on' : ''}${its.length && !n ? ' fin' : ''}" data-factory="${esc(f)}"${on ? ' aria-current="true"' : ''}${colorStyle(colorOf(FACTORY_COLORS, f))}><b>${f ? esc(f) : 'すべて'}</b><span class="n">${n || (its.length ? '✓' : '－')}</span></button>`;
+}
+/** 進み具合。工場を選んでいるときは、その工場の分だと分かるように名前を出す */
+function progHtml(done, all) {
+  return `<span class="p1">${S.factory ? `<b>${esc(S.factory.replace(/工場$/, ''))}</b>` : '<span class="pp">完了</span>'}<span>${done}/${all}</span></span><span class="p2">${all && done === all ? '✓ 完了' : `残り<b>${all - done}</b>件`}</span>`;
+}
+/** 工場が多くて横にはみ出すときは、選んだ工場が見える所まで送る（選び直したときだけ） */
+function showFac() {
+  const b = $('#factories'), on = b.querySelector('.on'), now = S.sheet + '|' + S.factory;
+  if (!on || showFac.last === now) return;
+  showFac.last = now;
+  b.scrollLeft = on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2;
+}
+/** 検索の欄の出し入れ。閉じたら言葉も消す（しぼったままの表を全部と思わないように） */
+function setFind(on) {
+  document.querySelector('.filters').classList.toggle('finding', on);
+  $('#find').innerHTML = on ? '✕<span class="ft"> 閉じる</span>' : '🔍<span class="ft"> 検索</span>';
+  $('#find').setAttribute('aria-label', on ? '検索を閉じる' : '検索');
+}
+function toggleFind() {
+  const on = !document.querySelector('.filters').classList.contains('finding');
+  setFind(on);
+  if (on) { $('#q').focus(); return; }
+  clearTimeout(S.qt); $('#q').value = ''; $('#q').blur();
+  if (S.q) { S.q = ''; render(); }
+}
 function render() {
   const d = S.data; if (!d || !$('#scanner').hidden) return;      // QR読取の裏では描かない（閉じたときに描く）
   const hold = holdPlace();
   requestAnimationFrame(setTopH);
   keepRedo(d);
-  put('#tabs', d.sheets.map(s => {
-    const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${colorStyle(sheetColor(s.name))}>${esc(s.name.trim())}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span>${grewTab(s)}</button>`;
-  }).join(''));
+  put('#tabs', d.sheets.map(tabHtml).join(''));
+  { const c = sheetColor(S.sheet || ''); document.querySelector('.listbar').style.setProperty('--lk', c ? `color-mix(in srgb, ${c[2]} 84%, #000)` : 'var(--accent)'); }
 
   requestAnimationFrame(showTab);
   const sh = curSheet();
   if (!sh) { paint(['<div class="empty">チェックできるシートがありません</div>']); return; }
 
-  const done = sh.items.filter(i => i.done).length, all = sh.items.length;
-  $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
-  put('#ptxt', `<span class="lg">完了 </span><b>${done}</b> / ${all}<span class="lg">　残り <b>${all - done}</b></span>`);
-
   const factories = [...new Set(sh.items.map(i => i.factory).filter(Boolean))];
   if (S.factory && !factories.includes(S.factory)) S.factory = '';
-  put('#factories', ['', ...factories].map(f =>
-    `<button class="chip${S.factory === f ? ' on' : ''}" data-factory="${esc(f)}"${colorStyle(colorOf(FACTORY_COLORS, f))}>${f ? esc(f) : 'すべての工場'}</button>`).join(' '));
+  if (factories.length < 2) { put('#factories', ''); showFac.last = ''; }      // 1 つしか無いときは選ぶ意味が無いので出さない
+  else { put('#factories', ['', ...factories].map(f => facHtml(f, sh)).join('')); requestAnimationFrame(showFac); }
+
+  // 進み具合は、選んだ工場の分で出す
+  const base = S.factory ? sh.items.filter(i => i.factory === S.factory) : sh.items, done = base.filter(i => i.done).length, all = base.length;
+  $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
+  put('#ptxt', progHtml(done, all));
   const makers = [...new Set(sh.items.map(i => i.maker).filter(Boolean))].sort();
   if (S.maker && !makers.includes(S.maker)) S.maker = '';
-  put('#maker', '<option value="">作成：すべて</option>'
+  put('#maker', '<option value="">作成場所</option>'
     + makers.map(m => `<option${m === S.maker ? ' selected' : ''}>${esc(m)}</option>`).join(''));
-  $('#maker').style.display = makers.length > 1 ? '' : 'none';
+  $('#maker').style.display = makers.length > 1 ? '' : 'none'; $('#maker').classList.toggle('on', !!S.maker); document.querySelector('.filters').classList.toggle('mk', makers.length > 1);
   $('#todo').classList.toggle('on', S.onlyTodo);
 
   const nq = s => String(s || '').normalize('NFKC').toUpperCase().replace(/\s+/g, ''), q = nq(S.q);      // 全角で打っても探せるように
@@ -780,7 +854,7 @@ function render() {
     (!q || nq(i.edi + i.place + i.tag).includes(q)));
 
   if (!items.length) {
-    const msg = all && done === all ? '🎉 このシートはすべて完了しました' : '該当する品目はありません';
+    const msg = all && done === all ? (S.factory ? `🎉 ${esc(S.factory)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
     paint([`<div>${staleBar()}</div>`, `<div class="empty">${msg}</div>`, foot()]); hold();
     return;
   }
@@ -1661,7 +1735,8 @@ document.addEventListener('click', e => {
 });
 $('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); window.scrollTo(0, 0); });
 $('#maker').addEventListener('change', e => { S.maker = e.target.value; clearRecent(); render(); });
-$('#q').addEventListener('input', e => { S.q = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(render, 200); });      // 打ち終わりを少し待つ
+$('#find').addEventListener('click', toggleFind);
+$('#q').addEventListener('input', e => { S.q = e.target.value; if (S.q) setFind(true); clearTimeout(S.qt); S.qt = setTimeout(render, 200); });      // 打ち終わりを少し待つ
 $('#staff').addEventListener('change', e => {
   let v = e.target.value;
   if (v === '__other') { v = (prompt('担当者の名前') || '').trim(); if (!v) { renderStaff(); return; } }      // 入れずに閉じたら、今の名前のまま
