@@ -397,6 +397,42 @@
   .goapp.apBtn + .title { margin-right: auto; }
   @media (min-width: 641px) and (max-width: 1000px) and (min-height: 481px) { .apBtn .sm { display: none; } .bar .apBtn .lg { display: inline; } }
   @media (max-width: 640px), (max-height: 480px) { .goapp.apBtn { padding: 0 7px; font-size: 14px; } .apBtn svg { width: 15px; height: 15px; margin-right: 4px; } }
+
+  /* ===== 上のタブ（2026-12-29）：1段目＝リスト、青い線でつながった 2段目＝その中の場所、3段目＝進み具合 ===== */
+  .listbar { flex-wrap: nowrap; background: #d3d9e4; border: 0; border-bottom: 3px solid var(--accent); padding: 4px 6px 0; gap: 0; }
+  .listbar .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; width: 100%; max-width: 1088px; margin: 0 auto; padding: 0; overflow: visible; }
+  .listbar .tab { height: 41px; min-width: 0; padding: 2px 2px 0; border: 0; border-radius: 9px 9px 0 0; background: #fff; color: #263146; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.08; white-space: nowrap; }
+  .listbar .tab .tl { font-size: 15px; } .listbar .tab .t2 { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .listbar .tab .cnt { display: inline; margin: 0; font-size: 18px; font-weight: 700; color: #263146; } .listbar .tab .cnt small { font-size: 12px; font-weight: 700; }
+  .listbar .tab.alldone:not(.on) .cnt { color: var(--ok); } .listbar .tab .up { margin: 0; line-height: 1.35; }
+  .listbar .tab.on { background: var(--accent); color: #fff; } .listbar .tab.on .cnt { color: #fff; }
+  .filterbar { max-width: none; background: #fff; padding: 5px 6px 4px; border-bottom: 1px solid #c3cad6; }
+  .filterbar .filters { max-width: 1088px; margin: 0 auto; border: 0; border-radius: 0; padding: 0; gap: 4px 7px; }
+  .filters .seg { flex: 1 1 100%; min-width: 0; max-width: 100%; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 6px; border: 0; border-radius: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .filters .seg::-webkit-scrollbar { display: none; } .filters .seg:empty { display: none; }
+  .seg button, .seg button:first-child, .seg button[style*="--bg"] { height: 40px; padding: 0 6px; border: 1px solid #aab3c2; border-left: 6px solid var(--dk, #5a446e); border-radius: 8px; background: #fff; color: #1c2230; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .seg button[data-place="未登録"] { --dk: #59616e; }
+  .seg button .n { font-size: 18px; font-weight: 700; margin: 0; opacity: 1; } .seg button.fin .n { color: var(--ok); }
+  .seg button.on, .seg button[style*="--bg"].on { background: var(--dk, #5a446e); border-color: var(--dk, #5a446e); border-left-width: 1px; padding: 0 9px; color: #fff; box-shadow: inset 0 0 0 2px #fff; } .seg button.on .n { color: #fff; }
+  .filters .prog { order: 1; flex: 1 1 0; min-width: 0; margin: 0; display: block; }
+  .filters .prog .txt { font-size: 13px; text-align: left; line-height: 1.15; overflow: hidden; } .filters .prog .txt b { font-size: 13px; } .prog .p1, .prog .p2 { display: block; overflow: hidden; text-overflow: ellipsis; } .prog .p1 { color: #4a5568; } .prog .p2 { font-weight: 700; } .prog .p2 b { font-size: 15px; }
+  .filters .prog .track { height: 5px; margin-bottom: 1px; }
+  #todo, #find { order: 2; flex: 0 0 auto; height: 38px; padding: 0 9px; border-radius: 9px; border: 1px solid #aab3c2; background: #fff; color: #263146; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 5px; white-space: nowrap; } #find { order: 3; cursor: pointer; }
+  #todo::before { content: ""; width: 16px; height: 16px; line-height: 16px; border: 2px solid #6b7688; border-radius: 4px; font-size: 13px; text-align: center; box-sizing: content-box; }
+  #todo.on { border-color: #59616e; background: #eef0f3; color: #263146; } #todo.on::before { content: "✓"; background: #334155; border-color: #334155; color: #fff; }
+  .filters #factories { order: 4; flex: 1 1 100%; } .filters .seg:empty ~ #factories { order: 0; } #maker { order: 5; }
+  .filters #q { order: 6; display: none; flex: 1 1 100%; height: 42px; border: 2px solid var(--accent); } .finding #q { display: block; } .finding #find { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (max-width: 379px) { .prog .pp { display: none; } #todo, #find { padding: 0 6px; font-size: 13px; } .filters .seg { gap: 4px; } .seg button, .seg button:first-child, .seg button[style*="--bg"] { padding: 0 4px; border-left-width: 5px; font-size: 14px; gap: 3px; } .filters .seg button.on { border-left-width: 1px; padding: 0 7px; } .seg button .n { font-size: 16px; } .listbar .tab .tl { font-size: 14px; } .filterbar .filters { gap: 4px 5px; } }
+  @media (max-width: 340px) { #todo::before { width: 12px; height: 12px; line-height: 12px; font-size: 10px; } .listbar .tab:has(.up) .cnt small { display: none; } }
+  @media (min-width: 641px) { #find { display: none; } .filters #q { display: block; flex: 1 1 200px; border: 1px solid #aab3c2; order: 3; } .filters .seg { flex: 0 1 auto; } .filters .seg button { min-width: 92px; } .filters .prog { flex: 0 1 190px; min-width: 150px; } .filters #factories { flex: 0 1 auto; } .filters .seg:not(:empty) ~ #factories { flex: 1 1 100%; } }
+  @media (max-height: 480px) and (min-width: 481px) {
+    .listbar .tab { flex-direction: row; gap: 6px; height: 34px; } .listbar .tab .cnt small { display: none; } .listbar { align-items: flex-end; }
+    .filters .seg { flex: 1 1 0; } .filters .seg { gap: 3px; } .filters .seg button { height: 34px; min-width: 0; padding: 0 3px; border-left-width: 4px; font-size: 14px; gap: 3px; } .filters .seg button.on { border-left-width: 1px; padding: 0 5px; } .filters .seg button .n { font-size: 15px; } .filterbar .filters { gap: 4px 5px; } #todo, #find { padding: 0 6px; font-size: 13px; } .filters .prog { flex: 0 0 auto; min-width: 0; } .filters .prog .track, .prog .pp { display: none; } #todo, #find { height: 34px; }
+    #find { display: flex; } .filters #q { display: none; order: 6; flex: 1 1 100%; height: 34px; } .filters.finding #q { display: block; }
+  }
+  .filters #q:focus { display: block; }   /* 打っている途中で画面の向きや高さが変わっても、欄を消さない */
+  @media (max-height: 480px) and (min-width: 480px) and (max-width: 700px) {   /* 小さいスマホの横向き：担当者の名前が読めるよう、タブは中身の幅だけにする */
+    .listbar .tabs { grid-auto-columns: auto; gap: 3px; } .listbar .tab { flex-direction: column; gap: 0; height: 35px; padding: 1px 6px 0; } .listbar .tab .tl { font-size: 13px; } .listbar .tab .cnt { font-size: 15px; } .listbar .tab .up { font-size: 11px; line-height: 1.2; }
+  }
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
@@ -413,13 +449,13 @@
   </header>
   <nav class="listbar">
     <div class="tabs" id="tabs"></div>
-    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
   </nav>
 </div>
 <div class="filterbar">
   <div class="filters">
     <span id="places" class="seg"></span>
-    <button class="chip on" id="todo">未完了だけ</button>
+    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
+    <button class="chip on" id="todo">未完了だけ</button><button id="find" type="button">🔍 検索</button>
     <span id="factories"></span>
     <select id="maker" class="ctl" aria-label="作成場所" style="display:none"></select>
     <input id="q" type="search" class="ctl" placeholder="記号・共通部番・邸名で検索">
@@ -762,13 +798,43 @@ function holdPos(draw) {
 }
 
 function render() { if (S.data && $('#scanner').hidden) holdPos(drawList); }        // QR読取の画面の裏では描かない（閉じるときに描く）
+// ===== 上のタブ（2026-12-29）。数はどこでも「残りの件数」、終わったら ✓、もともと無いときは － =====
+function tabHtml(s) {
+  const done = s.items.filter(i => i.done).length, all = s.items.length, fin = all && done === all, on = s.name === S.sheet;
+  return `<button class="tab${on ? ' on' : ''}${fin ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${on ? ' aria-current="true"' : ''}><b class="tl">${esc(sheetLabel(s.name))}</b><span class="t2"><span class="cnt">${fin ? '✓<small> 完了</small>' : all ? `<small>残り </small>${all - done}` : '－'}</span>${grewTab(s)}</span></button>`;
+}
+function placeHtml(p, sh) {
+  const its = sh.items.filter(i => !p || (i.place || '未登録') === p), n = its.filter(i => !i.done).length, on = S.place === p;
+  return `<button class="${on ? 'on' : ''}${its.length && !n ? ' fin' : ''}" data-place="${esc(p)}"${on ? ' aria-current="true"' : ''}${colorStyle(PLACE_COLORS, p)}><b>${p ? esc(p) : 'すべて'}</b><span class="n">${n || (its.length ? '✓' : '－')}</span></button>`;
+}
+/** 進み具合。どこの分の数かを、いつも名前つきで出す */
+function progHtml(done, all, q) {
+  const s = esc(sheetLabel(S.sheet));
+  return `<span class="p1"><b>${S.place ? `<span class="pp">${s} › </span>${esc(S.place)}` : s}</b> ${done}/${all}</span><span class="p2">${all && done === all ? '✓ すべて完了' : `残り<b>${all - done}</b>件・<b>${q}</b>枚`}</span>`;
+}
+/** 場所が多くて横にはみ出すときは、選んだ場所が見える所まで送る（選び直したときだけ） */
+function showPlace() {
+  const b = $('#places'), on = b.querySelector('.on'), now = S.sheet + '|' + S.place;
+  if (!on || showPlace.last === now) return;
+  showPlace.last = now;
+  b.scrollLeft = on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2;
+}
+/** 検索の欄の出し入れ。閉じたら言葉も消す（しぼったままの表を全部と思わないように） */
+function setFind(on) {
+  document.querySelector('.filters').classList.toggle('finding', on);
+  $('#find').textContent = on ? '✕ 閉じる' : '🔍 検索';
+}
+function toggleFind() {
+  const on = !document.querySelector('.filters').classList.contains('finding');
+  setFind(on);
+  if (on) { $('#q').focus(); return; }
+  clearTimeout(S.qt); $('#q').value = ''; $('#q').blur();
+  if (S.q) { S.q = ''; render(); }
+}
 function drawList() {
   const d = S.data;
   keepRedo(d);
-  put('#tabs', d.sheets.map(s => {
-    const done = s.items.filter(i => i.done).length, all = s.items.length;
-    return `<button class="tab${s.name === S.sheet ? ' on' : ''}${all && done === all ? ' alldone' : ''}" data-sheet="${esc(s.name)}">${esc(sheetLabel(s.name))}<span class="cnt">${all ? (done === all ? '✓<span class="lg"> 完了</span>' : `<span class="lg">残り </span>${all - done}`) : '0件'}</span>${grewTab(s)}</button>`;
-  }).join(''));
+  put('#tabs', d.sheets.map(tabHtml).join(''));
 
   requestAnimationFrame(showTab);
   const sh = curSheet();
@@ -782,17 +848,17 @@ function drawList() {
     const opts = ['', ...known, ...extra];
     if (!opts.includes(S.place)) S.place = '';
     const cnt = p => sh.items.filter(i => !i.done && (!p || (i.place || '未登録') === p)).length;
-    put('#places', opts.map(p =>
-      `<button class="${S.place === p ? 'on' : ''}" data-place="${esc(p)}"${colorStyle(PLACE_COLORS, p)}>${p ? esc(p) : 'すべて'}<span class="n">${cnt(p)}</span></button>`).join(''));
+    put('#places', opts.map(p => placeHtml(p, sh)).join(''));
+    requestAnimationFrame(showPlace);
     if (S.place) base = sh.items.filter(i => (i.place || '未登録') === S.place);
   } else {
-    put('#places', '');
+    put('#places', ''); showPlace.last = '';
   }
 
   const done = base.filter(i => i.done).length, all = base.length;
   const restQty = base.filter(i => !i.done).reduce((s, i) => s + (Number(i.qty) || 0), 0);
   $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
-  $('#ptxt').innerHTML = `<span class="lg">完了 </span><b>${done}</b> / ${all}<span class="lg">　残り <b>${restQty}</b>枚</span><span class="sm">・${restQty}枚</span>`;
+  $('#ptxt').innerHTML = progHtml(done, all, restQty);
 
   const custs = [...new Set(base.map(i => i.cust).filter(Boolean))];
   if (S.factory && !custs.includes(S.factory)) S.factory = '';
@@ -1582,7 +1648,8 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'note') editNote(item.dataset.key);
 });
 $('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); window.scrollTo(0, 0); loadFile(); });
-$('#q').addEventListener('input', e => { S.q = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(render, 200); });
+$('#find').addEventListener('click', toggleFind);
+$('#q').addEventListener('input', e => { S.q = e.target.value; if (S.q) setFind(true); clearTimeout(S.qt); S.qt = setTimeout(render, 200); });
 $('#staff').addEventListener('change', async e => {
   let v = e.target.value;
   const isOther = v === '__other';
