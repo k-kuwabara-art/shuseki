@@ -314,14 +314,55 @@
 .zno { min-height: 40px; padding: 2px 14px; border-radius: 8px; border: 1px solid #9aa3b2; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
 .h3act { display: flex; gap: 8px; margin-top: 12px; }
 .h3act .bigok { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 18px; line-height: 1.2; } .h3act .bigok:disabled { background: #a7afbb; cursor: default; } .h3act .bigok.noz { background: #b45309; }
+  /* ===== アプリの一覧（左上のボタンで開く。6 つのアプリで同じ部品。2026-12-29 ユーザー指定） ===== */
+  .apBtn svg { flex: none; width: 18px; height: 18px; margin-right: 6px; }
+  #apBox { position: fixed; inset: 0; z-index: 60; display: none; overflow-y: auto; overscroll-behavior: contain; color: #eaf4ff;
+    background: #060d1f radial-gradient(120% 70% at 50% 0, #17386e 0, rgba(6,13,31,0) 70%);
+    padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 12px);
+    font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; line-height: 1.3; }
+  #apBox.show { display: block; }
+  #apBox * { box-sizing: border-box; }
+  .apIn { max-width: 760px; margin: 0 auto; perspective: 900px; }
+  .apTop { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .apTop b { font-size: 21px; } .apTop small { display: block; font-size: 13px; font-weight: 700; color: #a9c1da; }
+  #apClose { margin-left: auto; flex: none; min-width: 96px; height: 48px; border-radius: 12px; border: 2px solid #7f9cc0; background: #13264a; color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .apSec { margin: 18px 2px 6px; font-size: 14px; font-weight: 700; color: #a9c1da; }
+  .apGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .apT { --k: #35c9ff; position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 98px; padding: 10px 10px 10px 12px; border-radius: 14px;
+    color: #fff; text-decoration: none; border: 1px solid rgba(160,200,245,.24); border-top-color: rgba(210,235,255,.6); background: radial-gradient(120% 70% at 18% 0, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(180deg, #21437c, #0c1a36);
+    box-shadow: 0 2px 0 #2c5088, 0 7px 0 #0a1834, 0 8px 0 var(--k), 0 18px 24px rgba(0,0,0,.5), 0 14px 26px -12px var(--k), inset 0 1px 0 rgba(255,255,255,.35); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .apT svg { width: clamp(46px, 8vh, 70px); height: clamp(46px, 8vh, 70px); padding: clamp(8px, 1.4vh, 13px); color: var(--k); filter: drop-shadow(0 4px 5px rgba(0,0,0,.45)); margin-bottom: 7px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.03)); box-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 16px -3px var(--k), inset 0 1px 0 rgba(255,255,255,.38); }
+  .apT b { font-size: 19px; line-height: 1.2; word-break: keep-all; } .apT small { font-size: 12px; font-weight: 700; color: #bcd0e6; margin-top: 2px; }
+  .apT:active { transform: translateY(6px); box-shadow: 0 1px 0 #2c5088, 0 2px 0 var(--k), 0 0 26px -4px var(--k), inset 0 1px 0 rgba(255,255,255,.28); }
+  .apT.now { background: linear-gradient(180deg, #35507c, #1d2f50); border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 2px 0 #4a72ad, 0 7px 0 #14284c, 0 8px 0 var(--k), 0 0 30px -4px var(--k), inset 0 1px 0 rgba(255,255,255,.28); }
+  .apT.now::after { content: "いま ここ"; position: absolute; right: 8px; top: 8px; padding: 2px 7px; border-radius: 6px; background: var(--k); color: #06101f; font-size: 12px; font-weight: 800; }
+  .apBtn:focus-visible, .apT:focus-visible, #apClose:focus-visible { outline: 3px solid #bfeeff; outline-offset: 2px; }
+  @media (min-height: 700px) { .apT { min-height: clamp(116px, 20.5vh, 196px); } .apT svg { width: clamp(70px, 11vh, 100px); height: clamp(70px, 11vh, 100px); padding: 12px; border-radius: 16px; } .apT small { font-size: 13px; } }
+  @media (min-width: 900px) and (min-height: 700px) { .apT { min-height: 240px; } .apT svg { width: 116px; height: 116px; padding: 18px; border-radius: 20px; } .apT b { font-size: 21px; } }
+  /* 床の格子（止まった絵） */
+  #apBox::before { content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 60vh; z-index: -1; pointer-events: none; transform: perspective(420px) rotateX(62deg); transform-origin: 50% 100%;
+    background: repeating-linear-gradient(90deg, rgba(79,216,255,.42) 0 1px, rgba(79,216,255,0) 1px 56px), repeating-linear-gradient(0deg, rgba(79,216,255,.42) 0 1px, rgba(79,216,255,0) 1px 56px);
+    -webkit-mask-image: linear-gradient(0deg, #000, transparent 92%); mask-image: linear-gradient(0deg, #000, transparent 92%); }
+  @media (max-width: 359px) { .apT { padding-left: 8px; padding-right: 6px; } .apT b { font-size: 17px; } .apT.now::after { font-size: 11px; padding: 1px 5px; } }
+  @media (min-width: 640px) { .apIn { max-width: 1000px; } .apGrid.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 640px) and (max-width: 759px) { .apGrid.n4 .apT { padding-left: 8px; padding-right: 4px; } .apGrid.n4 .apT b { font-size: 16px; } }   /* 広い画面：上に 2 つ、下に 4 つ */
+  @media (max-height: 480px) { #apBox::before { display: none; } .apT { min-height: 66px; padding-top: 6px; padding-bottom: 6px; } .apT svg { display: none; } .apT.now::after { top: -9px; } .apTop, #apClose { min-height: 0; height: 40px; } .apTop small { display: inline; margin-left: 8px; } .apSec { margin: 14px 2px 5px; } .apGrid { gap: 13px 10px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    #apBox.show .apT { animation: apIn .32s cubic-bezier(.2,.9,.3,1.15) backwards; animation-delay: calc(var(--i) * 30ms); }
+    @keyframes apIn { from { opacity: 0; transform: translateZ(-420px) rotateX(-50deg) translateY(60px); } }
+  }
+  .goapp.apBtn { order: 0; margin: 0; background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.6); cursor: pointer; }
+  .goapp.apBtn + .title { margin-right: auto; }
+  @media (min-width: 641px) and (max-width: 1000px) and (min-height: 481px) { .apBtn .sm { display: none; } .bar .apBtn .lg { display: inline; } }
+  @media (max-width: 640px), (max-height: 480px) { .goapp.apBtn { padding: 0 7px; font-size: 14px; } .apBtn svg { width: 15px; height: 15px; margin-right: 4px; } }
 </style><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
 <body>
 <div class="top">
   <header>
     <div class="bar">
+      <button class="goapp apBtn" id="apBtn" type="button" aria-label="アプリの一覧（いま 三重集積チェック）" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg><span class="sm">三重</span><span class="lg">アプリ一覧</span></button>
       <div class="title">三重集積チェック</div>
-      <a class="goapp" href="/shuseki/">⇄ 集積<span class="lg">チェックへ</span></a>
       <select id="date" class="ctl" aria-label="M工程日"></select>
       <select id="staff" class="ctl" aria-label="担当者"></select>
       <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻<span class="lg"> 更新</span></button>
@@ -371,6 +412,47 @@
   <div class="h3act"><button id="h3No" class="bigno">やめる</button><button id="h3Yes" class="bigok"></button></div>
 </div></div>
 
+<div id="apBox" role="dialog" aria-modal="true" aria-label="アプリの一覧"></div>
+<script>
+/* ================= アプリの一覧（6 つのアプリで同じ部品。2026-12-29 ユーザー指定） ================= */
+// 移る前に確かめたいことがあるアプリは window.appsGuard を用意する：false＝移らない／'kiita'＝もう聞いた
+(function () {
+  const HERE = 'mie', btn = document.getElementById('apBtn'), box = document.getElementById('apBox');
+  const ico = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  // 立体の絵：板を斜め上から見た形（上の面・左の面・右の面）。x,y＝上の面の中心、w＝半分の幅、t＝厚み
+  const ita = (x, y, w, t) => { const h = w / 2, m = 'M' + x + ' '; return '<g fill="currentColor" stroke="none"><path opacity=".62" d="M' + (x - w) + ' ' + y + 'l' + w + ' ' + h + 'v' + t + 'l' + -w + ' ' + -h + 'z"/><path opacity=".36" d="M' + (x + w) + ' ' + y + 'l' + -w + ' ' + h + 'v' + t + 'l' + w + ' ' + -h + 'z"/><path d="' + m + (y - h) + 'l' + w + ' ' + h + 'l' + -w + ' ' + h + 'l' + -w + ' ' + -h + 'z"/><path fill="#fff" opacity=".38" d="' + m + (y - h) + 'l' + w + ' ' + h + 'l' + -w + ' ' + h + 'l' + -w + ' ' + -h + 'z"/></g>'; };
+  const hi = p => '<g stroke="#fff" stroke-width="1.6">' + p + '</g>';
+  const APPS = [
+    ['QRを読んで記録', [
+      ['qr-kiroku', '/camera-apps/qr-kiroku/', 'レーザー', 'レーザーの記録 / Laser', '#35d6ff', ita(12, 16, 10, 2.5) + '<path fill="currentColor" stroke="none" d="M8.500 1h7v4.500L12 9 8.500 5.500z"/>' + hi('<path d="M12 9v7M12 16l-3.500-2M12 16l3.500-2"/>')],
+      ['yousetsu-qr', '/camera-apps/yousetsu-qr/', '溶接', '仮付・溶接・検査 / Las', '#ffa63d', ita(12, 17, 10, 2) + ita(8, 11.5, 5, 3.5) + '<path stroke-width="3" d="M21 2l-5.500 8"/>' + hi('<path d="M14.500 11.500v5M12 14h5M12.700 12.200l3.600 3.600M16.300 12.200l-3.600 3.600"/>')]]],
+    ['リストでチェック', [
+      ['shuseki', '/shuseki/', '集積チェック', '集積リスト', '#6ea8ff', ita(12, 7, 9.5, 9.5)],
+      ['gousei', '/shuseki/gousei/', '集中合成チェック', '集中合成リスト', '#c79bff', ita(15.5, 6, 7, 6) + ita(8, 12.5, 7, 6)],
+      ['mie', '/shuseki/mie/', '三重集積チェック', '三重の集積リスト', '#cfdcec', ita(12, 16.5, 9.5, 2.5) + ita(12, 11.5, 9.5, 2.5) + ita(12, 6.5, 9.5, 2.5)],
+      ['komono', '/shuseki/komono/', '菰野材料集積', '菰野の溶接材料', '#ff8fa8', ita(7.5, 14.5, 6.5, 3) + ita(16.5, 14.5, 6.5, 3) + ita(12, 7, 6.5, 3.5)]]]
+  ];
+  let i = 0;
+  box.innerHTML = '<div class="apIn"><div class="apTop"><b>アプリをえらぶ <small>Pilih aplikasi</small></b><button type="button" id="apClose">✕ 閉じる</button></div>' +
+    APPS.map(g => '<div class="apSec">' + g[0] + '</div><div class="apGrid n' + g[1].length + '">' + g[1].map(a =>
+      '<a class="apT' + (a[0] === HERE ? ' now" aria-current="page' : '') + '" href="' + a[1] + '" style="--k:' + a[4] + ';--i:' + (i++) + '">' + ico(a[5]) + '<b>' + a[2].replace('チェック', '<wbr>チェック') + '</b><small>' + a[3] + '</small></a>').join('') + '</div>').join('') + '</div>';
+  const isOpen = () => box.classList.contains('show');
+  const set = on => { box.classList.toggle('show', on); btn.setAttribute('aria-expanded', on); if (on) box.scrollTop = 0; else if (window.appsClosed) window.appsClosed(); };
+  const close = () => { if (isOpen()) { set(false); btn.focus({ preventScroll: true }); } };
+  window.appsOpen = isOpen;
+  btn.onclick = () => { set(true); document.getElementById('apClose').focus({ preventScroll: true }); };
+  box.addEventListener('click', ev => {
+    const a = ev.target.closest('a.apT');
+    if (!a) { if (!ev.target.closest('.apTop b')) close(); return; }        // 札の外を押したら閉じる
+    if (a.classList.contains('now')) { ev.preventDefault(); close(); return; }
+    const g = window.appsGuard ? window.appsGuard() : true;
+    if (g === false) { ev.preventDefault(); return; }
+    if (g !== 'kiita' && navigator.onLine === false && !confirm('電波がないので、移った先が開けないかもしれません。\n移りますか？\n\nTidak ada sinyal. Tetap pindah?')) ev.preventDefault();
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && isOpen()) { ev.stopPropagation(); close(); } }, true);
+  window.addEventListener('pageshow', ev => { if (ev.persisted) set(false); });   // 「戻る」で帰ってきたら閉じておく
+})();
+</script>
 <script>
 // ===== 設定 =====// 三重集積チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbySc-Mxg-bLkbjQaTvZk7KF9Jq7FgCQcF8cHOgHlvpZutITX2BN3zP6jmawU9H0MaZcww/exec';
@@ -592,6 +674,7 @@ const tabIx = n => { const i = TAB_ORDER.indexOf(n); return i < 0 ? 99 : i; };
 function buildSheets(list) { return list.slice().sort((a, b) => tabIx(a.name) - tabIx(b.name)); }
 /** その日の保存中のものがあるか */
 const isBusy = id => Object.keys(S.busy).some(k => k.startsWith(id + '|'));
+window.appsGuard = () => !Object.keys(S.busy).length || (confirm('保存中のものがあります。終わる前に移ると、保存できたか分からなくなります。\n移りますか？') ? 'kiita' : false);   // 一覧からほかのアプリへ移る前
 /** 自分が書いた記録を覚え、開いているリストにも入れる */
 function wroteRec(fid, k, rec) {
   const id = fid + '|' + k, o = S.wrote[id], now = Date.now();
