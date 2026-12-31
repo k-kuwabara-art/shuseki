@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<title>三重集積チェック</title>
+<title>集積チェック</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --ink: #1c2230; --sub: #5d6676; --line: #dcdfe5;
@@ -98,6 +98,12 @@
   .chk svg { width: 26px; height: 26px; visibility: hidden; }
   .item.done .chk { background: var(--ok); border-color: var(--ok); }
   .item.done .chk svg { visibility: visible; }
+  /* 二重チェックの 1 回目が済んだ行（集中合成チェックと同じ色と印） */
+  .item.first { background: #fff0a8; }
+  .item.first .chk { background: #f2b600; border-color: #d99e00; color: #3a2a00; font-weight: 800; font-size: 20px; }
+  .item.first .chk svg { display: none; }
+  .item.first .chk::after { content: '1'; }
+  .firstinfo { font-size: 12px; font-weight: 700; color: #6a4300; }
   .main { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 10px; min-width: 0; }
   .edi {
     font-size: 20px; font-weight: 700; font-family: Consolas, "SFMono-Regular", Menlo, monospace;
@@ -131,10 +137,6 @@
   .item.done .meta > span, .item.done .meta > span.place { background: #d9ecdd; color: #3b6446; }
   .b3h { display: inline-block; background: var(--warnbg); color: var(--warn); border: 1px solid #f2b8b3; border-radius: 5px; padding: 0 6px; font-size: 13px; font-weight: 700; margin-left: 8px; vertical-align: middle; font-family: inherit; }
   a.zumen { display: inline-flex; align-items: center; background: #fff; border: 1px solid #1d4e89; border-radius: 6px; padding: 1px 10px; font-size: 13px; line-height: 1.5; font-weight: 700; color: #1d4e89; text-decoration: none; font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; vertical-align: 2px; margin-left: 4px; white-space: nowrap; }
-  .chip small { margin-left: 5px; font-size: 12px; font-weight: 700; opacity: .75; }
-  #factories.teis { flex-basis: 100%; display: flex; gap: 5px; overflow-x: auto; }
-  #factories.teis .chip { flex: 0 0 auto; }
-  .ghead .gplace.gtei { font-size: 16px; line-height: 1.3; }
   .doneinfo { font-size: 12px; color: var(--ok); font-weight: 700; }
   .item > .otherdone { grid-column: 2 / -1; margin: 0 0 2px; line-height: 1.25; }   /* 行の下いっぱいに 1 行で小さく */
   .otherdone span { display: inline-block; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 600; color: #7a4b00; background: #fff1cc; border: 1px solid #e3b04b; border-radius: 4px; padding: 0 5px; margin: 0 3px 1px 0; }
@@ -157,6 +159,7 @@
   .empty { text-align: center; color: var(--sub); padding: 50px 10px; font-size: 17px; line-height: 1.7; }
   .loading { text-align: center; color: var(--sub); padding: 60px 10px; }
   .stale { font-size: 13px; color: #8a6d00; background: #fff6d6; border: 1px solid #f0d98a; border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; text-align: center; }
+  .ghead .gsub.komo { background: #eadfcf; color: #5b3d1a; }
   .datebar { font-size: 16px; color: #24561f; background: #e6f6e2; border: 1px solid #3f9a3a; border-radius: 8px; padding: 5px 12px; margin-bottom: 8px; }
   .foot { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
   .foot a { color: var(--sub); }
@@ -287,12 +290,13 @@
     .listbar { flex-wrap: nowrap; } .listbar .tabs { scrollbar-width: none; } .listbar .tabs::-webkit-scrollbar { display: none; }
     .listbar .prog { flex: 0 0 auto; min-width: 0; flex-direction: column-reverse; align-items: stretch; gap: 3px; } .listbar .prog .track { flex: 0 0 5px; height: 5px; } .prog .txt { font-size: 13px; }
   }
-  @media (max-width: 640px) {          /* 1 行目は記号と数量、2 行目から下は横いっぱい */
-    #factories.teis { flex: 1 1 calc(100% - 110px); }
+  @media (max-width: 640px), (max-height: 480px) {
+    .ghead { gap: 2px 5px; padding: 3px 7px; } .ghead .gplace { font-feature-settings: "palt"; } .ghead .gfac, .ghead .gsub { padding: 0 4px; }          /* 「残り」だけが 2 段目に落ちないように */
+  }
+  @media (max-width: 350px) {          /* 1 行目は記号と数量、2 行目から下は横いっぱい */
     .item { grid-template-columns: 42px minmax(0, 1fr) auto; } .item .main { display: contents; }
     .item .chk { grid-column: 1; grid-row: 1 / span 6; } .item .edi { grid-column: 2; grid-row: 1; } .item .right { grid-column: 3; grid-row: 1; }
-    .item .meta, .item .doneinfo, .item .grew, .item .notetxt, .item > .otherdone { grid-column: 2 / -1; }
-    .notebtn { height: 28px; } a.zumen { padding: 0 7px; margin-left: 2px; }
+    .item .meta, .item .firstinfo, .item .doneinfo, .item .grew, .item .notetxt, .item > .otherdone { grid-column: 2 / -1; }
   }
   /* 3H の図面確認の結果（だれが・いつ・図面を見たか） */
   .h3rec { margin-top: 3px; line-height: 1.35; } .h3rec:empty { display: none; }
@@ -356,11 +360,11 @@
   @media (min-width: 641px) and (max-width: 1000px) and (min-height: 481px) { .apBtn .sm { display: none; } .bar .apBtn .lg { display: inline; } }
   @media (max-width: 640px), (max-height: 480px) { .goapp.apBtn { padding: 0 7px; font-size: 14px; } .apBtn svg { width: 15px; height: 15px; margin-right: 4px; } }
 
-  /* ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）：1段目＝リスト（スマホは折り返して全部見せる）、同じ色の線の下に 2段目＝納入場所か邸名（2つ以上のときだけ）、3段目＝進み具合・作成場所・未完了だけ・検索 ===== */
+  /* ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）：1段目＝リスト、同じ色の線の下に 2段目＝工場（2つ以上のときだけ）、3段目＝進み具合・作成場所・未完了だけ・検索 ===== */
   .listbar { flex-wrap: nowrap; background: #d3d9e4; border: 0; border-bottom: 3px solid var(--lk, var(--accent)); padding: 4px 6px 0; gap: 0; }
   .listbar .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 4px; flex: 1 1 100%; min-width: 0; max-width: 1088px; margin: 0 auto; padding: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .listbar .tabs::-webkit-scrollbar { display: none; }
   .listbar .tab, .listbar .tab[style*="--bg"] { height: 41px; padding: 2px 4px 0; border: 0; border-top: 4px solid var(--dk, #5a6b86); border-radius: 9px 9px 0 0; background: #fff; color: #263146; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; white-space: nowrap; }
-  .listbar .tab > b { font-size: 15px; }
+  .listbar .tab .tl { display: flex; align-items: baseline; gap: 2px; } .listbar .tab .tl b { font-size: 15px; } .listbar .tab .tl small { font-size: 11px; font-weight: 700; }
   .listbar .tab .t2 { display: flex; align-items: center; justify-content: center; gap: 3px; }
   .listbar .tab .cnt { display: inline; margin: 0; font-size: 17px; font-weight: 700; color: #263146; } .listbar .tab .cnt small { font-size: 11px; font-weight: 700; }
   .listbar .tab.alldone:not(.on) .cnt { color: var(--ok); } .listbar .tab .up { margin: 0; line-height: 1.3; }
@@ -381,64 +385,18 @@
   #todo.on { border-color: #59616e; background: #eef0f3; color: #263146; } #todo.on::before { content: "✓"; background: #334155; border-color: #334155; color: #fff; }
   .filters.mk #find .ft { display: none; }
   .filters #q { order: 6; display: none; flex: 1 1 100%; height: 42px; border: 2px solid var(--accent); } .filters.finding #q, .filters #q:focus { display: block; } .finding #find { background: var(--accent); border-color: var(--accent); color: #fff; }
-  @media (max-width: 379px) { .prog .pp { display: none; } .filterbar .filters { gap: 4px; } #todo { padding: 0 6px; font-size: 13px; } .filters #maker { flex-basis: 96px; padding-left: 6px; } .filters #maker.on { flex-basis: 106px; } #find { min-width: 36px; padding: 0 5px; font-size: 13px; } .filters #factories { gap: 4px; } .fb { padding: 0 4px; border-left-width: 5px; font-size: 14px; gap: 3px; } .fb.on { padding: 0 6px; } .fb .n { font-size: 16px; } .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 2px 2px 0; } .listbar .tab > b { font-size: 14px; } .listbar .tab:has(.up) .cnt small { display: none; } }
-  @media (max-width: 340px) { #todo::before { width: 12px; height: 12px; line-height: 12px; font-size: 10px; } .filters .prog { min-width: 52px; } .filters #maker { flex-basis: 86px; padding: 0 15px 0 4px; } .filters #maker.on { flex-basis: 96px; padding: 0 13px 0 3px; } .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 2px; } .listbar .tab > b { font-size: 13px; } }
+  @media (max-width: 379px) { .prog .pp { display: none; } .filterbar .filters { gap: 4px; } #todo { padding: 0 6px; font-size: 13px; } .filters #maker { flex-basis: 96px; padding-left: 6px; } .filters #maker.on { flex-basis: 106px; } #find { min-width: 36px; padding: 0 5px; font-size: 13px; } .filters #factories { gap: 4px; } .fb { padding: 0 4px; border-left-width: 5px; font-size: 14px; gap: 3px; } .fb.on { padding: 0 6px; } .fb .n { font-size: 16px; } .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 2px 2px 0; } .listbar .tab .tl b { font-size: 14px; } .listbar .tab .tl small { font-size: 10px; } .listbar .tab:has(.up) .cnt small { display: none; } }
+  @media (max-width: 340px) { #todo::before { width: 12px; height: 12px; line-height: 12px; font-size: 10px; } .filters .prog { min-width: 52px; } .filters #maker { flex-basis: 86px; padding: 0 15px 0 4px; } .filters #maker.on { flex-basis: 96px; padding: 0 13px 0 3px; } .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 2px; } .listbar .tab .tl b { font-size: 13px; } }
   @media (min-width: 641px) { #find { display: none; } .filters #q { display: block; flex: 1 1 150px; border: 1px solid #aab3c2; order: 5; } .filters #factories { flex: 0 1 auto; } .fb { min-width: 104px; } .filters .prog { flex: 0 1 150px; min-width: 110px; } .filters #maker { flex: 0 1 150px; width: 150px; } }
   @media (max-height: 480px) and (min-width: 480px) {   /* 横向き：2 段のまま 1 行にまとめる */
-    .listbar { align-items: flex-end; } .listbar .tab, .listbar .tab[style*="--bg"] { height: 35px; padding: 0 6px; border-top-width: 3px; } .listbar .tab > b { font-size: 13px; } .listbar .tab .cnt { font-size: 15px; } .listbar .tab .cnt small { display: none; } .listbar .tab .up { font-size: 11px; line-height: 1.2; }
+    .listbar { align-items: flex-end; } .listbar .tab, .listbar .tab[style*="--bg"] { height: 35px; padding: 0 6px; border-top-width: 3px; } .listbar .tab .tl b { font-size: 13px; } .listbar .tab .tl small { font-size: 10px; } .listbar .tab .cnt { font-size: 15px; } .listbar .tab .cnt small { display: none; } .listbar .tab .up { font-size: 11px; line-height: 1.2; }
     .filters #factories { flex: 1 1 0; gap: 3px; } .fb { height: 34px; min-width: 0; padding: 0 3px; border-left-width: 4px; font-size: 14px; gap: 3px; } .fb .n { font-size: 15px; } .filterbar .filters { gap: 4px 5px; }
     .filters #factories:empty ~ .prog { flex: 1 1 0; } .filters .prog { flex: 0 0 auto; min-width: 0; } .filters .prog .track, .prog .pp { display: none; } .prog .p1 b { max-width: 64px; }
     .filters #maker { flex: 0 1 120px; height: 34px; } #todo, #find { height: 34px; padding: 0 6px; font-size: 13px; } #find { display: flex; min-width: 36px; } .filters #q { display: none; order: 6; flex: 1 1 100%; height: 34px; border: 2px solid var(--accent); }
   }
-  @media (max-width: 640px) and (min-height: 481px), (max-width: 479px) {   /* たてのスマホ：集積・集中合成と同じ立ったタブの 1 段。入りきらない分は横に送る */
-    .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 2px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 1px 2px 0; min-width: 0; border-radius: 7px 7px 0 0; }
-    .listbar .tab > b { font-size: 13px; letter-spacing: -.6px; } .listbar .tab .cnt small { display: none; } .listbar .tab .up { font-size: 10px; padding: 0 2px; line-height: 1.2; }
-    .fb, #todo, #find, .filters #maker { height: 34px; } .filterbar { padding: 4px 6px 3px; }
-  }
-  @media (max-width: 379px) { .listbar .tab > b { font-size: 12.5px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 1px 2px 0; min-width: 34px; } }
-  /* まだ右・左にリストがある印 */
-  .listbar { position: relative; } .listbar.hr::after, .listbar.hl::before { position: absolute; top: 4px; bottom: 0; width: 18px; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; font-weight: 700; color: #1e293b; background: #d3d9e4; pointer-events: none; z-index: 1; } .listbar.hr::after { content: "›"; right: 0; box-shadow: -5px 0 6px rgba(30,41,59,.28); } .listbar.hl::before { content: "‹"; left: 0; box-shadow: 5px 0 6px rgba(30,41,59,.28); }
-  /* スマホ：品番を多く見せる。□の大きさ（40px）はそのまま、字のすき間だけ詰める */
-  @media (max-width: 640px), (max-height: 480px) {
-    .item { padding-top: 1px; padding-bottom: 1px; min-height: 43px; } .item .edi { line-height: 1.15; } .meta > span { line-height: 17px; } .notebtn { height: 25px; } a.zumen { line-height: 1.35; vertical-align: 1px; } .ghead { padding-top: 1px; padding-bottom: 1px; }
-    .actbar { padding-top: 3px; padding-bottom: calc(3px + env(safe-area-inset-bottom)); } .scanbig { height: 42px; } main { padding-bottom: 66px; }
-  }
-  @media (max-height: 480px) and (min-width: 480px) { .scanbig { height: 38px; } main { padding-bottom: 58px; } }
-  @media (min-width: 641px) and (min-height: 481px) { .filters #factories { display: flex; flex: 1 1 100%; flex-wrap: wrap; overflow: visible; } .filters #factories:empty { display: none; } }   /* PC：マウスでは横に送りにくいので、場所は折り返して全部見せる */
-  #pbtn { border: 0; background: none; font: inherit; color: #263146; padding: 0; } #pbtn .track, #pbtn .fill, #pbtn .txt, #pbtn .v1, #pbtn .v2 { display: block; } #pbtn .v2 { display: none; } .fb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  @media (min-width: 641px) and (min-height: 481px) { #pbtn { pointer-events: none; } }
-  @media (max-width: 640px), (max-height: 480px) {   /* スマホ：納入場所（邸名）は、進み具合を兼ねたボタンを押すと全部が一覧で出る */
-    .filterbar { position: relative; } .bs #pbtn .v1 { display: none; } .bs #pbtn .v2 { display: block; }
-    .filters.bs #pbtn { position: relative; flex: 1 1 0; min-width: 84px; height: 38px; padding: 0 15px 4px 7px; line-height: 1.1; overflow: hidden; border: 1px solid #aab3c2; border-radius: 9px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 5px top 11px; cursor: pointer; }
-    .bs #pbtn .track { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; margin: 0; border-radius: 0; } .bs #pbtn .p1 { color: inherit; } .filters.bs #pbtn .p1 b { font-size: 15px; max-width: none; } .bs #pbtn .p2 { font-size: 12px; white-space: nowrap; } .filters.bs #pbtn .p2 b { font-size: 14px; } .bs #pbtn i { font-style: normal; font-weight: 400; font-size: 11px; }
-    .filters.bs.sel #pbtn { background-color: var(--lk, var(--accent)); border-color: transparent; color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E"); }
-    .filters #factories { display: none; position: absolute; left: 0; right: 0; top: 100%; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 7px; padding: 9px 8px 11px; max-height: calc(100vh - 175px); overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 0 0 12px 12px; box-shadow: 0 10px 24px rgba(0,0,0,.35); } .filters #factories.teis { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 5px 7px; }
-    .filterbar.open { z-index: 30; cursor: pointer; } .filterbar.open::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(15,23,42,.45); } .filterbar.open #factories:not(:empty) { display: grid; }
-    .filters #factories .fb { height: 44px; min-width: 0; padding: 0 7px; border-left-width: 6px; font-size: 15px; gap: 6px; } .filters #factories .fb .n { font-size: 18px; }
-    .filters #factories.teis .fb { height: auto; min-height: 42px; padding: 3px 10px; justify-content: space-between; } .filters #factories.teis .fb b { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; line-height: 1.25; }   /* 邸名は長く、終わりの字だけ違うものがあるので切らない */
-  }
-  @media (max-height: 480px) and (min-width: 480px) { .filters #factories { max-height: calc(100vh - 92px); } .filters.bs #pbtn { height: 36px; flex: 0 1 210px; margin-right: auto; } .bs #pbtn .v2 { display: flex; align-items: baseline; gap: 8px; line-height: 29px; } }
-  @media (max-width: 640px) and (min-height: 481px), (max-width: 479px) { .datebar { font-size: 12.5px; padding: 1px 8px; margin-bottom: 4px; } }
-  @media (max-width: 379px) { .filters.bs #pbtn { padding-left: 5px; } .filters.bs #pbtn .p1 b { font-size: 14px; } }
-  @media (max-width: 340px) { .filters.bs #pbtn { min-width: 66px; } .bs #pbtn .p1 b { letter-spacing: -.3px; } .bs #pbtn i { display: none; } }
-  @media (max-width: 479px) { .filters.bs #maker { flex-basis: 98px; padding: 0 16px 0 7px; } .filters.bs #maker.on { flex-basis: 104px; } .filters.bs #pbtn { padding-right: 8px; } .bs #pbtn .p1 { padding-right: 8px; } }
-  @media (max-width: 374px) { .bs #pbtn i { display: none; } }
-  @media (max-width: 340px) { .filters.bs #maker { flex-basis: 86px; padding: 0 13px 0 4px; } .filters.bs #maker.on { flex-basis: 92px; padding: 0 12px 0 3px; } }
-  /* たてのスマホ：場所のボタンの字と ⌄ の間をあける。タブのすき間は、9 つ入る幅のときだけ広げる */
-  @media (max-width: 640px) and (min-height: 481px), (max-width: 479px) { .filters.bs #pbtn { padding: 1px 6px 4px 8px; line-height: 1.12; } .filters.bs #pbtn .p1 { padding-right: 13px; } .filters.bs #pbtn .p1 b { font-size: 14px; } .bs #pbtn .p2 { font-size: 11px; } .filters.bs #pbtn .p2 b { font-size: 14px; } .bs #pbtn i { font-size: 10.5px; } }
-  @media (min-width: 385px) and (max-width: 479px) { .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 1px 1px 0; } }
-  /* ===== 色 C（2026-12-29 ユーザーが選んだ案）：上は濃紺でまとめ、選んだタブだけ光る。下は白で字をくっきり ===== */
-  body { background: #e9edf3; } header, .listbar { background: #0f1b33; } header .ctl, header .btn, header .goapp, header .goapp.apBtn { background-color: #1e2d4d; border-color: #3a4c72; color: #fff; }
-  .listbar { border-bottom: 3px solid #ffc933; } .listbar .tab, .listbar .tab[style*="--bg"] { background: #1e2d4d; border-top: 2px solid var(--dk, #5a6b86); color: #c9d5ea; } .listbar .tab .cnt { color: #fff; } .listbar .tab.alldone:not(.on) .cnt { color: #6ee7a0; }
-  .listbar .tab.on, .listbar .tab[style*="--bg"].on { background: #ffc933; border-top-color: #ffc933; color: #0f1b33; } .listbar .tab.on .cnt { color: #0f1b33; } .listbar .tab.on.alldone .cnt { color: #0b5a2a; }
-  .listbar.hr::after, .listbar.hl::before { background: #0f1b33; color: #ffc933; }
-  .filterbar { background: #f7f9fc; } @media (max-width: 640px), (max-height: 480px) { .filters.bs.sel #pbtn { background-color: #0f1b33; } } #todo.on { background: #fff; border: 2px solid #0f1b33; } #todo.on::before { background: #0f1b33; border-color: #0f1b33; }
-  .fb.on { background: #0f1b33; border-color: #0f1b33; }
-  .datebar { background: transparent; border-color: transparent; color: #33415a; }
-  .group { box-shadow: 0 1px 4px rgba(15,27,51,.22); } .ghead, .ghead[style*="--bg"] { background: #33456b; border-left: 8px solid var(--dk, #5a6b86); box-shadow: none; } .ghead .gplace, .ghead .grest { color: #fff; } .ghead .gfac, .ghead .gfac[style*="--bg"] { background: #dfe6f2; border-color: transparent; color: #0f1b33; }
-  .group .item:nth-child(odd):not(.done) { background: #f5f8fc; } .chk { border-color: #6b7a96; } .scanbig { background: #0f1b33; box-shadow: inset 0 0 0 2px #ffc933; }
+  @media (max-height: 480px) and (min-width: 480px) and (max-width: 740px) { .listbar { padding: 4px 3px 0; } .listbar .tabs { gap: 3px; } .listbar .tab, .listbar .tab[style*="--bg"] { padding: 0 3px; } .listbar .tab .tl small { display: none; } }   /* 横向きの小さいスマホ：4 つとも入るように、違う所だけ出す */
 </style><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<style id="d3" data-app="mie">
+<style id="d3" data-app="shuseki">
 /* 集積チェックの3Dの見た目（見た目だけ。操作の作りは変えていない） */
 :root{--face1:#ffffff;--face2:#e6ebf1;--edge:#8390a3;--side:#98a5b7;--steel2:#c3cbd6;--sub:#4b5567;--note:#7a4800;--ok:#1f7a35;--okbg:#def2e3;--s1:#8391a8;--s2:#566379}
 body{background:var(--steel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke-width='3' stroke-linecap='round'%3E%3Cg stroke='%23dbe1e8'%3E%3Cpath d='M4 11l6-6M18 19l6 6'/%3E%3C/g%3E%3Cg stroke='%23ced5de'%3E%3Cpath d='M4 12.500l6-6M18 20.500l6 6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
@@ -1302,26 +1260,25 @@ body header .ctl,body header .btn,body header .goapp{height:40px}
 
 </style>
 </head>
-<body class="app-mie">
+<body class="app-shuseki">
 <div class="top">
   <header>
     <div class="bar">
-      <button class="goapp apBtn" id="apBtn" type="button" aria-label="アプリの一覧（いま 三重集積チェック）" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg><span class="sm">三重</span><span class="lg">アプリ一覧</span></button>
-      <div class="title">三重集積チェック</div>
-      <select id="date" class="ctl" aria-label="M工程日"></select>
+      <button class="goapp apBtn" id="apBtn" type="button" aria-label="アプリの一覧（いま 集積チェック）" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg><span class="sm">集積</span><span class="lg">アプリ一覧</span></button>
+      <div class="title">集積チェック</div>
+      <select id="date" class="ctl" aria-label="本社出荷日"></select>
       <select id="staff" class="ctl" aria-label="担当者"></select>
       <button id="reload" class="btn" title="最新にする" aria-label="最新にする">↻<span class="lg"> 更新</span></button>
     </div>
   </header>
   <nav class="listbar">
     <div class="tabs" id="tabs"></div>
-
   </nav>
 </div>
 <div class="filterbar">
   <div class="filters">
     <span id="factories"></span>
-    <button class="prog" id="pbtn" type="button" aria-expanded="false"><span class="track"><span class="fill" id="pfill"></span></span><span class="txt" id="ptxt"></span></button>
+    <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><div class="txt" id="ptxt"></div></div>
     <button class="chip on" id="todo">未完了だけ</button><button id="find" type="button" aria-label="検索">🔍<span class="ft"> 検索</span></button>
     <select id="maker" class="ctl" aria-label="作成場所"></select>
     <input id="q" type="search" class="ctl" placeholder="記号・納入で検索">
@@ -1363,7 +1320,7 @@ body header .ctl,body header .btn,body header .goapp{height:40px}
 /* ================= アプリの一覧（6 つのアプリで同じ部品。2026-12-29 ユーザー指定） ================= */
 // 移る前に確かめたいことがあるアプリは window.appsGuard を用意する：false＝移らない／'kiita'＝もう聞いた
 (function () {
-  const HERE = 'mie', btn = document.getElementById('apBtn'), box = document.getElementById('apBox');
+  const HERE = 'shuseki', btn = document.getElementById('apBtn'), box = document.getElementById('apBox');
   const ico = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   // 立体の絵：板を斜め上から見た形（上の面・左の面・右の面）。x,y＝上の面の中心、w＝半分の幅、t＝厚み
   const ita = (x, y, w, t) => { const h = w / 2, m = 'M' + x + ' '; return '<g fill="currentColor" stroke="none"><path opacity=".62" d="M' + (x - w) + ' ' + y + 'l' + w + ' ' + h + 'v' + t + 'l' + -w + ' ' + -h + 'z"/><path opacity=".36" d="M' + (x + w) + ' ' + y + 'l' + -w + ' ' + h + 'v' + t + 'l' + w + ' ' + -h + 'z"/><path d="' + m + (y - h) + 'l' + w + ' ' + h + 'l' + -w + ' ' + h + 'l' + -w + ' ' + -h + 'z"/><path fill="#fff" opacity=".38" d="' + m + (y - h) + 'l' + w + ' ' + h + 'l' + -w + ' ' + h + 'l' + -w + ' ' + -h + 'z"/></g>'; };
@@ -1400,14 +1357,18 @@ body header .ctl,body header .btn,body header .goapp{height:40px}
 })();
 </script>
 <script>
-// ===== 設定 =====// 三重集積チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbySc-Mxg-bLkbjQaTvZk7KF9Jq7FgCQcF8cHOgHlvpZutITX2BN3zP6jmawU9H0MaZcww/exec';
+// ===== 設定 =====// 集積チェック（Apps Script）の Web アプリ URL。データの読み書きはここに頼む
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxL_cQxHRe_oI_dwICOELAhAMQQnecp32L8icxqiRkIeroQJonetZijux4Y4K9g099lww/exec';
+
+// 合言葉はなし（2026-12-22 ユーザー指定「合言葉いらん」）。前に配った URL の「#k=…」と、覚えていた分は消す
+if (/[#&]k=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+try { localStorage.removeItem('shuseki.key'); } catch (e) {}
 
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const WEEK = ['日','月','火','水','木','金','土'];
 const S = {
   files: [], staffList: [], fileId: null, data: null, sheet: null,
-  staff: localStorage.getItem('mie.staff') || localStorage.getItem('shuseki.staff') || '',   // 集積チェックで選んだ名前を引き継ぐ
+  staff: localStorage.getItem('shuseki.staff') || '',
   onlyTodo: true, factory: '', maker: '', q: '',
   busy: {}, recent: {}, redo: {}, work: {},
   wrote: {}, again: false, draft: {}, ngN: 0, readAt: 0, day: '',      // 自分が書いた記録・保存後に読み直す印・保存できなかった備考・続けて読めなかった回数・最後に読めた時刻・一覧を読んだ日
@@ -1445,7 +1406,7 @@ function toast(msg, err) {
 
 function dateLabel(ymd) {
   const d = new Date(+ymd.slice(0,4), +ymd.slice(4,6) - 1, +ymd.slice(6,8));
-  return `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]})`;
+  return `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]}) 出荷`;
 }
 function shortDate(s) {           // 2026/12/18 → 12/18
   const m = String(s).match(/^\d{4}\/(\d{1,2})\/(\d{1,2})/);
@@ -1484,7 +1445,7 @@ function autoLoad() {
 const todayId = () => nowStr().slice(0, 10).replace(/\D/g, '');
 
 // ===== 端末に残す前回の内容（開いた瞬間に出して、裏で最新に入れ替える） =====
-const CK = 'mie.c.';
+const CK = 'shuseki.c.';
 /** 端末に覚える。いっぱいで書けなくても止まらない。書けたら true */
 function keep(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 function cacheSave(k, v) {
@@ -1502,7 +1463,7 @@ function cachePrune(ids) {
   } catch (e) {}
 }
 
-/** 日の一覧と、選んでいる日のリストを 1 回で読み直す */
+/** 出荷日の一覧と、選んでいる日のリストを 1 回で読み直す */
 async function loadDates(force) {
   const c = cacheLoad('boot'), t0 = Date.now();
   if (c && !S.data) showBoot(c, true);           // 前回の内容をすぐ出す
@@ -1515,17 +1476,17 @@ async function loadDates(force) {
   prefetch(r);
 }
 
-const optDate = f => (matchMedia('(max-width: 1000px), (max-height: 480px)').matches ? '' : 'M工程日 ') + dateLabel(f.date);      // 狭い画面では「M工程日」を省いて帯を 1 段に
+const optDate = s => matchMedia(SMALL).matches ? s.replace(/ 出荷/, '') : s;   // スマホでは「出荷」を省いて幅を空ける
 function showBoot(r, stale) {
   S.files = r.files; S.staffList = r.staff;
   renderStaff();
   const sel = $('#date');
   if (!S.files.length) {
     put('#date', ''); S.fileId = null; S.data = null; paint.old = null;
-    $('#list').innerHTML = '<div class="empty">まだデータがありません<br><small>PC の「三重集積アプリ送り」でデータを送ってください</small></div>';
+    $('#list').innerHTML = '<div class="empty">まだデータがありません<br><small>「集積管理」スプレッドシートの「CSV貼付」シートにデータを入れてください</small></div>';
     return;
   }
-  put('#date', S.files.map(f => `<option value="${esc(f.id)}">${esc(optDate(f))}</option>`).join(''));
+  put('#date', S.files.map(f => `<option value="${esc(f.id)}">${esc(optDate(dateLabel(f.date)))}</option>`).join(''));
   const keep = S.picked && S.files.find(f => f.id === S.fileId);
   const id = keep ? S.fileId : (S.files.find(f => f.id === r.pick) || S.files[S.files.length - 1]).id;
   const moved = !!S.data && S.data.fileId !== id;
@@ -1544,63 +1505,16 @@ function showBoot(r, stale) {
 async function loadWork(id) {
   const w = S.work[id];
   if (w && Date.now() - w.t < 300000) return;
-  const n = S.work[id] = { t: Date.now(), map: w ? w.map : {}, gousei: w ? w.gousei : {}, shuseki: w ? w.shuseki : {} };
-  const part = (p, set) => p.then(r => { if (r) { set(r); if (S.fileId === id && S.data) render(); } });      // 3 つを同時に読み、届いたものから出す
+  S.work[id] = { t: Date.now(), map: w ? w.map : {} };
   try {
-    await Promise.all([
-      part(api('getWork', { ymd: id }), r => { if ((r.errors || []).length) console.warn(r.errors.join(' / ')); n.map = r.map || {}; }),
-      part(loadGousei(id), r => { n.gousei = r; }),
-      part(loadShuseki(id), r => { n.shuseki = r; }),
-    ]);
-  } catch (e) { n.t = Date.now() - 240000; console.warn(e.message); }   // 1 分後にもう一度
+    const r = await api('getWork', { ymd: id });
+    if ((r.errors || []).length) console.warn(r.errors.join(' / '));
+    S.work[id].map = r.map || {};
+    if (S.fileId === id && S.data) render();
+  } catch (e) { S.work[id].t = Date.now() - 240000; console.warn(e.message); }   // 1 分後にもう一度
 }
 
-/** 集中合成チェックの三重タブで完了しているもの（表示だけ）。向こうは 本社出荷日・菰野出荷日 ごとのリストなので両方を見る */
-const GOUSEI_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec';
-const wkey = (...a) => a.map(x => String(x == null ? '' : x).normalize('NFKC').toUpperCase().replace(/\s/g, '')).join('|');
-async function gouseiSheets(ymd) {
-  const j = await (await fetch(GOUSEI_URL + '?api=getFileData&ymd=' + ymd + '&t=' + Date.now(), { cache: 'no-store' })).json();
-  return (j.ok && j.result && j.result.sheets) || [];
-}
-async function loadGousei(id) {
-  const f = S.files.find(x => x.id === id); if (!f) return null;
-  const map = {};
-  try {
-    for (const sheets of await Promise.all([...new Set([f.ship, f.komo].filter(Boolean))].map(gouseiSheets))) {
-      sheets.filter(s => s.name === '三重').forEach(s => s.items.forEach(i => {
-        if (i.done) map[wkey(i.kigou, i.proj, i.plan)] = { src: '集中合成', staff: i.staff, at: i.doneAt, state: '済み' };
-      }));
-    }
-    return map;
-  } catch (e) { console.warn('集中合成: ' + e.message); return null; }
-}
-
-/** 集積チェックの三重工場の品目で完了しているもの（表示だけ）。M工程日・記号・納入場所・作成場所・3H が全部合うものだけ。向こうで行が分かれていて一部だけ完了なら「途中」 */
-const SHUSEKI_URL = 'https://script.google.com/macros/s/AKfycbxL_cQxHRe_oI_dwICOELAhAMQQnecp32L8icxqiRkIeroQJonetZijux4Y4K9g099lww/exec';
-const skey = (edi, i) => wkey(i.mDate, edi, i.place, String(i.maker || '').replace(/【[^】]*】$/, ''), i.h3 === '-' ? '' : i.h3);
-async function shusekiSheets(ymd) {
-  const j = await (await fetch(SHUSEKI_URL + '?api=getFileData&ymd=' + ymd + '&t=' + Date.now(), { cache: 'no-store' })).json();
-  return (j.ok && j.result && j.result.sheets) || [];
-}
-async function loadShuseki(id) {
-  const f = S.files.find(x => x.id === id); if (!f) return null;
-  const rows = {}, map = {};
-  try {
-    for (const sheets of await Promise.all([...new Set([f.ship, f.komo].filter(Boolean))].map(shusekiSheets))) {
-      sheets.forEach(s => s.items.forEach(i => {
-        if (i.factory !== '三重工場') return;
-        const k = skey(i.edi, i); (rows[k] = rows[k] || []).push(i);
-      }));
-    }
-    Object.keys(rows).forEach(k => {
-      const done = rows[k].filter(i => i.done).sort((a, b) => String(a.doneAt).localeCompare(String(b.doneAt))), last = done[done.length - 1];
-      if (last) map[k] = { src: '集積チェック', staff: last.staff, at: last.doneAt, state: done.length === rows[k].length ? '済み' : '途中' };
-    });
-    return map;
-  } catch (e) { console.warn('集積チェック: ' + e.message); return null; }
-}
-
-/** 近い日を先に読んでおく（日付を切り替えたときにすぐ出るように） */
+/** 近い出荷日を先に読んでおく（日付を切り替えたときにすぐ出るように） */
 async function prefetch(r) {
   if (prefetch.done === S.day) return; prefetch.done = S.day;
   const ids = r.files.map(f => f.id);
@@ -1612,12 +1526,10 @@ async function prefetch(r) {
   }
 }
 
-// タブの順は 集積.pdf のページ順。3H だけのタブは作らない（2026-12-22 ユーザー指定。品目の横の 3H の印は出す）
-const TAB_ORDER = ['柱頭柱脚', 'シグマ', 'XEVO', 'D', '大本', 'AC11', 'AC12', 'AH02', 'AI01', 'Skye', 'グラサ', 'B'];
-const TAB_LABEL = { D: 'DE・DD', '大本': '大本納品', B: 'B〜' };
-const tabLabel = n => TAB_LABEL[n] || n;
-const tabIx = n => { const i = TAB_ORDER.indexOf(n); return i < 0 ? 99 : i; };
-function buildSheets(list) { return list.slice().sort((a, b) => tabIx(a.name) - tabIx(b.name)); }
+// 集積しない印刷タグ（画面に出さない。2026-12-22 ユーザー指定「金物【AC/AD】 印刷タグ いらない 集積しないので」「印刷タグ未設定 AC/AD いらない」）
+const HIDE_TAGS = ['金物【AC/AD】', '印刷タグ未設定【AC/AD】'];
+function hiddenTag(t) { const n = hw(t).replace(/\s/g, '').toUpperCase(); return HIDE_TAGS.some(x => hw(x).toUpperCase() === n); }
+
 /** その日の保存中のものがあるか */
 const isBusy = id => Object.keys(S.busy).some(k => k.startsWith(id + '|'));
 window.appsGuard = () => !Object.keys(S.busy).length || (confirm('保存中のものがあります。終わる前に移ると、保存できたか分からなくなります。\n移りますか？') ? 'kiita' : false);   // 一覧からほかのアプリへ移る前
@@ -1639,10 +1551,10 @@ function afterWrite() { if (S.again && S.fileId && !isBusy(S.fileId)) { S.again 
 function setData(d, stale) {
   if (!d || d.fileId !== S.fileId) return;        // 途中で日付が変わった
   if (S.data && S.data.fileId === d.fileId && isBusy(d.fileId)) { if (!stale) S.again = true; return; }      // 同じ日の書き込み中は上書きせず、終わってから読み直す
-  d = { ...d, sheets: buildSheets(d.sheets) };
+  d = { ...d, sheets: d.sheets.map(s => ({ ...s, items: s.items.filter(i => !hiddenTag(i.tag)) })) };
   S.data = d; S.stale = !!stale; if (!stale) h3WaitCheck(d);
   if (!d.sheets.some(s => s.name === S.sheet)) {
-    const saved = localStorage.getItem('mie.sheet');
+    const saved = localStorage.getItem('shuseki.sheet');
     S.sheet = (d.sheets.find(s => s.name === saved) || d.sheets[0] || {}).name || null;
   }
   render();
@@ -1656,7 +1568,7 @@ function renderStaff() {
     + list.map(n => `<option>${esc(n)}</option>`).join('')
     + '<option value="__other">その他（名前を入力）</option>');
   $('#staff').value = S.staff;
-  $('#staff').classList.toggle('need', !S.staff); setTopH();
+  $('#staff').classList.toggle('need', !S.staff);
 }
 
 async function loadFile(silent, auto) {
@@ -1689,20 +1601,17 @@ function showError(e) {
 function curSheet() { return S.data && S.data.sheets.find(s => s.name === S.sheet); }
 
 // 納入場所の見出しを、上に固定した帯のすぐ下に貼りつける
-function setTopH() { document.querySelector('.top').style.top = -topHide() + 'px'; document.documentElement.style.setProperty('--toph', topH() + 'px'); }
+function setTopH() { document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px'); }
 window.addEventListener('resize', setTopH);
 
 // 選んだタブが横にはみ出して隠れていたら、見えるところまで送る（リストを切り替えたときだけ）
 function showTab() {
   const box = $('#tabs'), on = box.querySelector('.tab.on');
-  const now = S.fileId + '|' + S.sheet + [...box.children].map(e => e.querySelector('.up') ? e.querySelector('.up').textContent.length : 0);      // 「増N」が付いてタブが広がったときも送り直す
-  if (!on || showTab.last === now) { hashi(); return; }
-  const who = S.fileId + '|' + S.sheet, force = !showTab.last || showTab.who !== who;
-  showTab.last = now; showTab.who = who;
+  const now = S.sheet + [...box.children].map(e => e.querySelector('.up') ? e.querySelector('.up').textContent.length : 0);      // 「増N」が付いてタブが広がったときも送り直す
+  if (!on || showTab.last === now) return;
+  showTab.last = now;
   const b = box.getBoundingClientRect(), t = on.getBoundingClientRect();
-  const mid = (t.left + t.right) / 2;      // 自分で送って探している間は、数の印が変わっただけでは戻さない
-  if ((force || mid > b.left && mid < b.right) && (t.left < b.left + 22 || t.right > b.right - 22)) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
-  hashi();
+  if (t.left < b.left || t.right > b.right) box.scrollLeft += t.left - b.left - Math.max(0, (b.width - t.width) / 2);
 }
 
 /** 中身が変わったときだけ入れかえる */
@@ -1721,7 +1630,7 @@ function holdPlace() {
   const view = [S.fileId, S.sheet, S.onlyTodo, S.factory, S.maker, S.q].join('\n'), same = holdPlace.view === view;
   holdPlace.view = view;
   if (!same || window.scrollY < 4) return () => {};
-  const top = topH(), rows = [];
+  const top = $('.top').offsetHeight, rows = [];
   for (const e of document.querySelectorAll('#list .item')) {
     const b = e.getBoundingClientRect();
     if (b.top > window.innerHeight) break;
@@ -1734,33 +1643,31 @@ function holdPlace() {
 }
 
 // ===== 上のタブ（2026-12-29。集中合成チェックと同じ形）。数はどこでも「残りの件数」、終わったら ✓、もともと無いときは － =====
+/** 4 つとも 1 画面に入るように、同じ所は小さく・違う所は大きく（全工場【本社】→ 全工場 本社、菰野（岡山）→ 菰野 岡山） */
+function tabName(name) {
+  const m = /^(.+?)[【（(](.+?)[】）)]$/.exec(name.trim());
+  if (!m) return `<b>${esc(name.trim())}</b>`;
+  return /^全/.test(m[1]) ? `<small>${esc(m[1])}</small><b>${esc(hw(m[2]))}</b>` : `<b>${esc(m[1])}</b><small>${esc(m[2])}</small>`;
+}
 function tabHtml(s) {
   const done = s.items.filter(i => i.done).length, all = s.items.length, fin = all && done === all, on = s.name === S.sheet;
-  return `<button class="tab${on ? ' on' : ''}${fin ? ' alldone' : ''}" data-sheet="${esc(s.name)}"${on ? ' aria-current="true"' : ''}${colorStyle(sheetColor(s.name))}><b>${esc(tabLabel(s.name))}</b><span class="t2"><span class="cnt">${fin ? '✓<small> 完了</small>' : all ? `<small>残り </small>${all - done}` : '－'}</span>${grewTab(s)}</span></button>`;
+  return `<button class="tab${on ? ' on' : ''}${fin ? ' alldone' : ''}" data-sheet="${esc(s.name)}" title="${esc(s.name.trim())}"${on ? ' aria-current="true"' : ''}${colorStyle(sheetColor(s.name))}><span class="tl">${tabName(s.name)}</span><span class="t2"><span class="cnt">${fin ? '✓<small> 完了</small>' : all ? `<small>残り </small>${all - done}` : '－'}</span>${grewTab(s)}</span></button>`;
 }
-/** 納入場所（Skye は邸名）のボタン。色は選んでいるリストと同じ */
-function facHtml(f, sh, chipOf) {
-  const its = sh.items.filter(i => !f || chipOf(i) === f), n = its.filter(i => !i.done).length, on = S.factory === f;
-  return `<button class="fb${on ? ' on' : ''}${n ? '' : ' fin'}" data-factory="${esc(f)}"${on ? ' aria-current="true"' : ''}${colorStyle(sheetColor(sh.name))}><b>${f ? esc(f) : 'すべて'}</b><span class="n">${n || '✓'}</span></button>`;
+function facHtml(f, sh) {
+  const its = sh.items.filter(i => !f || i.factory === f), n = its.filter(i => !i.done).length, on = S.factory === f;
+  return `<button class="fb${on ? ' on' : ''}${its.length && !n ? ' fin' : ''}" data-factory="${esc(f)}"${on ? ' aria-current="true"' : ''}${colorStyle(colorOf(FACTORY_COLORS, f))}><b>${f ? esc(f) : 'すべて'}</b><span class="n">${n || (its.length ? '✓' : '－')}</span></button>`;
 }
-/** 進み具合。PC は字だけ（v1）、スマホは納入場所（邸名）を選ぶボタンを兼ねる（v2。場所が 2 つ以上のとき） */
-function progHtml(done, all, byTei) {
-  const nokori = all && done === all ? '✓ 完了' : `残り<b>${all - done}</b>件`;
-  return `<span class="v1"><span class="p1">${S.factory ? `<b>${esc(S.factory)}</b>` : '<span class="pp">完了</span>'}<span>${done}/${all}</span></span><span class="p2">${nokori}</span></span>`
-    + `<span class="v2"><span class="p1">${S.factory ? `<b>${esc(S.factory)}</b>` : `<b>${byTei ? '邸名' : '納入場所'}</b>`}</span><span class="p2">${nokori.replace('件', '')} <i>${done}/${all}</i></span></span>`;
+/** 進み具合。工場を選んでいるときは、その工場の分だと分かるように名前を出す */
+function progHtml(done, all) {
+  return `<span class="p1">${S.factory ? `<b>${esc(S.factory.replace(/工場$/, ''))}</b>` : '<span class="pp">完了</span>'}<span>${done}/${all}</span></span><span class="p2">${all && done === all ? '✓ 完了' : `残り<b>${all - done}</b>件`}</span>`;
 }
-/** 納入場所（邸名）の一覧の出し入れ（スマホだけ。PC は並べて出したまま） */
-function setBasho(on) { const b = document.querySelector('.filterbar'); b.classList.toggle('open', on); $('#factories').style.maxHeight = on ? Math.max(150, innerHeight - b.getBoundingClientRect().bottom - 8) + 'px' : ''; $('#pbtn').setAttribute('aria-expanded', on); }
-document.addEventListener('click', e => {
-  const open = document.querySelector('.filterbar').classList.contains('open');
-  if (e.target.closest('#pbtn')) { if (matchMedia(SMALL).matches) setBasho(!open); return; }
-  if (open && (e.target.closest('.fb') || !e.target.closest('#factories'))) setBasho(false);
-});
-document.querySelector('.filterbar').addEventListener('click', () => { });      // iPhone は、受け手の無い所を押しても合図を出さないことがある
-document.addEventListener('keydown', e => { if (e.key === 'Escape') setBasho(false); });
-/** 上に固定した帯の見えている高さ。たてのスマホで表を送っている間は、日付と担当者の段をしまう（担当者を選ぶ前はしまわない） */
-function topHide() { return S.staff && matchMedia('(max-width: 640px) and (min-height: 481px), (max-width: 479px)').matches ? document.querySelector('.top header').offsetHeight : 0; }
-function topH() { return document.querySelector('.top').offsetHeight - topHide(); }
+/** 工場が多くて横にはみ出すときは、選んだ工場が見える所まで送る（選び直したときだけ） */
+function showFac() {
+  const b = $('#factories'), on = b.querySelector('.on'), now = S.sheet + '|' + S.factory;
+  if (!on || showFac.last === now) return;
+  showFac.last = now;
+  b.scrollLeft = on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2;
+}
 /** 検索の欄の出し入れ。閉じたら言葉も消す（しぼったままの表を全部と思わないように） */
 function setFind(on) {
   document.querySelector('.filters').classList.toggle('finding', on);
@@ -1774,36 +1681,27 @@ function toggleFind() {
   clearTimeout(S.qt); $('#q').value = ''; $('#q').blur();
   if (S.q) { S.q = ''; render(); }
 }
-/** 画面を回したときは、選んだタブが見える所まで送り直す（高さだけの変化＝文字入力の欄などでは動かさない） */
-const muki = () => innerWidth + '|' + matchMedia('(max-height: 480px) and (min-width: 480px)').matches;
-let lastW = muki();
-window.addEventListener('resize', () => { if (muki() === lastW) return; lastW = muki(); showTab.last = ''; requestAnimationFrame(showTab); });
-/** タブが右・左にまだあるときだけ、端に › ‹ を出す */
-function hashi() { const b = $('#tabs'), c = document.querySelector('.listbar').classList, m = b.scrollWidth - b.clientWidth; c.toggle('hl', m > 2 && b.scrollLeft > 2); c.toggle('hr', m > 2 && b.scrollLeft < m - 2); }
-$('#tabs').addEventListener('scroll', hashi, { passive: true });
-window.addEventListener('resize', () => requestAnimationFrame(hashi));
 function render() {
   const d = S.data; if (!d || !$('#scanner').hidden) return;      // QR読取の裏では描かない（閉じたときに描く）
   const hold = holdPlace();
   requestAnimationFrame(setTopH);
   keepRedo(d);
   put('#tabs', d.sheets.map(tabHtml).join(''));
-  { const c = sheetColor(S.sheet || ''); document.documentElement.style.setProperty('--lk', c ? c[2].replace(/[0-9a-f]{2}/gi, h => Math.round(parseInt(h, 16) * .84).toString(16).padStart(2, '0')) : 'var(--accent)'); document.documentElement.style.setProperty('--lb', c ? c[1] : '#e4e9f1'); }
+  { const c = sheetColor(S.sheet || ''); document.querySelector('.listbar').style.setProperty('--lk', c ? `color-mix(in srgb, ${c[2]} 84%, #000)` : 'var(--accent)'); }
 
   requestAnimationFrame(showTab);
   const sh = curSheet();
   if (!sh) { paint(['<div class="empty">チェックできるシートがありません</div>']); return; }
 
-  const byTei = sh.name === 'Skye' && sh.items.some(i => i.tei);      // Skye は納入場所の代わりに邸名で切り替える
-  const chipOf = i => byTei ? (i.tei || '（邸名なし）') : placeOf(i);
-  const places = [...new Set(sh.items.map(chipOf))].sort(byTei ? (a, b) => a.localeCompare(b, 'ja', { numeric: true }) : placeCmp(sh.name));
-  if (S.factory && !places.includes(S.factory)) S.factory = '';
-  put('#factories', places.length < 2 ? '' : ['', ...places].map(f => facHtml(f, sh, chipOf)).join(''));      // 1 つしか無いときは選ぶ意味が無いので出さない
-  { const c = document.querySelector('.filters').classList, many = places.length > 1; c.toggle('bs', many); c.toggle('sel', !!S.factory); $('#factories').classList.toggle('teis', byTei); $('#pbtn').disabled = !many; if (!many) setBasho(false); }
-  // 進み具合は、選んだ納入場所（邸名）の分で出す
-  const base = S.factory ? sh.items.filter(i => chipOf(i) === S.factory) : sh.items, done = base.filter(i => i.done).length, all = base.length;
+  const factories = [...new Set(sh.items.map(i => i.factory).filter(Boolean))];
+  if (S.factory && !factories.includes(S.factory)) S.factory = '';
+  if (factories.length < 2) { put('#factories', ''); showFac.last = ''; }      // 1 つしか無いときは選ぶ意味が無いので出さない
+  else { put('#factories', ['', ...factories].map(f => facHtml(f, sh)).join('')); requestAnimationFrame(showFac); }
+
+  // 進み具合は、選んだ工場の分で出す
+  const base = S.factory ? sh.items.filter(i => i.factory === S.factory) : sh.items, done = base.filter(i => i.done).length, all = base.length;
   $('#pfill').style.width = all ? (done / all * 100) + '%' : '0';
-  put('#ptxt', progHtml(done, all, byTei));
+  put('#ptxt', progHtml(done, all));
   const makers = [...new Set(sh.items.map(i => i.maker).filter(Boolean))].sort();
   if (S.maker && !makers.includes(S.maker)) S.maker = '';
   put('#maker', '<option value="">作成場所</option>'
@@ -1814,9 +1712,9 @@ function render() {
   const nq = s => String(s || '').normalize('NFKC').toUpperCase().replace(/\s+/g, ''), q = nq(S.q);      // 全角で打っても探せるように
   const items = sh.items.filter(i =>
     (!S.onlyTodo || !i.done || grew(i) || S.recent[key(i)]) &&
-    (!S.factory || chipOf(i) === S.factory) &&
+    (!S.factory || i.factory === S.factory) &&
     (!S.maker || i.maker === S.maker) &&
-    (!q || nq(i.edi + i.place + i.tag + (i.alt || '') + (i.tei || '')).includes(q)));
+    (!q || nq(i.edi + i.place + i.tag).includes(q)));
 
   if (!items.length) {
     const msg = all && done === all ? (S.factory ? `🎉 ${esc(S.factory)} はすべて完了しました` : '🎉 このシートはすべて完了しました') : '該当する品目はありません';
@@ -1824,57 +1722,51 @@ function render() {
     return;
   }
 
-  // 納入場所ごとにまとめる（集積.pdf のページと同じ）。AC11・AC12・AH02・AI01 は判定（シグマ／XEVO）でも分ける
-  const byHan = ['AC11', 'AC12', 'AH02', 'AI01'].includes(sh.name);
-  const groupOf = i => (byTei ? chipOf(i) + '|' : '') + placeOf(i) + (byHan ? '|' + i.han : '');
+  // 印刷タグごとにまとめる（2026-12-21 ユーザー指定）。タグの無いもの（-）は最後
+  const tagOf = i => (i.tag && i.tag !== '-' && i.tag !== '－') ? String(i.tag).trim() : '';
+  // 菰野（岡山）だけは 作成場所ごと（2026-12-22 ユーザー指定）
+  const byMaker = !!sh.dateName;
+  // L を含む作成場所（L+曲げ など）は「L」ひとつにまとめる。L+コーワ だけは別（2026-12-22 ユーザー指定）
+  const makerOf = i => { const m = String(i.maker || '').trim(); return /L/i.test(hw(m)) && !/コーワ/.test(m.normalize('NFKC')) ? 'L' : m; };
+  const groupOf = i => byMaker ? makerOf(i) : tagOf(i);
+  // 同じ印刷タグでも工場が違えば別のまとまりにする（2026-12-22 ユーザー指定「工場違ったら分けて」）
+  const facOf = i => String(i.factory || '').trim();
   const groups = [];
   items.forEach(i => {
-    const k = groupOf(i);
-    let g = groups.find(x => x.k === k);
-    if (!g) groups.push(g = { k, tei: byTei ? chipOf(i) : '', place: placeOf(i), han: i.han, items: [] });
-    g.items.push(i);
+    const g = groupOf(i), f = facOf(i);
+    let grp = groups.find(x => x.k === g && x.f === f);
+    if (!grp) groups.push(grp = { k: g, f, items: [] });
+    grp.items.push(i);
   });
-  const pc = placeCmp(sh.name), hanIx = h => sh.name === 'AH02' ? (h === 'シグマ' ? 0 : 1) : (h === 'XEVO' ? 0 : 1);
-  groups.sort((a, b) => places.indexOf(a.tei) - places.indexOf(b.tei) || pc(a.place, b.place) || hanIx(a.han) - hanIx(b.han));
-  const bySym = (a, b) => ediText(a.edi).localeCompare(ediText(b.edi), 'ja') || (a.maker || '').localeCompare(b.maker || '', 'ja');
+  groups.sort((a, b) => !a.k - !b.k || a.k.localeCompare(b.k, 'ja', { numeric: true }) || a.f.localeCompare(b.f, 'ja'));
+  // 帯の中は 納入場所 → 工場 → M工程日 の順（同じ納入場所が並ぶように）
+  const byPFM = (a, b) => nz(a.place).localeCompare(nz(b.place), 'ja', { numeric: true }) || (a.factory || '').localeCompare(b.factory || '', 'ja') || nd(a.mDate).localeCompare(nd(b.mDate), 'ja', { numeric: true });
   paint([`<div>${staleBar()}${grewBar(items)}</div>`].concat(groups.map(g => {
-    const all = sh.items.filter(i => groupOf(i) === g.k && (!S.maker || i.maker === S.maker));
-    const rest = all.filter(i => !i.done).length;
-    const peers = [...new Set(all.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
-    const hans = [...new Set(all.map(i => i.han))];
-    const head = `<div class="ghead"${colorStyle(sheetColor(byHan ? g.han : sh.name))}>`
-      + `<span class="gplace${g.tei ? ' gtei' : ''}">${esc(g.tei || g.place)}</span>`
-      + (g.tei ? `<span class="gfac">${esc(g.place)}</span>` : hans.map(h => `<span class="gfac">${esc(h)}</span>`).join(''))
-      + `<span class="grest">${rest ? '残り ' + rest : '✓ 完了'}</span></div>`;
-    return `<section class="group">${head}${g.items.slice().sort(bySym).map(i => itemHtml(i, peers)).join('')}</section>`;
+    const allInGroup = sh.items.filter(i => groupOf(i) === g.k && facOf(i) === g.f && (!S.maker || i.maker === S.maker));
+    const rest = allInGroup.filter(i => !i.done).length, one = allInGroup.filter(isFirst).length;
+    const peers = [...new Set(allInGroup.map(i => ediText(i.edi)))];   // 完了済みも含め、同じ見出しの記号と比べる
+    const facs = [...new Set(allInGroup.map(i => i.factory).filter(Boolean))];
+    const mds = [...new Set(allInGroup.map(i => i.mDate).filter(Boolean))].sort((a, b) => nd(a).localeCompare(nd(b), 'ja', { numeric: true }));
+    const show = { factory: facs.length > 1, mDate: mds.length > 1, maker: !byMaker || allInGroup.some(i => String(i.maker || '').trim() !== g.k), tag: byMaker };     // 帯に書けないもの（2 つ以上あるもの）は品目ごとに出す
+    const head = `<div class="ghead"${facs.length === 1 ? colorStyle(colorOf(FACTORY_COLORS, facs[0])) : ''}>`
+      + `<span class="gplace">${esc(g.k || (byMaker ? '（作成場所なし）' : '（印刷タグなし）'))}</span>`
+      + facs.map(f => `<span class="gfac"${colorStyle(colorOf(FACTORY_COLORS, f))}>${esc(f)}</span>`).join('')
+      + (sh.komoFor && g.f === sh.komoFor && allInGroup.some(i => i.komoDay) ? `<span class="gsub komo">菰野出荷日 ${esc(dateLabel(S.fileId).replace(/\(.*/, ''))}</span>` : '')   // 全工場【３工場】の奈良だけ（2026-12-23 ユーザー指定）
+      + (mds.length ? `<span class="gsub">M工程日 ${mds.map(m => esc(shortDate(m))).join('・')}</span>` : '')
+      + `<span class="grest">${rest ? '残り ' + rest + (one ? `<span class="lg">（1回目済 ${one}）</span>` : '') : '✓ 完了'}</span></div>`;
+    return `<section class="group">${head}${g.items.slice().sort(byPFM).map(i => itemHtml(i, peers, show)).join('')}</section>`;
   }), foot())); hold();
 }
 
-// ===== 納入場所の並び（集積.pdf のページ順。scripts\mie_shuseki_sort.ps1 と同じ）。表に無いものは同じ頭の後ろ =====
-const PLACE_ORDER = {
-  '柱頭柱脚': 'AE01 AE06 AE09 AE10 AD07 AD09 AD10 AE08 AE04',
-  'シグマ': 'AF05 AF01 AG03 AH03 AH09 AH10 AH04 AH05 AH06 AH07 AH11 AI06 AI10 AI13 AI08 AI09 AI14 AI12',
-  'XEVO': 'AH03 AH09 AH10 AH04 AH05 AH06 AH07 AH11 AF05 AF01 AG03 AI06 AI10 AI13 AI08 AI09 AI14 AI12',
-  'D': 'DE07 DD05 DD07', '大本': 'DD13 DD15 DC12 DE12',
-  'Skye': 'DD13 DC12 AI08 DE07 AI12 BB03 AI01 AH04 AI06 AI13 AC11 AF13',
-};
-const placeOf = i => String(i.place || '').trim() || '（納入場所なし）';
-function placeCmp(tab) {
-  const o = (PLACE_ORDER[tab] || '').split(' ').filter(Boolean);
-  const ix = p => {
-    const k = String(p).slice(0, 4), i = o.indexOf(k); if (i >= 0) return i;
-    const same = o.map((x, n) => x.slice(0, 2) === k.slice(0, 2) ? n : -1).filter(n => n >= 0);
-    return same.length ? same[same.length - 1] + 0.5 : 900;
-  };
-  return (a, b) => ix(a) - ix(b) || String(a).localeCompare(String(b), 'ja', { numeric: true });
-}
-// ===== 色分け（タブと見出しの帯） =====
-const TAB_COLORS = [['柱頭柱脚', '#eadfcf', '#8a6233'], ['シグマ', '#cfe3fb', '#2f6fc0'], ['XEVO', '#cdeec6', '#3f9a3a'], ['D', '#ffd8b0', '#c9620b'], ['大本', '#ffd9e8', '#b93d72'],
-  ['Skye', '#c8f0ec', '#1a8c80'], ['A', '#e6d8f7', '#7d4fb8'], ['B', '#e6e8ec', '#5b6472'], ['グラサ', '#fff4c7', '#8f7015']];
+// ===== 色分け（2026-12-20 ユーザー指定：集中合成チェックと同じ色） =====
+const FACTORY_COLORS = [['三重', '#fff4c7', '#b8962e'], ['奈良', '#ffd8b0', '#e07a1a'], ['岡山', '#cdeec6', '#3f9a3a'], ['九州', '#cfe3fb', '#2f6fc0'],
+  ['東北', '#ffffff', '#6b7280'], ['二宮', '#ffd9e8', '#d6558b'], ['竜ケ崎', '#e6d8f7', '#7d4fb8'], ['竜ヶ崎', '#e6d8f7', '#7d4fb8']];
+const PLACE_COLORS = [['本社', '#ffd6d1', '#c8392b'], ['3工場', '#c8f0ec', '#1a8c80'], ['菰野', '#eadfcf', '#8a6233']];
 const hw = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
-function colorOf(list, name) { const n = hw(name); return n && list.find(x => n.startsWith(x[0])); }
+function colorOf(list, name) { const n = hw(name); return n && list.find(x => n.includes(x[0])); }
 function colorStyle(c) { return c ? ` style="--bg:${c[1]};--dk:${c[2]}"` : ''; }
-const sheetColor = name => colorOf(TAB_COLORS, name);
+// リストのタブ：奈良工場・菰野（岡山）などは工場の色、全工場【本社】・全工場【３工場】は 本社／3工場 の色
+const sheetColor = name => colorOf(FACTORY_COLORS, name) || colorOf(PLACE_COLORS, name);
 
 // ===== 記号の見間違い対策 =====
 // 記号を 文字・数字・記号 のかたまりに分ける（例 P 4.5X 27X 129-D 2108 → P|4.5|X|27|X|129|-|D|2108）
@@ -1918,14 +1810,34 @@ function ediHtml(edi, peers) {
   return out;
 }
 
-/** ほかのアプリの記録（レーザー・溶接・集中合成・集積チェック）。表示だけで、完了のチェックや残りの数には入れない */
+/**
+ * 同じ品目がほかのタブで完了していたら「○○ 日時 済み」と出す（2026-12-22 ユーザー指定）。
+ * 開いている日の中にある分は、押した直後でも合うように画面のデータを見る。ほかの日の分はサーバーが返した other を使う。
+ */
+/** 開いている日の品目をキーで引く表（リストが入れ替わったときだけ作り直す） */
+function byKey() {
+  if (byKey.d !== S.data) { byKey.d = S.data; byKey.m = new Map(); S.data.sheets.forEach(s => s.items.forEach(x => { if (!byKey.m.has(x.key)) byKey.m.set(x.key, x); })); }
+  return byKey.m;
+}
+function otherDone(i) {
+  const p = String(i.key || '').split('|');
+  if (p.length < 3 || !S.data) return [];
+  const here = [], seen = new Set([p[1]]);
+  S.data.sheets.forEach(s => {
+    if (s.name === p[1]) return;
+    const k = [p[0], s.name, ...p.slice(2)].join('|'), o = byKey().get(k);
+    if (!o) return;
+    seen.add(s.name);
+    if (o.done) here.push({ list: s.name, doneAt: o.doneAt, staff: o.staff });
+  });
+  return here.concat((i.other || []).filter(o => !seen.has(o.list)));
+}
 function otherHtml(i) {
-  const k = S.work[S.fileId] || {}, g = (k.gousei || {})[wkey(i.edi, i.place + i.tag + i.maker, i.mDate)];
-  const h = [i.edi].concat(String(i.alt || '').split('|')).filter(Boolean).map(e => (k.shuseki || {})[skey(e, i)]).find(Boolean);
-  const w = ((k.map || {})[i.key] || []).concat(g ? [g] : [], h ? [h] : []);
-  if (!w.length) return '';
+  const o = otherDone(i), w = ((S.work[S.fileId] || {}).map || {})[i.key] || [];
+  if (!o.length && !w.length) return '';
   const at = s => { const m = String(s || '').match(/^\d{4}\/(\d{1,2}\/\d{1,2})\s+(\d{1,2}:\d{2})/); return m ? m[1] + ' ' + m[2] : String(s || ''); };
-  return `<div class="otherdone">${w.map(x => `<span class="${x.state === '済み' ? 'work' : 'part'}">${[x.src, x.staff, at(x.at), x.state].filter(Boolean).map(esc).join('　')}</span>`).join('')}</div>`;
+  return `<div class="otherdone">${o.map(x => `<span>${[x.list.trim(), x.staff, at(x.doneAt), '済み'].filter(Boolean).map(esc).join('　')}</span>`).join('')}${
+    w.map(x => `<span class="${x.state === '済み' ? 'work' : 'part'}">${[x.src, x.staff, at(x.at), x.state].filter(Boolean).map(esc).join('　')}</span>`).join('')}</div>`;
 }
 
 // 図面（2026-12-22 ユーザー指定）：社内ネットワークの中だけで、共有フォルダの図面を直接見る。窓口は PC「LASER」の 図面サーバー.ps1
@@ -1963,22 +1875,25 @@ function itemHtml(i, peers, show) {
   const has3h = i.h3 && i.h3 !== '-' && i.h3 !== '－';
   show = show || {};
   const meta = [
-    show.place && i.place && `<span class="place"><span class="k">納入</span>${esc(i.place)}</span>`,
-    i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
-    i.tag && i.tag !== '-' && i.tag !== '－' && `<span><span class="k">タグ</span>${esc(i.tag)}</span>`,
+    show.factory && i.factory && `<span class="fac"${colorStyle(colorOf(FACTORY_COLORS, i.factory))}>${esc(i.factory)}</span>`,
+    i.place && `<span class="place"><span class="k">納入</span>${esc(i.place)}</span>`,
+    show.mDate && i.mDate && `<span><span class="k">M工程日</span>${esc(shortDate(i.mDate))}</span>`,
+    show.maker && i.maker && `<span><span class="k">作成</span>${esc(i.maker)}</span>`,
+    show.tag && i.tag && i.tag !== '-' && i.tag !== '－' && `<span><span class="k">タグ</span>${esc(i.tag)}</span>`,
   ].filter(Boolean).join('');
-  const doneinfo = i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '';
+  const doneinfo = firstHtml(i) + (i.done ? `<div class="doneinfo">✓ 完了${i.doneAt ? '　' + esc(i.doneAt) : ''}${i.staff ? '　' + esc(i.staff) : ''}</div>` : '');
   const note = i.note ? `<div class="notetxt">備考：${esc(i.note)}</div>` : '';
-  return `<div class="item${i.done ? ' done' : ''}${grew(i) ? ' grown' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-key="${esc(i.key)}">
-    <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : '完了にする'}">${CHECK_SVG}</button>
+  const sh = curSheet();
+  return `<div class="item${i.done ? ' done' : ''}${grew(i) ? ' grown' : ''}${isFirst(i) ? ' first' : ''}${S.busy[key(i)] ? ' busy' : ''}" data-key="${esc(i.key)}">
+    <button class="chk" data-act="toggle" aria-label="${i.done ? '完了を取り消す' : i.dbl ? (i.at1 ? '2回目のチェックを付ける' : '1回目のチェックを付ける') : '完了にする'}">${CHECK_SVG}</button>
     <div class="main"><div class="edi">${ediHtml(i.edi, peers || [])}${has3h ? `<span class="b3h">${/3H/i.test(i.h3) ? esc(i.h3) : '3H ' + esc(i.h3)}</span>` : ''} ${zumenHtml(i)}</div><div class="meta">${meta}</div>${doneinfo}${grewHtml(i)}${note}</div>
-    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div><button class="notebtn" data-act="note">備考</button></div>${otherHtml(i)}${is3H(i) ? h3RecHtml([i.edi, i.alt].filter(Boolean).join('|'), i.mDate, i.place) : ''}
+    <div class="right"><div class="qty">${esc(i.qty)}<small>枚</small></div>${sh.hasNote ? '<button class="notebtn" data-act="note">備考</button>' : ''}</div>${otherHtml(i)}${is3H(i) ? h3RecHtml(i.edi, i.mDate, i.place) : ''}
   </div>`;
 }
 
 function staleBar() {
-  const f = S.files.find(x => x.id === S.fileId);
-  return (f && f.ship ? `<div class="datebar">M工程日 <b>${esc(dateLabel(S.fileId))}</b> ／ 本社出荷日 <b>${esc(dateLabel(f.ship))}</b></div>` : '')
+  const n = (curSheet() || {}).dateName;         // 菰野（岡山）は 菰野出荷日 で分けている（2026-12-22 ユーザー指定）
+  return (n ? `<div class="datebar">${esc(n)}　<b>${esc(dateLabel(S.fileId).replace(' 出荷', ''))}</b></div>` : '')
     + (!S.stale ? '' : `<div class="stale">${S.stale === 'ng' ? `最新を読めていません（${esc(S.data.loadedAt)} の内容）。↻ で読み直してください` : '前回の内容を表示中・最新を読み込んでいます…'}</div>`);
 }
 
@@ -1995,6 +1910,14 @@ function findItem(sheet, k) {
 }
 const itemOf = m => findItem(m.sheet, m.key);
 
+// ===== 二重チェック（菰野（岡山）だけ。2026-12-26 ユーザー指定。集中合成チェックの菰野と同じ決まり。置き場照合は無し）=====
+// i.dbl … 対象の品目、i.at1／i.staff1 … 1 回目の時刻と担当者。1 回目と違う担当者が 2 回目を付けると完了
+const isFirst = i => !!(i.dbl && i.at1 && !i.done);
+const sameAsFirst = i => { const n = s => String(s || '').replace(/[\s　]/g, ''); return n(i.staff1) === n(S.staff); };
+const myFirst = i => isFirst(i) && sameAsFirst(i);      // 自分が 1 回目を付けた品目（2 回目は付けられない）
+const shortAt = s => { const m = String(s || '').match(/^\d{4}\/(\d{1,2}\/\d{1,2})\s+(\d{1,2}:\d{2})/); return m ? m[1] + ' ' + m[2] : String(s || ''); };   // 2026/12/24 15:08:30 → 12/24 15:08
+const firstHtml = i => i.dbl && i.at1 ? `<div class="firstinfo">1回目 ${esc(shortAt(i.at1))}　${esc(i.staff1)}${i.done ? '' : '<span class="lg">　2回目は別の担当者</span>'}</div>` : '';
+
 // ===== 社内 Wi-Fi につながっていないとき =====
 // 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（チェックや記録は携帯の電波でもできる）。2026-12-28 ユーザー指定
 // 携帯の電波・圏外と分かるのは Android だけ。iPhone は圏外のときだけ分かる
@@ -2010,7 +1933,7 @@ document.addEventListener('click', e => {      // 一覧の「図面」：開け
 // ===== 3H の図面確認（2026-12-28 ユーザー指定）=====
 // 3H の品目は、図面を開くまでチェックを付けられない。社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのままチェックできる（「そのままチェック入れたい」）
 // 確認したことは、スプレッドシート「3H図面確認の記録」にも 1 行残す。レーザーのQR記録・溶接QR と同じ仕組み
-const H3_APP = '三重', H3_KEY = 'mie.h3', H3_LOG = 'mie.h3log';
+const H3_APP = '集積', H3_KEY = 'shuseki.h3', H3_LOG = 'shuseki.h3log';
 const H3LOG_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec';
 let H3 = null;      // いま出している窓 { items, res, seen, miss, raw }
 /** 品目（ほかの日から探した候補には 3H の欄が無いことがあるので、キーと札でも見る） */
@@ -2129,7 +2052,7 @@ const h3Bad = (a, b) => a[0] === b[0] && !!((a[1] && b[1] && a[1] !== b[1]) || (
 const h3K = (sym, md) => h3P(sym)[0] + '|' + h3N(md).replace(/\/0/g, '/');
 // この端末で確かめた分は、送り終わる前からすぐ出す（受け口の返事と同じ並び：日時・名前・アプリ・記号・M工程日・図面・納入場所）
 const h3Row = x => { const f = String(x.text || '').split(','), d = new Date(x.t), p = n => String(n).padStart(2, '0');
-  return [d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), x.w, '三重', f[0], f[4], x.z, f[3], x.id, x.keep]; };
+  return [d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), x.w, '集積', f[0], f[4], x.z, f[3], x.id, x.keep]; };
 let h3Mine = h3Q().filter(x => x && x.text && x.z !== 5).map(h3Row), h3Off = h3Q().filter(x => x && x.text && x.z === 5).map(h3Row);
 /** この端末で取り消した記録か（表から消し終わる前や、消す前の一覧が届いたときのため）。取り消しの後に付け直したものは出す。比べ方は受け口と同じ */
 const h3Dead = r => r[2] === H3_APP && h3Off.some(o => {
@@ -2197,18 +2120,21 @@ function nextGrew() {
   const e = all.find((x, n) => n > at && up(x)) || all.find(up); if (!e) return;
   nextGrew.k = e.dataset.key; nextGrew.l = keys;
   const h = e.closest('section').querySelector('.ghead,.thead');      // 上に貼りつく見出しに隠れない所へ
-  window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - topH() - (h ? h.offsetHeight : 0) - 6));
+  window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - document.querySelector('.top').offsetHeight - (h ? h.offsetHeight : 0) - 6));
 }
 // ===== 操作 =====
 /** 完了 / 取り消しを保存（タップと QR の共通処理）。成功したら true */
 async function setItemDone(sheet, it, to) {
   const k = key(it), fid = S.fileId, data = S.data, staff = S.staff; if (S.busy[k]) return false;
-  const prev = Object.assign({}, it);
-  Object.assign(it, { done: to, status: to ? '完了' : '未完了', doneAt: to ? nowStr() : '', doneQty: '' });
-  if (to && !it.staff) it.staff = staff;
+  const prev = Object.assign({}, it), first = !!it.dbl && !it.done && (to ? !it.at1 : true);      // first … 二重チェックの 1 回目を付ける／取り消す
+  if (first) Object.assign(it, { at1: to ? nowStr() : '', staff1: to ? staff : '' });
+  else {
+    Object.assign(it, { done: to, status: to ? '完了' : '未完了', doneAt: to ? nowStr() : '', doneQty: '' });
+    if (to && !it.staff) it.staff = staff;
+  }
   S.busy[k] = true; S.recent[k] = true; render();
   try {
-    const upd = await api('setDone', { key: it.key, fileId: fid, sheet: sheet, row: it.row, edi: it.edi, qty: it.qty, done: to, staff: staff });
+    const upd = await api('setDone', { key: it.key, fileId: fid, sheet: sheet, row: it.row, edi: it.edi, qty: it.qty, done: to, staff: staff, first });
     Object.assign(it, upd); wroteRec(fid, it.key, upd);
     h3WaitSet(it.key); if (!to && h3Has(prev)) h3Undo(it);      // 3H の図面確認の記録も消す
     cacheSave('d' + fid, S.data && S.data.fileId === fid ? S.data : data);      // 途中で日付を変えても、その日の控えへ
@@ -2216,7 +2142,7 @@ async function setItemDone(sheet, it, to) {
     return true;
   } catch (e) {
     if (!to && h3Has(prev) && /分かりません/.test((e && e.message) || '')) h3WaitSet(it.key, [it.key, fid, !!prev.dbl && !prev.done, Date.now()]);      // 返事だけ届かなかったのかもしれない
-    Object.assign(it, prev); S.again = true;
+    Object.assign(it, prev); S.again = true; setItemDone.msg = (e && e.message) || '';
     toast(`「${(it.edi || it.prod || '').trim()}」${(e && e.message) || '保存できませんでした'}`, true);
     return false;
   } finally {
@@ -2229,8 +2155,9 @@ async function toggle(ik) {
   if (!it) return;
   if (S.busy[key(it)]) { toast('保存中です。少し待ってから押してください', true); return; }
   if (!S.staff) { toast('先に上の「担当者？」で名前を選んでください', true); $('#staff').focus(); return; }
-  const to = !it.done;
-  if (!to && !confirm(`「${it.edi.trim()}」の完了を取り消しますか？`)) return;
+  const mine = myFirst(it), to = !it.done && !mine, name = it.edi.trim();
+  if (!to && !confirm(mine ? `「${name}」の1回目は ${it.staff1} が付けています。\n2回目は別の担当者が付けてください。\n\n1回目を取り消しますか？`      // 本人は 2 回目にできないので、取り消しだけ聞く
+    : it.dbl && it.at1 ? `「${name}」の2回目を取り消しますか？\n（1回目だけの状態に戻ります）` : `「${name}」の完了を取り消しますか？`)) return;
   if (!to || !is3H(it)) { await setItemDone(S.sheet, it, to); return; }
   const sheet = S.sheet, was = it.at1 || '', n = String(it.qty);
   if (!await h3Ask([it])) return;
@@ -2274,7 +2201,7 @@ async function openScanner() {
   $('#scanner').hidden = false;
   history.scrollRestoration = 'manual';          // 閉じたとき、ブラウザが開く前の位置へ勝手に戻さないように
   if (!(history.state && history.state.scan)) history.pushState({ scan: 1 }, '');      // 端末の「戻る」でリストに戻れるように
-  $('#autoDone').checked = localStorage.getItem('mie.auto') === '1';
+  $('#autoDone').checked = localStorage.getItem('shuseki.auto') === '1';
   SC.cur = null; SC.seen = {}; showScan(); renderLog();
   if (!window.jsQR) camMsg('読み取り部品を読み込み中…');
   for (let n = 0; n < 40 && !window.jsQR; n++) { await new Promise(r => setTimeout(r, 250)); if (no !== SC.open) return; }
@@ -2371,11 +2298,11 @@ function parseTag(t) {
   return { raw: t, edi: p[0] || '', qty: p[1] || '', tag: p[2] || '', place: p[3] || '', mDate: p[4] || '', note: p[5] || '' };
 }
 
-/** 今の日のリスト（全シート）から、記号＋納入場所＋M工程日 で探す */
+/** 今の出荷日のリスト（全シート）から、記号＋納入場所＋M工程日 で探す */
 function findMatches(t) {
   const out = [];
   S.data.sheets.forEach(sh => sh.items.forEach(it => {
-    if (![it.edi].concat(String(it.alt || '').split('|')).some(x => x && wkey(x) === wkey(t.edi))) return;   // 材質+記号・バーコード記号でも当てる
+    if (nz(it.edi) !== nz(t.edi)) return;
     if (t.place && nz(it.place) !== nz(t.place)) return;
     if (t.mDate && nd(it.mDate) !== nd(t.mDate)) return;
     out.push({ sheet: sh.name, key: it.key });
@@ -2392,11 +2319,12 @@ function narrow(ms, t) {
 }
 
 /** 選ぶものが残っている画面か。その間は、ほかの札が写っても入れかえない */
-const waiting = c => !!c && (c.state === 'multi' || (c.state === 'cands' && c.cands.some(x => !x.done)));
+const waiting = c => !!c && (c.state === 'multi' || (c.state === 'cands' && (!c.mine || c.cands.some(x => c.sel[x.key])) && c.cands.some(x => !closed(x))));
+const closed = x => !!x.done || myFirst(x);      // もう選べない候補（完了済み・自分が 1 回目を付けたもの）
 function onCode(text, photo) {
   if (H3) { if (H3.raw === text) SC.seen[text] = Date.now(); return; }      // 3H の窓を出している間は読まない
   const now = Date.now(), c = SC.cur, last = SC.seen[text] || 0;
-  if (c && c.tag && c.tag.raw === text && ['confirm', 'prod', 'looking', 'cands', 'csaving', 'saving', 'multi', 'switch'].includes(c.state)) { SC.seen[text] = now; return; }      // いま出している札
+  if (c && c.tag && c.tag.raw === text && ['confirm', 'prod', 'looking', 'cands', 'csaving', 'saving', 'multi', 'switch', 'first', 'same'].includes(c.state)) { SC.seen[text] = now; return; }      // いま出している札
   if (!photo && now - last < 1500) { SC.seen[text] = now; return; }      // 写り続けている札は読み直さない
   if (!S.data || (c && ['csaving', 'loading'].includes(c.state))) return;      // まとめて保存している間・日を切り替えている間は次を読まない
   if (waiting(c) && !photo) {
@@ -2410,14 +2338,20 @@ function onCode(text, photo) {
   matchTag(tag);
 }
 
-/** 今の日のリストで照合。M工程日まで合うものが無ければ、すべての日から候補を探す */
+/** 今の出荷日のリストで照合。M工程日まで合うものが無ければ、すべての出荷日から候補を探す */
 function matchTag(tag) {
   let ms = findMatches(tag);
-  // 同じ品目が 2 つのリストにあるとき（耐火の表と大本納品など）は、今開いているタブの方を使う
+  // 同じ品目が 2 つのリストにあるとき（例：全工場【本社】と菰野（岡山））は、今開いているタブの方を使う
   const here = ms.filter(m => m.sheet === S.sheet);
   if (here.length) ms = here;
+  // 菰野出荷日のタブでは、同じ日付でも本社出荷日のリストとは別の日。岡山の札を他のタブで完了にせず、出荷日をまたいで探す
+  else {
+    if ((curSheet() || {}).dateName) ms = ms.filter(m => itemOf(m).factory !== '岡山工場');
+    // 奈良は 全工場【３工場】だけ菰野出荷日で、奈良工場タブとは別の日になる。開いているタブに無いときは、別のタブで完了にせず、出荷日をまたいで探す
+    const kf = (S.data.sheets.find(s => s.komoFor) || {}).komoFor;
+    if (kf) ms = ms.filter(m => itemOf(m).factory !== kf);
+  }
   if (!ms.length) { SC.cur = { state: 'looking', tag }; showScan(); lookOther(tag); return; }
-  if (ms.length > 1 && ms.every(m => itemOf(m).tei)) return pickTei(tag, ms);
   if (ms.length > 1) {
     const open = ms.filter(m => !itemOf(m).done);
     if (open.length !== 1) { SC.cur = { state: 'multi', tag, matches: ms }; beep(true); showScan(); return; }
@@ -2427,10 +2361,10 @@ function matchTag(tag) {
 }
 
 /**
- * M工程日が合わなかったタグの候補を、すべての日から探す。
+ * M工程日が合わなかったタグの候補を、すべての出荷日から探す。
  * タグを古い EDI で印刷したあとに予定が変わると、M工程日や数量がずれる
  * （例：タグ 12/22・6枚 → リスト 12/23・4枚 と 12/25・2枚）。
- * 記号・納入場所・印刷タグ・作成場所が同じ行を並べ、M工程日の早い順にタグの数量に届くまでを最初から選んでおく。
+ * 記号・納入場所・印刷タグ・作成場所が同じ行を並べ、出荷日の早い順にタグの数量に届くまでを最初から選んでおく。
  */
 async function lookOther(tag) {
   let cands = null;
@@ -2439,17 +2373,24 @@ async function lookOther(tag) {
   if (!SC.cur || SC.cur.tag !== tag) return;                  // その間に別のタグを読んだ
   if (!cands) { SC.cur = { state: 'ng', tag, msg: '候補を探せませんでした。ネット接続を確認し、札をいったん外して、もう一度読み取ってください' }; beep(false); showScan(); return; }
   if (!cands.length) { SC.cur = { state: 'ng', tag, msg: 'リストにありません' }; beep(false); addLog(tag, 'ng', 'なし'); showScan(); return; }
-  const open = cands.filter(c => !c.done);
-  if (!open.length) { SC.cur = { state: 'cands', tag, cands, sel: {} }; beep(false); addLog(tag, 'warn', '完了済'); showScan(); return; }
+  const open = cands.filter(c => !closed(c));
+  if (!open.length) { SC.cur = { state: 'cands', tag, cands, sel: {} }; beep(false); addLog(tag, 'warn', cands.some(myFirst) ? '1回目済' : '完了済'); showScan(); return; }
   // 同じ品目が 2 つのリストに入っていることがある（例：奈良工場と３工場）。数量は 1 回だけ数え、今のタブのリストを優先して選ぶ
   const unit = c => c.key.split('|').filter((_, i) => i !== 1).join('|');
   const units = [];
   open.forEach(c => { let u = units.find(x => x.id === unit(c)); if (!u) units.push(u = { id: unit(c), items: [] }); u.items.push(c); });
   // M工程日がタグと同じものがあれば、それを先に選ぶ（ただほかの日のリストにあるだけのとき）
   const same = u => u.items.some(c => tag.mDate && nd(c.mDate) === nd(tag.mDate));
-  units.sort((a, b) => !same(a) - !same(b));
+  // 二重チェックのタブでは、その次に、ほかの人の 1 回目が済んでいるものを選ぶ（別の日の品目に 1 回目を付けてしまわないように）
+  const half = u => u.items.some(c => c.list === S.sheet && isFirst(c));
+  units.sort((a, b) => !same(a) - !same(b) || !half(a) - !half(b));
   const want = Number(String(tag.qty).replace(/,/g, '')) || 0;
-  const sel = {}; let sum = 0;
+  // この札の分に、自分がもう 1 回目を付けていたら、ほかの日・ほかのタブの品目を代わりに選ばない（本人の読み直し。別の札のときは手で選べる）
+  const day = cands.filter(c => tag.mDate && nd(c.mDate) === nd(tag.mDate)), rel = day.length ? day : cands;
+  const mine = rel.filter(c => myFirst(c) && (c.list === S.sheet || !rel.some(x => x.list === S.sheet && !closed(x))));
+  const had = mine.reduce((s, c) => s + num(c.qty), 0);
+  if (mine.length && had >= want) { SC.cur = { state: 'cands', tag, cands, sel: {}, mine: true }; beep(false); addLog(tag, 'warn', '1回目済'); showScan(); return; }
+  const sel = {}; let sum = had;
   for (const u of units) {
     if (want && sum >= want) break;
     const pick = u.items.find(c => c.list === S.sheet) || u.items[0];
@@ -2464,43 +2405,35 @@ function candSum(c) { return c.cands.filter(x => c.sel[x.key]).reduce((s, x) => 
 /** 候補のうち選んだものをまとめて完了にする */
 async function doneCands() {
   const c = SC.cur; if (!c || c.state !== 'cands') return;
-  const list = c.cands.filter(x => c.sel[x.key] && !x.done);
-  if (!list.length) { toast('完了にする候補を選んでください', true); return; }
+  const list = c.cands.filter(x => c.sel[x.key] && !closed(x));
+  if (!list.length) { toast(c.cands.some(x => x.dbl) ? 'チェックする候補を選んでください' : '完了にする候補を選んでください', true); return; }
   const h3s = list.filter(x => is3H(x, c.tag)).map(x => Object.assign({ place: c.tag.place, tag: c.tag.tag }, x));      // 候補は札と同じ納入場所のものだけ。記録に納入場所を残す
   if (h3s.length && (!await h3Scan(c.tag, h3s) || SC.cur !== c)) return;
   const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff; showScan();
   const ok = [], ng = []; let first = '';
   for (const x of list) {
     try {
-      const r = await api('setDone', { key: x.key, fileId: x.ship, edi: x.edi, qty: x.qty, done: true, staff }); ok.push(x); wroteRec(x.ship, x.key, r);
+      const r = await api('setDone', { key: x.key, fileId: x.ship, edi: x.edi, qty: x.qty, done: true, staff, first: !!x.dbl && !x.at1 }); ok.push(Object.assign({}, x, r)); wroteRec(x.ship, x.key, r);
       if (r.done && r.staff && r.staff !== staff) first = r.staff;
     } catch (e) { ng.push(x); }
   }
-  addLog(c.tag, ng.length ? 'ng' : 'ok', ng.length ? `${ok.length}件完了・${ng.length}件失敗` : `${ok.length}件完了`, ok.length);
+  const n1 = ok.filter(isFirst).length, n2 = ok.length - n1;
+  addLog(c.tag, ng.length ? 'ng' : 'ok', [n2 || !n1 ? `${n2}件完了` : '', n1 ? `1回目${n1}件` : '', ng.length ? `${ng.length}件失敗` : ''].filter(Boolean).join('・'), n2);
   if (first) toast(`${first}さんが先に完了にしたものがあります`, true);
   if (ng.length) beep(false);
   if (SC.cur === mine) { SC.cur = { state: 'cdone', tag: c.tag, ok, ng }; showScan(); }
   else if (ng.length) toast(`「${c.tag.edi}」${ng.length} 件を保存できませんでした`, true);      // もう閉じていた
-  await loadFile(true);                                       // 今の日の画面にも反映
-}
-
-/** 同じ品目がいくつかの邸に分かれているとき。タグの数量が、残り全部の合計か、どれか 1 つの邸と同じなら、最初から選んでおく */
-function pickTei(tag, ms) {
-  const cands = ms.map(m => { const x = itemOf(m); return { key: x.key, ship: S.fileId, mDate: x.mDate, qty: x.qty, list: m.sheet, edi: x.edi, h3: x.h3, tei: x.tei, done: x.done, doneAt: x.doneAt, staff: x.staff, doneQty: x.doneQty }; });
-  const open = cands.filter(c => !c.done), want = Number(String(tag.qty).replace(/,/g, '')) || 0, sel = {};
-  const one = open.filter(c => Number(c.qty) === want);
-  if (want && open.reduce((s, c) => s + Number(c.qty), 0) === want) open.forEach(c => sel[c.key] = true);
-  else if (one.length === 1) sel[one[0].key] = true;
-  SC.cur = { state: 'cands', tag, cands, sel, byTei: true }; beep(open.length > 0); if (!open.length) addLog(tag, 'warn', '完了済'); showScan();
+  await loadFile(true);                                       // 今の出荷日の画面にも反映
 }
 
 function handleMatch(tag, m) {
   const it = itemOf(m);
   if (!it) { gone(tag); return; }
   if (it.done) { SC.cur = { state: 'already', tag, m }; beep(false); addLog(tag, 'warn', '完了済'); showScan(); return; }
+  if (myFirst(it)) { SC.cur = { state: 'same', tag, m }; beep(false); addLog(tag, 'warn', '1回目済'); showScan(); return; }
   const qtyDiff = tag.qty && it.qty && nz(tag.qty) !== nz(it.qty);
   if ($('#autoDone').checked && !qtyDiff) { beep(true); doneFromScan(tag, m); return; }
-  SC.cur = { state: 'confirm', tag, m, qtyDiff }; beep(true); showScan();
+  SC.cur = { state: 'confirm', tag, m, qtyDiff, at1: it.at1 || '' }; beep(true); showScan();
 }
 /** 読んだ後にリストが入れ替わって、その品目が無くなっていた */
 function gone(tag) { toast('リストが更新されました。もう一度読み取ってください', true); delete SC.seen[tag.raw]; SC.cur = null; showScan(); }
@@ -2524,17 +2457,18 @@ async function doneFromScan(tag, m) {
   }
   const mine = SC.cur = { state: 'saving', tag, m }; showScan();
   const ok = await setItemDone(m.sheet, it, true);
-  addLog(tag, ok ? 'ok' : 'ng', ok ? '完了' : '保存失敗');
+  const one = ok && isFirst(it);                 // 1 回目が付いた（まだ完了ではない）
+  addLog(tag, ok ? 'ok' : 'ng', one ? '1回目' : ok ? '完了' : '保存失敗', one ? 0 : undefined);
   if (!ok) beep(false);
   if (SC.cur !== mine) return;                   // 待つ間に次の札を読んでいたら、その画面は変えない
-  SC.cur = ok ? { state: 'done', tag, m } : { state: 'ng', tag, msg: '保存できませんでした。札をいったん外して、もう一度読み取ってください' };
+  SC.cur = ok ? { state: one ? 'first' : 'done', tag, m } : { state: 'ng', tag, msg: ((it.dbl && setItemDone.msg) || '保存できませんでした').replace(/。$/, '') + '。札をいったん外して、もう一度読み取ってください' };      // 二重チェックは、断られた理由（先に○○さんが付けている など）を残す
   showScan();
 }
 
 function itemSummary(it, sheet) {
   return `<div class="edi">${ediHtml(it.edi, [])}</div>
-    <div class="row2"><span>数量 <b>${esc(it.qty)}</b></span><span>納入 <b>${esc(it.place)}</b></span><span>M工程日 <b>${esc(shortDate(it.mDate))}</b></span><span>${esc(it.han)}</span><span>${esc(tabLabel(sheet))}</span></div>
-    ${it.tei ? `<div class="row2"><b>${esc(it.tei)}</b></div>` : ''}${it.maker ? `<div class="row2"><span>作成 ${esc(it.maker)}</span>${it.tag && it.tag !== '-' ? `<span>タグ ${esc(it.tag)}</span>` : ''}</div>` : ''}`;
+    <div class="row2"><span>数量 <b>${esc(it.qty)}</b></span><span>納入 <b>${esc(it.place)}</b></span><span>M工程日 <b>${esc(shortDate(it.mDate))}</b></span><span>${esc(it.factory)}</span><span>${esc(sheet.trim())}</span></div>
+    ${it.maker ? `<div class="row2"><span>作成 ${esc(it.maker)}</span>${it.tag && it.tag !== '-' ? `<span>タグ ${esc(it.tag)}</span>` : ''}</div>` : ''}`;
 }
 
 function showScan() {
@@ -2542,44 +2476,55 @@ function showScan() {
   if (c !== showScan.last) { showScan.last = c; $('.scan-body').scrollTop = 0; }      // 新しい結果は必ず見える所に
   if (!c) { el.innerHTML = '<div class="hint">タグのQRを白い枠に入れてください</div>'; return; }
   const it = c.m && itemOf(c.m);
+  const pass1 = !!(it && it.dbl && !it.at1), pass2 = !!(it && isFirst(it));       // 二重チェックの何回目か
+  const passLine = pass2 ? `<div class="row2">1回目 <b>${esc(it.staff1)}</b>　${esc(it.at1)}</div>` : '';
   if (c.state === 'confirm' && it) {
-    el.innerHTML = `<div class="sres${c.qtyDiff ? ' warn' : ''}"><div class="head">この品目を完了にしますか？</div>${itemSummary(it, c.m.sheet)}
+    el.innerHTML = `<div class="sres${c.qtyDiff ? ' warn' : ''}"><div class="head">${pass1 ? '1回目のチェックにしますか？' : pass2 ? '2回目のチェックをして完了にしますか？' : 'この品目を完了にしますか？'}</div>${itemSummary(it, c.m.sheet)}${passLine}
       ${c.qtyDiff ? `<div class="qtywarn">⚠ タグの数量 ${esc(c.tag.qty)} ／ リストの数量 ${esc(it.qty)}</div>` : ''}
-      <div class="acts"><button class="bigok" data-sact="ok">✓ 完了にする</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
+      <div class="acts"><button class="bigok" data-sact="ok">${pass1 ? '✓ 1回目にする' : '✓ 完了にする'}</button><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else if (c.state === 'looking') {
-    el.innerHTML = `<div class="sres"><div class="head">M工程日が合いません。ほかの日から探しています…</div><div class="edi">${ediHtml(c.tag.edi, [])}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>タグのM工程日 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div></div>`;
+    el.innerHTML = `<div class="sres"><div class="head">この日のリストにありません。ほかの出荷日から探しています…</div><div class="edi">${ediHtml(c.tag.edi, [])}</div><div class="row2"><span>納入 <b>${esc(c.tag.place)}</b></span><span>タグのM工程日 <b>${esc(c.tag.mDate)}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span></div></div>`;
   } else if (c.state === 'cands' || c.state === 'csaving') {
     const saving = c.state === 'csaving';
     const sum = candSum(c), want = Number(String(c.tag.qty).replace(/,/g, '')) || 0;
-    const allDone = c.cands.every(x => x.done);
-    el.innerHTML = `<div class="sres warn"><div class="head">${allDone ? 'この品目はすべて完了しています' : c.byTei ? '邸ごとに分かれています。完了にする邸を選んでください' : c.cands.some(x => c.tag.mDate && nd(x.mDate) === nd(c.tag.mDate)) ? 'ほかの日のリストにあります。完了にするものを選んでください' : 'M工程日が変わっています。完了にするものを選んでください'}</div>
+    const allDone = c.cands.every(closed), pick = c.cands.filter(x => c.sel[x.key]), one = pick.filter(x => x.dbl && !x.at1).length;
+    const idle = allDone || (c.mine && !pick.length), what = c.cands.some(x => x.dbl) ? 'チェックするもの' : '完了にするもの';      // idle … 押すものが無い（済んでいると知らせるだけ）
+    el.innerHTML = `<div class="sres warn"><div class="head">${c.mine || (allDone && c.cands.some(myFirst)) ? '1回目はもう済んでいます。2回目は別の担当者が読んでください' : allDone ? 'この品目はすべて完了しています' : c.cands.some(x => c.tag.mDate && nd(x.mDate) === nd(c.tag.mDate)) ? `ほかの日のリストにあります。${what}を選んでください` : `M工程日が変わっています。${what}を選んでください`}</div>
       <div class="edi">${ediHtml(c.tag.edi, [])}</div>
       <div class="row2"><span>タグ：M工程日 <b>${esc(shortDate(c.tag.mDate) || '—')}</b></span><span>数量 <b>${esc(c.tag.qty)}</b></span><span>納入 <b>${esc(c.tag.place)}</b></span></div>
-      ${c.cands.map((x, n) => `<button class="pick cand${c.sel[x.key] ? ' on' : ''}" data-sact="tog" data-n="${n}"${x.done || saving ? ' disabled' : ''}>
-        <span class="box">${x.done ? '済' : c.sel[x.key] ? '✓' : ''}</span>
-        <span>M工程日 <b>${esc(dateLabel(x.ship))}</b>　<b>${esc(x.qty)}枚</b>　${esc(tabLabel(x.list))}${x.tei ? `<br>${esc(x.tei)}` : ''}${x.done ? `<br><small>完了済　${esc(x.doneAt)}　${esc(x.staff)}</small>${grewHtml(x)}` : ''}</span></button>`).join('')}
-      <div class="acts">${allDone ? '' : `<div class="sum ${want && sum !== want ? 'qtywarn' : 'row2'}">選んだ <b>${sum}枚</b> ／ タグ <b>${esc(c.tag.qty)}枚</b>${want && sum !== want ? '　⚠ 合っていません' : '　✓ 合っています'}</div><button class="bigok" data-sact="cdone"${saving ? ' disabled' : ''}>${saving ? '保存中…' : `✓ 選んだ${c.cands.filter(x => c.sel[x.key]).length}件を完了`}</button>`}<button class="bigno" data-sact="cancel"${saving ? ' disabled' : ''}>${allDone ? '閉じる' : 'やめる'}</button></div></div>`;
+      ${c.cands.map((x, n) => `<button class="pick cand${c.sel[x.key] ? ' on' : ''}" data-sact="tog" data-n="${n}"${closed(x) || saving ? ' disabled' : ''}>
+        <span class="box">${x.done ? '済' : myFirst(x) ? '1' : c.sel[x.key] ? '✓' : ''}</span>
+        <span><b>${esc(dateLabel(x.ship))}</b>　M工程日 ${esc(shortDate(x.mDate))}　<b>${esc(x.qty)}枚</b>　${esc(x.list)}${x.done ? `<br><small>完了済　${esc(x.doneAt)}　${esc(x.staff)}</small>${grewHtml(x)}` : isFirst(x) ? `<br><small>1回目　${esc(x.at1)}　${esc(x.staff1)}</small>` : ''}</span></button>`).join('')}
+      ${c.mine && !allDone ? '<div class="qtywarn">別の札のときだけ、上から選んでください</div>' : ''}
+      <div class="acts">${idle ? '' : `<div class="sum ${want && sum !== want ? 'qtywarn' : 'row2'}">選んだ <b>${sum}枚</b> ／ タグ <b>${esc(c.tag.qty)}枚</b>${want && sum !== want ? '　⚠ 合っていません' : '　✓ 合っています'}</div><button class="bigok" data-sact="cdone"${saving ? ' disabled' : ''}>${saving ? '保存中…' : `✓ 選んだ${pick.length}件を${!one ? '完了' : one === pick.length ? '1回目に' : 'チェック'}`}</button>`}<button class="bigno" data-sact="cancel"${saving ? ' disabled' : ''}>${idle ? '閉じる' : 'やめる'}</button></div></div>`;
   } else if (c.state === 'cdone') {
-    el.innerHTML = `<div class="sres ${c.ng.length ? 'ng' : 'ok'}"><div class="head">${c.ng.length ? `✕ ${c.ng.length} 件を保存できませんでした` : `✓ ${c.ok.length} 件を完了にしました`}</div>
+    el.innerHTML = `<div class="sres ${c.ng.length ? 'ng' : 'ok'}"><div class="head">${c.ng.length ? `✕ ${c.ng.length} 件を保存できませんでした` : c.ok.some(isFirst) ? '✓ 1回目のチェックをしました' : `✓ ${c.ok.length} 件を完了にしました`}</div>
       <div class="edi">${ediHtml(c.tag.edi, [])}</div>
-      ${c.ok.map(x => `<div class="row2">✓ M工程日 ${esc(dateLabel(x.ship))}　${esc(x.qty)}枚　${esc(tabLabel(x.list))}${x.tei ? '　' + esc(x.tei) : ''}</div>`).join('')}
+      ${c.ok.map(x => `<div class="row2">✓ ${esc(dateLabel(x.ship))}　M工程日 ${esc(shortDate(x.mDate))}　${esc(x.qty)}枚　${esc(x.list)}${x.dbl ? `　<b>${isFirst(x) ? '1回目' : '完了'}</b>` : ''}</div>`).join('')}
+      ${c.ok.some(isFirst) ? '<div class="qtywarn">1回目のものは、まだ完了ではありません。2回目は別の担当者が読んでください</div>' : ''}
       ${c.ng.map(x => `<div class="row2">✕ ${esc(dateLabel(x.ship))}　${esc(x.qty)}枚（札をいったん外して、もう一度読み取ってください）</div>`).join('')}
       <div class="row2">次のタグを読み取れます</div></div>`;
   } else if (c.state === 'saving' && it) {
     el.innerHTML = `<div class="sres"><div class="head">保存中…</div>${itemSummary(it, c.m.sheet)}</div>`;
   } else if (c.state === 'done' && it) {
     el.innerHTML = `<div class="sres ok"><div class="head">✓ 完了にしました</div>${itemSummary(it, c.m.sheet)}<div class="row2">次のタグを読み取れます</div></div>`;
+  } else if (c.state === 'first' && it) {
+    el.innerHTML = `<div class="sres ok"><div class="head">✓ 1回目のチェックをしました</div>${itemSummary(it, c.m.sheet)}
+      <div class="qtywarn">まだ完了ではありません。2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください</div></div>`;
+  } else if (c.state === 'same' && it) {
+    el.innerHTML = `<div class="sres warn"><div class="head">1回目はもう済んでいます</div>${itemSummary(it, c.m.sheet)}${passLine}
+      <div class="qtywarn">2回目は <b>${esc(it.staff1)}</b> 以外の担当者が読んでください（読取を閉じて、上で担当者を選び直す）</div></div>`;
   } else if (c.state === 'already' && it) {
     el.innerHTML = `<div class="sres warn"><div class="head">すでに完了しています</div>${itemSummary(it, c.m.sheet)}<div class="row2">${esc(it.doneAt)}　${esc(it.staff)}</div>${grew(it) ? grewHtml(it) + '<div class="qtywarn">足りない分を集めたら、一覧でこの品目のチェックを付け直してください</div>' : ''}</div>`;
   } else if (c.state === 'multi') {
     el.innerHTML = `<div class="sres warn"><div class="head">同じ品目が複数あります。どれですか？</div>`
-      + c.matches.map((m, n) => { const x = itemOf(m); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : ''}${esc(x.edi)}　${esc(x.han)}　${esc(tabLabel(m.sheet))}　${esc(x.tag)}　${esc(x.maker)}　${esc(x.qty)}枚</button>` : ''; }).join('')
+      + c.matches.map((m, n) => { const x = itemOf(m); return x ? `<button class="pick" data-sact="pick" data-n="${n}">${x.done ? '✓ ' : isFirst(x) ? '（1回目済）' : ''}${esc(x.edi)}　${esc(x.factory)}　${esc(m.sheet.trim())}　${esc(x.tag)}　${esc(x.maker)}　${esc(x.qty)}枚</button>` : ''; }).join('')
       + `<div class="acts"><button class="bigno" data-sact="cancel">やめる</button></div></div>`;
   } else {
     const t = c.tag || {};
     el.innerHTML = `<div class="sres ng"><div class="head">✕ ${esc(c.msg || '読み取れませんでした')}</div>
       <div class="row2"><span>記号 <b>${esc(t.edi)}</b></span><span>数量 <b>${esc(t.qty)}</b></span><span>納入 <b>${esc(t.place)}</b></span><span>M工程日 <b>${esc(t.mDate)}</b></span></div>
-      ${c.msg === 'この日のリストにありません' ? '<div class="row2">M工程日の選択が合っているか確認してください</div>' : ''}</div>`;
+      ${c.msg === 'この出荷日のリストにありません' ? '<div class="row2">出荷日の選択が合っているか確認してください</div>' : ''}</div>`;
   }
 }
 
@@ -2612,10 +2557,14 @@ function scannerClick(b) {
   if (b.id === 'photoBtn') return $('#photo').click();
   const c = SC.cur; if (!c) return;
   if (['ok', 'pok', 'cdone'].includes(b.dataset.sact) && Date.now() - SC.swapAt < 700) { toast('札が変わりました。もう一度確かめてください', true); return; }      // 押す瞬間に別の札へ入れかわっていたら止める
-  if (b.dataset.sact === 'ok' && c.state === 'confirm') return doneFromScan(c.tag, c.m);
+  if (b.dataset.sact === 'ok' && c.state === 'confirm') {
+    const it = itemOf(c.m);
+    if (it && it.dbl && (it.at1 || '') !== c.at1) { toast('その間にほかの人がチェックしました。もう一度確かめてください', true); handleMatch(c.tag, c.m); return; }      // 1 回目のつもりの「ボタン」で 2 回目を付けない
+    return doneFromScan(c.tag, c.m);
+  }
   if (b.dataset.sact === 'cancel') { if (c.tag && c.tag.raw) SC.seen[c.tag.raw] = Date.now(); SC.cur = null; return showScan(); }
   if (b.dataset.sact === 'pick' && c.state === 'multi') return handleMatch(c.tag, c.matches[+b.dataset.n]);
-  if (b.dataset.sact === 'tog' && c.state === 'cands') { const x = c.cands[+b.dataset.n]; if (x && !x.done) { c.sel[x.key] = !c.sel[x.key]; showScan(); } return; }
+  if (b.dataset.sact === 'tog' && c.state === 'cands') { const x = c.cands[+b.dataset.n]; if (x && !closed(x)) { c.sel[x.key] = !c.sel[x.key]; showScan(); } return; }
   if (b.dataset.sact === 'cdone' && c.state === 'cands') return doneCands();
 }
 
@@ -2627,7 +2576,7 @@ $('#photo').addEventListener('change', async e => {
   if (t) onCode(t, true);
   else { SC.cur = { state: 'ng', tag: {}, msg: 'QRが見つかりませんでした。QRを大きく、ピントを合わせて撮ってください' }; beep(false); showScan(); }
 });
-$('#autoDone').addEventListener('change', e => keep('mie.auto', e.target.checked ? '1' : '0'));
+$('#autoDone').addEventListener('change', e => keep('shuseki.auto', e.target.checked ? '1' : '0'));
 window.addEventListener('popstate', () => {      // 端末の「戻る」では、QR読取だけを閉じる
   setTimeout(() => { if ($('#scanner').hidden) history.scrollRestoration = 'auto'; }, 300);      // 再読み込みのときは、今までどおり見ていた位置へ
   if (SC.back) { SC.back = false; if (!$('#scanner').hidden) history.pushState({ scan: 1 }, ''); return; }
@@ -2638,7 +2587,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('#scanner')) { scannerClick(b); return; }
   if (b.id === 'scan') { openScanner(); return; }
-  if (b.dataset.sheet != null) { S.sheet = b.dataset.sheet; keep('mie.sheet', S.sheet); S.factory = ''; S.maker = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.sheet != null) { S.sheet = b.dataset.sheet; keep('shuseki.sheet', S.sheet); S.factory = ''; S.maker = ''; clearRecent(); render(); window.scrollTo(0, 0); return; }
   if (b.dataset.factory != null) { S.factory = b.dataset.factory; clearRecent(); render(); return; }
   if (b.id === 'grewbar') { nextGrew(); return; }
   if (b.id === 'todo') { S.onlyTodo = !S.onlyTodo; clearRecent(); render(); return; }
@@ -2655,7 +2604,7 @@ $('#staff').addEventListener('change', e => {
   let v = e.target.value;
   if (v === '__other') { v = (prompt('担当者の名前') || '').trim(); if (!v) { renderStaff(); return; } }      // 入れずに閉じたら、今の名前のまま
   if (v && !S.staffList.includes(v)) { S.staffList.push(v); api('addStaff', { name: v }).then(r => { S.staffList = r.staff; renderStaff(); }).catch(() => {}); }
-  S.staff = v; keep('mie.staff', v); renderStaff();
+  S.staff = v; keep('shuseki.staff', v); renderStaff();
 });
 
 init();
