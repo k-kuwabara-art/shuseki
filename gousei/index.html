@@ -1486,6 +1486,21 @@ body header #staff.need{box-shadow:inset 0 -3px 0 #7c140d;background-color:#c426
 .sm-all #smP{left:0;right:0;width:auto;max-width:none;max-height:calc(100vh - 92px)}.sm-all #todo,.sm-all #find{flex:0 0 auto}.sm-all #find .ft{display:none}
 }
 @media (min-width:641px) and (min-height:481px){.filterbar .filters{position:relative}#smP{left:0;margin-top:5px}}
+/* 開いたときに先に選ぶ */
+.smfirst .top header{position:relative;z-index:31}
+.smfirst .filters #todo,.smfirst .filters #find,.smfirst .filters #q{visibility:hidden}
+.smfirst #sm::after,.smfirst #sm .sb{display:none}.smfirst #sm{background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.25)) #24406f}.smfirst #sm .s1{line-height:36px}
+.smfirst .grewbar{visibility:hidden}
+.smfirst #smP h4:first-child{font-size:20px;color:#14203a;margin:2px 2px 10px}
+.smfirst #smP h4:not(:first-child),.smfirst #smP #places,.smfirst #smP #factories,.smfirst #smP #maker{display:none!important}
+.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{height:60px}
+.smfirst #smP .listbar .tab .tl,.smfirst #smP .listbar .tab > b,.smfirst #smP .listbar .tab .tl b{font-size:19px}
+.smfirst #smP .listbar .tab.on,.smfirst #smP .listbar .tab[style*="--bg"].on{background:#fff;border:1px solid #8b99ae;border-left:7px solid var(--dk,#5a6b86);color:#14203a;box-shadow:inset 0 -4px 0 #b3bfce!important}
+.smfirst #smP .listbar .tab.on .cnt,.smfirst #smP .listbar .tab.on .tl{color:#14203a}.smfirst #smP .listbar .tab.on.alldone .cnt{color:#14572a}
+.smfirst.smprev #smP .listbar .tab.on{position:relative;background:#fff6d2!important}
+.smfirst.smprev #smP .listbar .tab.on::before{content:"前回";position:absolute;left:8px;top:2px;font-size:11px;line-height:14px;font-weight:800;color:#7a4b00;background:none}
+.smfirst.smprev #smP .listbar .tab.on{padding-top:8px}
+@media (max-height:480px){.smfirst #sm .s1{line-height:28px}.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{height:50px}}
 </style>
 </head>
 <body class="app-gousei">
@@ -2770,30 +2785,46 @@ init();
   P.append(h2); if (pl) P.append(pl); P.append(fac); if (ALL && mk) P.append(mk);
   const open = on => { bar.classList.toggle('smopen', on); sm.setAttribute('aria-expanded', on); };
   const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  // 開いたとき（その日はじめて・開き直したとき）は、どれを見るかを先に選んでもらう。同じ画面の読み直しでは聞かない
+  const KEY = byPlace ? 'mie' : pl ? 'gousei' : 'shuseki', day = () => new Date().toDateString(), title = P.querySelector('h4'), t0 = title.textContent; let first = false;
+  const asked = () => { try { return sessionStorage.getItem('sm.' + KEY) === day(); } catch (e) { return asked.v === day(); } };
+  const ask = () => {
+    if (first || asked() || document.querySelectorAll('#tabs .tab').length < 2) return;
+    let prev = null; try { prev = localStorage.getItem(KEY + '.sheet'); } catch (e) {}
+    first = true; document.body.classList.add('smfirst'); document.body.classList.toggle('smprev', !!prev);
+    title.textContent = KEY === 'shuseki' ? 'どの工場を見ますか？' : 'どのリストを見ますか？'; open(true);
+  };
+  const chosen = () => { asked.v = day(); try { sessionStorage.setItem('sm.' + KEY, day()); } catch (e) {} first = false; document.body.classList.remove('smfirst', 'smprev'); title.textContent = t0; draw(); };
   const draw = () => {
     const on = q('#tabs .tab.on'), tx = q('#ptxt'), p2 = tx && tx.querySelector('.p2'), fr = tx && tx.textContent.match(/\d+\/\d+/);
     const pick = [pl, fac].map(e => e && e.querySelector('.on')).filter(e => e && (e.dataset.place || e.dataset.factory)).map(e => (e.querySelector('b') || e).textContent.trim());
     if (ALL && mk && mk.value) pick.push(mk.value);
     const up = ALL ? [...document.querySelectorAll('#tabs .up')].reduce((n, e) => n + (+(e.textContent.match(/\d+/) || [0])[0]), 0) : 0;
-    const name = ALL ? (on ? (on.querySelector('.tl') || on.querySelector('b')).innerHTML : '読み込み中') : '工場をえらぶ';
-    const st = ALL && on ? on.getAttribute('style') || '' : ''; if (sm.getAttribute('style') !== st) sm.setAttribute('style', st);
-    const t = `<span class="s1">${name}${up ? `<span class="su">増${up}</span>` : ''}</span><span class="s2">${pick.length ? `<span class="sf">${esc(pick.join('・'))}</span>` : ''}${p2 ? p2.innerHTML : ''}${fr ? `<i>${fr[0]}</i>` : ''}</span><span class="sb"><i style="width:${q('#pfill').style.width || 0}"></i></span>`;
+    const name = first ? 'えらんでください' : ALL ? (on ? (on.querySelector('.tl') || on.querySelector('b')).innerHTML : '読み込み中') : '工場をえらぶ';
+    const st = ALL && on && !first ? on.getAttribute('style') || '' : ''; if (sm.getAttribute('style') !== st) sm.setAttribute('style', st);
+    const t = `<span class="s1">${name}${up && !first ? `<span class="su">増${up}</span>` : ''}</span><span class="s2">${first ? '' : pick.length ? `<span class="sf">${esc(pick.join('・'))}</span>` : ''}${p2 && !first ? p2.innerHTML : ''}${fr && !first ? `<i>${fr[0]}</i>` : ''}</span><span class="sb"><i style="width:${first ? 0 : q('#pfill').style.width || 0}"></i></span>`;
     if (draw.old !== t) { draw.old = t; sm.innerHTML = t; }
     const some = !!(fac.children.length || pl && pl.children.length); h2.style.display = some ? '' : 'none'; h3.style.display = mk && mk.style.display === 'none' ? 'none' : '';
     sm.style.display = ALL || some ? '' : 'none'; fil.classList.toggle('smno', !ALL && !some);
   };
-  const mo = new MutationObserver(draw), o = { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] };
+  const mo = new MutationObserver(() => { ask(); draw(); }), o = { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] };
   [q('#tabs'), fac, pl, q('#ptxt'), q('#pfill'), mk].forEach(e => e && mo.observe(e, o));
   if (mk) mk.addEventListener('change', () => { draw(); open(false); });
   document.addEventListener('click', e => {
     const t = e.target; if (!t.closest) return;
+    if (first) {   // 先に選ぶまでは、日付・担当者・アプリ一覧・QR読取だけ使える
+      if (t.closest('#smP .tab') || t.closest('#tabs .tab')) chosen();
+      else if (t.closest('header, #scan, #scanner, #apBox, .h3w')) return;
+      else { e.preventDefault(); e.stopPropagation(); return; }
+    }
     if (t.closest('#sm')) { open(!bar.classList.contains('smopen')); return; }
     if (!bar.classList.contains('smopen')) return;
     if (t.closest('#smP button')) { setTimeout(() => { open(false); sm.classList.add('an-tab'); setTimeout(() => sm.classList.remove('an-tab'), 200); }, 0); return; }
     if (!t.closest('#smP')) { open(false); if (!t.closest('.filters')) { e.preventDefault(); e.stopPropagation(); } }      // 外を押したら閉じるだけ（下の行を押したことにしない）
   }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
-  draw();
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !first) open(false); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ask(); draw(); } });
+  ask(); draw();
 })();</script>
 </body>
 </html>
