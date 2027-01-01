@@ -1405,7 +1405,14 @@ body header #staff.need{box-shadow:inset 0 -3px 0 #7c140d;background-color:#c426
 @keyframes anTick{0%{transform:scale(.4)}100%{transform:scale(1)}}
 @keyframes anShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @keyframes anBar{0%,100%{transform:translateX(var(--gx, -50%))}20%,60%{transform:translateX(calc(var(--gx, -50%) - 6px))}40%,80%{transform:translateX(calc(var(--gx, -50%) + 6px))}}
-@keyframes anTab{0%{transform:scale(.94)}100%{transform:scale(1)}}</style>
+@keyframes anTab{0%{transform:scale(.94)}100%{transform:scale(1)}}/* 菰野材料も同じ見やすさに */
+.app-komono .item:nth-of-type(odd):not(.trow):not(.done):not(.first){background:#e7eef8}
+.app-komono .item:nth-of-type(even):not(.trow):not(.done):not(.first){background:#fafcfe}
+@media (min-width: 641px){
+.app-komono .item:not(.trow) .meta > a.zumen{position:absolute;right:60px;top:4px;height:28px;width:50px;margin:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:13px;z-index:1}
+.app-komono .item:not(.trow) > .right > .notebtn{margin-left:62px}
+}
+</style>
 <style id="shimau">
 /* ===== 工場のタブ・絞り込みをしまうボタン ===== */
 #sm{order:0;flex:1 1 0;min-width:0;height:44px;margin:0;padding:1px 26px 5px 10px;position:relative;text-align:left;overflow:hidden;cursor:pointer;color:#fff;font:inherit;line-height:18px;border:1px solid rgba(0,0,0,.5);border-radius:9px;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.3)) var(--dk,#24406f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 rgba(20,32,58,.55)}
@@ -1423,7 +1430,7 @@ body header #staff.need{box-shadow:inset 0 -3px 0 #7c140d;background-color:#c426
 .smopen #smP{display:block}
 .filterbar.smopen{z-index:30}.filterbar.smopen::before{content:"";position:fixed;inset:0;background:rgba(15,23,42,.5)}
 .smopen #sm{z-index:3}
-#smP h4{margin:10px 2px 5px;font-size:13px;font-weight:800;color:#33415a}#smP h4:first-child{margin-top:0}
+#smP h4{margin:10px 2px 5px;font-size:13px;font-weight:800;color:#33415a}#smP .ht{margin-top:0}
 #smP .listbar{display:block;position:static;margin:0;padding:0;border:0;background:none;box-shadow:none}#smP .listbar::before,#smP .listbar::after{display:none}
 #smP .listbar .tabs,#smP #factories:not(:empty),#smP #places:not(:empty){display:grid;position:static;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:auto;max-width:none;max-height:none;margin:0;padding:0;overflow:visible;background:none;border:0;box-shadow:none;border-radius:0}
 #smP #factories:empty,#smP #places:empty{display:none}
@@ -1447,21 +1454,38 @@ body header #staff.need{box-shadow:inset 0 -3px 0 #7c140d;background-color:#c426
 .sm-all #smP{left:0;right:0;width:auto;max-width:none;max-height:calc(100vh - 92px)}.sm-all #todo,.sm-all #find{flex:0 0 auto}.sm-all #find .ft{display:none}
 }
 @media (min-width:641px) and (min-height:481px){.filterbar .filters{position:relative}#smP{left:0;margin-top:5px}}
-/* 開いたときに先に選ぶ */
+/* 開くたびに、納期 → 工場の順に選ぶ */
+#smP .hd,#smD{display:none}
 .smfirst .top header{position:relative;z-index:31}
-.smfirst .filters #todo,.smfirst .filters #find,.smfirst .filters #q{visibility:hidden}
+.smfirst .filters #todo,.smfirst .filters #find,.smfirst .filters #q{display:none!important}.smday header #date{visibility:hidden}
 .smfirst #sm::after,.smfirst #sm .sb{display:none}.smfirst #sm{background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.25)) #24406f}.smfirst #sm .s1{line-height:36px}
 .smfirst .grewbar{visibility:hidden}
-.smfirst #smP h4:first-child{font-size:20px;color:#14203a;margin:2px 2px 10px}
-.smfirst #smP h4:not(:first-child),.smfirst #smP #places,.smfirst #smP #factories,.smfirst #smP #maker{display:none!important}
-.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{height:60px}
+.smfirst #smP h4{font-size:18px;color:#14203a;margin:2px 2px 8px}.smfirst #smP .hd{display:block}.smfirst #smP .ht{margin-top:14px}.smday #smP .ht{color:#76839a;margin-bottom:2px}
+.smfirst #smP .ht ~ h4,.smfirst #smP #places,.smfirst #smP #factories,.smfirst #smP #maker,.smwait #smP .listbar{display:none!important}
+.smfirst #smD{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#smD button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:48px;margin:0;padding:0 2px 4px;border:1px solid #8b99ae;border-radius:9px;background:#fff;color:#14203a;font:inherit;font-size:18px;font-weight:800;line-height:20px;white-space:nowrap;cursor:pointer;box-shadow:inset 0 -4px 0 #b3bfce}
+#smD button small{font-size:13px;font-weight:700}#smD button i{font-style:normal;font-size:11px;line-height:13px;font-weight:700;color:#4a586e}
+#smD .sat span{color:#1d4fa8}#smD .now{background:#fff6d2}#smD .now i{color:#7a4b00}
+#smD .on,#smD .on.now{background:#24406f;border-color:#14203a;box-shadow:inset 0 4px 0 rgba(0,0,0,.35);padding:4px 2px 0}#smD .on span,#smD .on i{color:#fff}
+.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{height:56px}
 .smfirst #smP .listbar .tab .tl,.smfirst #smP .listbar .tab > b,.smfirst #smP .listbar .tab .tl b{font-size:19px}
 .smfirst #smP .listbar .tab.on,.smfirst #smP .listbar .tab[style*="--bg"].on{background:#fff;border:1px solid #8b99ae;border-left:7px solid var(--dk,#5a6b86);color:#14203a;box-shadow:inset 0 -4px 0 #b3bfce!important}
 .smfirst #smP .listbar .tab.on .cnt,.smfirst #smP .listbar .tab.on .tl{color:#14203a}.smfirst #smP .listbar .tab.on.alldone .cnt{color:#14572a}
-.smfirst.smprev #smP .listbar .tab.on{position:relative;background:#fff6d2!important}
+.smfirst.smprev #smP .listbar .tab.on{position:relative;background:#fff6d2!important;padding-top:8px}
 .smfirst.smprev #smP .listbar .tab.on::before{content:"前回";position:absolute;left:8px;top:2px;font-size:11px;line-height:14px;font-weight:800;color:#7a4b00;background:none}
-.smfirst.smprev #smP .listbar .tab.on{padding-top:8px}
-@media (max-height:480px){.smfirst #sm .s1{line-height:28px}.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{height:50px}}
+@media (min-width:641px){.smfirst #smD{grid-template-columns:repeat(5,minmax(0,1fr))}#smD button{height:50px;font-size:20px}}
+@media (max-height:480px){.smfirst #sm .s1{line-height:28px!important}.smfirst #smD{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#smD button{height:42px;font-size:17px;line-height:18px}.smfirst #smP h4{font-size:15px;margin-bottom:4px}.smfirst #smP .ht{margin-top:7px}.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{height:46px}}
+@media (max-width:350px){#smD button{font-size:16px}#smD button small{font-size:11px}}
+/* 菰野材料：上の帯を、ほかの 3 つと同じ 1 段に */
+.app-komono .filterbar{background:linear-gradient(#f7f9fb,#ccd5df);border-bottom:1px solid #98a5b7;padding:3px 6px;max-width:none}
+.app-komono .filterbar .filters{max-width:1088px;margin:0 auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;flex-wrap:wrap;gap:4px 5px}
+.app-komono .filters #todo,.app-komono .filters #find{order:3;flex:0 0 auto;height:38px;border-radius:9px;font-size:14px;font-weight:700}
+.app-komono .filters #find{order:4;min-width:40px;padding:0 6px 4px;cursor:pointer}
+.app-komono .filters #q{display:none;order:6;flex:1 1 100%;height:38px;font-size:16px}.app-komono .filters.finding #q{display:block!important}
+.app-komono #smP .listbar .tab{font-size:17px}.smfirst.app-komono #smP .listbar .tab{font-size:19px}.app-komono #smP .listbar .tab .cnt{margin-left:auto}.app-komono #smP .listbar .tab .cnt .lg{display:inline;font-size:12px}
+@media (max-width:640px){.app-komono .item:not(.trow) .notebtn{top:24px;height:23px}.app-komono .item:not(.trow) .qty{top:-1px}}
+@media (min-width:1001px) and (min-height:481px){.app-komono .filters #find{display:none}.app-komono .filters #q{display:block;flex:0 1 260px;order:5}}
+@media (max-width:350px){.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{padding-left:6px;padding-right:5px;gap:2px}.smfirst #smP .listbar .tab .tl,.smfirst #smP .listbar .tab > b,.smfirst #smP .listbar .tab .tl b,.smfirst.app-komono #smP .listbar .tab{font-size:16px}.smfirst #smP .listbar .tab .tl small{font-size:10px}.smfirst #smP .listbar .tab .cnt small{font-size:10px}.smfirst #smP .listbar .tab .up{margin-left:1px;padding:0 2px}}
 </style>
 </head>
 <body class="app-shuseki">
@@ -2850,56 +2874,85 @@ init();
   }, true);
 })();</script>
 <script>
-(() => {   // 工場のタブ・絞り込みを、1 つのボタンにしまう（中身のボタンは今までのものをそのまま使う）
-  const ALL = true, q = s => document.querySelector(s), bar = q('.filterbar'), fil = q('.filters'), nav = q('.listbar'), fac = q('#factories'), pl = q('#places'), mk = q('#maker');
-  const sm = document.createElement('button'), P = document.createElement('div'), h = t => { const e = document.createElement('h4'); e.textContent = t; return e; };
-  sm.id = 'sm'; sm.type = 'button'; sm.setAttribute('aria-haspopup', 'true'); P.id = 'smP';
-  const byPlace = document.body.classList.contains('app-mie'), h2 = h('しぼり込み'), h3 = h('作成場所');
-  fac.before(P); fil.prepend(sm);
-  if (ALL) { P.append(h(byPlace ? 'リスト' : document.body.classList.contains('app-shuseki') ? '工場' : 'リスト'), nav); q('.top').append(bar); document.body.classList.add('sm-all'); }
-  P.append(h2); if (pl) P.append(pl); P.append(fac); if (ALL && mk) P.append(mk);
+(() => {   // 納期と工場を先に選ぶ画面・工場のタブと絞り込みをしまうボタン（中身のボタンは今までのものをそのまま使う）
+  const q = s => document.querySelector(s), B = document.body, bar = q('.filterbar'), fil = q('.filters'), nav = q('.listbar'), fac = q('#factories'), pl = q('#places'), mk = q('#maker'), sel = q('#date');
+  const KEY = B.classList.contains('app-mie') ? 'mie' : B.classList.contains('app-komono') ? 'kom' : pl ? 'gousei' : 'shuseki', WHAT = KEY === 'shuseki' ? '工場' : 'リスト', DAY = KEY === 'mie' || KEY === 'kom' ? 'M工程日' : '出荷日';
+  const h = t => { const e = document.createElement('h4'); e.textContent = t; return e; }, esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const sm = document.createElement('button'), P = document.createElement('div'), D = document.createElement('div'), hd = h(`① 納期（${DAY}）をえらぶ`), title = h(WHAT), h2 = h('しぼり込み');
+  sm.id = 'sm'; sm.type = 'button'; sm.setAttribute('aria-haspopup', 'true'); P.id = 'smP'; D.id = 'smD'; hd.className = 'hd'; title.className = 'ht';
+  fac.before(P); fil.prepend(sm); P.append(hd, D, title, nav); q('.top').append(bar); B.classList.add('sm-all');
+  P.append(h2); if (pl) P.append(pl); P.append(fac); if (mk) P.append(mk);
+  if (KEY === 'kom') {   // 菰野材料も、検索はボタンを押したときだけ出す（ほかの 3 つと同じ）
+    const f = document.createElement('button'), i = q('#q'), set = on => { fil.classList.toggle('finding', on); f.textContent = on ? '✕' : '🔍'; f.setAttribute('aria-label', on ? '検索を閉じる' : '検索'); };
+    f.id = 'find'; f.type = 'button'; q('#todo').after(f); set(false);
+    f.addEventListener('click', () => { const on = !fil.classList.contains('finding'); set(on); if (on) i.focus(); else { i.blur(); if (i.value) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } } });
+  }
   const open = on => { bar.classList.toggle('smopen', on); sm.setAttribute('aria-expanded', on); };
-  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  // 開いたとき（その日はじめて・開き直したとき）は、どれを見るかを先に選んでもらう。同じ画面の読み直しでは聞かない
-  const KEY = byPlace ? 'mie' : pl ? 'gousei' : 'shuseki', day = () => new Date().toDateString(), title = P.querySelector('h4'), t0 = title.textContent; let first = false;
-  const asked = () => { try { return sessionStorage.getItem('sm.' + KEY) === day(); } catch (e) { return asked.v === day(); } };
+  const tabs = () => [...document.querySelectorAll('#tabs .tab')], today = () => new Date().toDateString();
+  // 開くたびに、納期 → 工場の順で必ず選んでもらう。日付が変わったとき・30 分より長く離れて戻ったときも聞き直す（図面を見て戻っただけでは聞かない）
+  let first = false, need = true, day = '', def = '', was = today(), left = 0, timer = 0, seen = false;
+  const ready = () => !!(day && S.data && S.fileId === day && S.data.fileId === day);
   const ask = () => {
-    if (first || asked() || document.querySelectorAll('#tabs .tab').length < 2) return;
-    let prev = null; try { prev = localStorage.getItem(KEY + '.sheet'); } catch (e) {}
-    first = true; document.body.classList.add('smfirst'); document.body.classList.toggle('smprev', !!prev);
-    title.textContent = KEY === 'shuseki' ? 'どの工場を見ますか？' : 'どのリストを見ますか？'; open(true);
+    if (was !== today()) { was = today(); need = true; }
+    if (first || !need || !sel.options.length || !q('#scanner').hidden || [...document.querySelectorAll('.h3w')].some(e => !e.hidden)) return;
+    first = true; day = ''; seen = false; B.classList.add('smfirst'); open(true); P.scrollTop = 0; clearInterval(timer); timer = setInterval(step, 200); step();
   };
-  const chosen = () => { asked.v = day(); try { sessionStorage.setItem('sm.' + KEY, day()); } catch (e) {} first = false; document.body.classList.remove('smfirst', 'smprev'); title.textContent = t0; draw(); };
+  const step = () => {
+    if (!first) return;
+    if (!S.picked && S.fileId) def = S.fileId;
+    if (day && S.fileId !== day) day = '';
+    const t = [...sel.options].map(o => {
+      const m = o.textContent.match(/(\d+\/\d+)\s*\((.)\)/) || ['', o.textContent, ''], f = S.files.find(x => x.id === o.value) || {}, a = KEY === 'kom' && f.arr ? '着' + dateLabel(f.arr).replace(/\(.*/, '') : '', n = o.value === def;
+      return `<button type="button" data-day="${esc(o.value)}" class="${o.value === day ? 'on' : ''}${n ? ' now' : ''}${m[2] === '土' ? ' sat' : ''}"><span>${esc(m[1])}<small>(${esc(m[2])})</small></span>${a || n ? `<i>${a}${n ? ' 今の分' : ''}</i>` : ''}</button>`;
+    }).join('');
+    if (step.old !== t) { step.old = t; D.innerHTML = t; }
+    const ok = ready(), ng = day && !ok && !S.data && q('#list .empty'), now = tabs(), on = now.find(e => e.classList.contains('on'));
+    let prev = null; try { prev = localStorage.getItem(KEY + '.sheet'); } catch (e) {}
+    B.classList.toggle('smday', !day); B.classList.toggle('smwait', !ok); B.classList.toggle('smprev', !!(ok && on && prev && on.dataset.sheet === prev));
+    const tt = `② ${WHAT}をえらぶ` + (ng ? '　読み込めませんでした。上の ↻ を押してください' : day && !ok ? '　読み込み中…' : ''); if (title.textContent !== tt) title.textContent = tt;
+    if (ok && !now.length) return chosen();      // 選ぶものが無い日
+    if (ok && !seen) { seen = true; if (now[now.length - 1].getBoundingClientRect().bottom > P.getBoundingClientRect().bottom) P.scrollTop = title.offsetTop - 6; }
+    draw();
+  };
+  const chosen = () => { first = need = false; clearInterval(timer); B.classList.remove('smfirst', 'smprev', 'smday', 'smwait'); title.textContent = WHAT; open(false); draw(); };
   const draw = () => {
-    const on = q('#tabs .tab.on'), tx = q('#ptxt'), p2 = tx && tx.querySelector('.p2'), fr = tx && tx.textContent.match(/\d+\/\d+/);
-    const pick = [pl, fac].map(e => e && e.querySelector('.on')).filter(e => e && (e.dataset.place || e.dataset.factory)).map(e => (e.querySelector('b') || e).textContent.trim());
-    if (ALL && mk && mk.value) pick.push(mk.value);
-    const up = ALL ? [...document.querySelectorAll('#tabs .up')].reduce((n, e) => n + (+(e.textContent.match(/\d+/) || [0])[0]), 0) : 0;
-    const name = first ? 'えらんでください' : ALL ? (on ? (on.querySelector('.tl') || on.querySelector('b')).innerHTML : '読み込み中') : '工場をえらぶ';
-    const st = ALL && on && !first ? on.getAttribute('style') || '' : ''; if (sm.getAttribute('style') !== st) sm.setAttribute('style', st);
-    const t = `<span class="s1">${name}${up && !first ? `<span class="su">増${up}</span>` : ''}</span><span class="s2">${first ? '' : pick.length ? `<span class="sf">${esc(pick.join('・'))}</span>` : ''}${p2 && !first ? p2.innerHTML : ''}${fr && !first ? `<i>${fr[0]}</i>` : ''}</span><span class="sb"><i style="width:${first ? 0 : q('#pfill').style.width || 0}"></i></span>`;
+    const on = q('#tabs .tab.on'), tx = q('#ptxt'), p2 = tx && tx.querySelector('.p2'), fr = tx && tx.textContent.match(/(\d+)\s*\/\s*(\d+)/), rest = fr ? fr[2] - fr[1] : 0;
+    const pick = [pl, fac].map(e => e && e.querySelector('.on')).filter(e => e && (e.dataset.place || e.dataset.factory)).map(e => (e.querySelector('b') || e.firstChild).textContent.trim());
+    if (mk && mk.value) pick.push(mk.value);
+    const up = [...document.querySelectorAll('#tabs .up')].reduce((n, e) => n + (+(e.textContent.match(/\d+/) || [0])[0]), 0), nm = on && (on.querySelector('.tl') || on.querySelector(':scope > b'));
+    const name = first ? (day ? WHAT : '納期') + 'をえらんでください' : on ? (nm ? nm.innerHTML : esc(on.firstChild.textContent)) : '読み込み中';
+    const st = on && !first ? on.getAttribute('style') || '' : ''; if (sm.getAttribute('style') !== st) sm.setAttribute('style', st);
+    const zan = p2 ? p2.innerHTML : !fr ? '' : rest ? `残り<b>${rest}</b>件` : +fr[2] ? '✓ 完了' : '0件';
+    const t = `<span class="s1">${name}${up && !first ? `<span class="su">増${up}</span>` : ''}</span><span class="s2">${first ? '' : (pick.length ? `<span class="sf">${esc(pick.join('・'))}</span>` : '') + zan + (fr ? `<i>${fr[1]}/${fr[2]}</i>` : '')}</span><span class="sb"><i style="width:${first ? 0 : q('#pfill').style.width || 0}"></i></span>`;
     if (draw.old !== t) { draw.old = t; sm.innerHTML = t; }
-    const some = !!(fac.children.length || pl && pl.children.length); h2.style.display = some ? '' : 'none'; h3.style.display = mk && mk.style.display === 'none' ? 'none' : '';
-    sm.style.display = ALL || some ? '' : 'none'; fil.classList.toggle('smno', !ALL && !some);
+    h2.style.display = fac.children.length || pl && pl.children.length ? '' : 'none';
   };
   const mo = new MutationObserver(() => { ask(); draw(); }), o = { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] };
-  [q('#tabs'), fac, pl, q('#ptxt'), q('#pfill'), mk].forEach(e => e && mo.observe(e, o));
+  [q('#tabs'), fac, pl, q('#ptxt'), q('#pfill'), mk].forEach(e => e && mo.observe(e, o)); mo.observe(sel, { childList: true });
   if (mk) mk.addEventListener('change', () => { draw(); open(false); });
+  sel.addEventListener('change', () => { if (first) { day = sel.value; seen = false; step(); } });
   document.addEventListener('click', e => {
     const t = e.target; if (!t.closest) return;
-    if (first) {   // 先に選ぶまでは、日付・担当者・アプリ一覧・QR読取だけ使える
-      if (t.closest('#smP .tab') || t.closest('#tabs .tab')) chosen();
-      else if (t.closest('header, #scan, #scanner, #apBox, .h3w')) return;
-      else { e.preventDefault(); e.stopPropagation(); return; }
+    const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (first) {   // 選び終わるまでは、上の帯（担当者・更新・アプリ一覧）だけ使える
+      const d = t.closest('#smD button');
+      if (d) { stop(); if (d.dataset.day !== day || !ready()) { sel.value = d.dataset.day; sel.dispatchEvent(new Event('change', { bubbles: true })); } return; }
+      if (t.closest('#tabs .tab')) { if (ready()) setTimeout(chosen, 0); else stop(); return; }
+      if (t.closest('header, #apBox')) return;
+      stop(); if (t.closest('#scan')) toast(`先に 納期 と ${WHAT} をえらんでください`, true);
+      return;
     }
     if (t.closest('#sm')) { open(!bar.classList.contains('smopen')); return; }
     if (!bar.classList.contains('smopen')) return;
     if (t.closest('#smP button')) { setTimeout(() => { open(false); sm.classList.add('an-tab'); setTimeout(() => sm.classList.remove('an-tab'), 200); }, 0); return; }
-    if (!t.closest('#smP')) { open(false); if (!t.closest('.filters')) { e.preventDefault(); e.stopPropagation(); } }      // 外を押したら閉じるだけ（下の行を押したことにしない）
+    if (!t.closest('#smP')) { open(false); if (!t.closest('.filters')) stop(); }      // 外を押したら閉じるだけ（下の行を押したことにしない）
   }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !first) open(false); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ask(); draw(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { left = Date.now(); return; } if (left && Date.now() - left > 1800000) need = true; ask(); draw(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) { need = true; ask(); } });      // ほかのアプリから「戻る」で帰ってきたとき
+  setInterval(ask, 30000);
   ask(); draw();
-})();</script>
+})();
+</script>
 </body>
 </html>
