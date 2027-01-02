@@ -1772,10 +1772,11 @@ async function prefetch(r) {
   const ids = r.files.map(f => f.id);
   const i = Math.max(0, ids.indexOf(r.pick));
   const want = ids.slice(i + 1, i + 5).concat(ids.slice(Math.max(0, i - 1), i));      // よく使う次の日から先に
-  for (const id of want) {
-    if (id === S.fileId) continue;
-    try { const t0 = Date.now(), d = await api('getFileData', id); cacheSave('d' + id, keepMine(d, t0)); } catch (e) {}
-  }
+  const one = async () => { while (want.length) {      // 2 日分ずつ。変わっていない日は中身を送ってもらわない
+    const id = want.shift(); if (id === S.fileId) continue;
+    try { const t0 = Date.now(), c = cacheLoad('d' + id), d = await api('getFileData', id, { ver: c && c.ver || '' }); if (!d.same) cacheSave('d' + id, keepMine(d, t0)); } catch (e) {}
+  } };
+  await Promise.all([one(), one()]);
 }
 
 // 集積しない印刷タグ（画面に出さない。2026-12-22 ユーザー指定「金物【AC/AD】 印刷タグ いらない 集積しないので」「印刷タグ未設定 AC/AD いらない」）
@@ -2398,7 +2399,9 @@ async function setItemDone(sheet, it, to) {
     return true;
   } catch (e) {
     if (!to && h3Has(prev) && /分かりません/.test((e && e.message) || '')) h3WaitSet(it.key, [it.key, fid, !!prev.dbl && !prev.done, Date.now()]);      // 返事だけ届かなかったのかもしれない
-    Object.assign(it, prev); S.again = true; setItemDone.msg = (e && e.message) || '';
+    Object.assign(it, prev); S.again = true;
+    { const cd = S.data && S.data.fileId === fid ? S.data : data; cd.sheets.forEach(s => s.items.forEach(x => { if (x.key === it.key) Object.assign(x, prev); })); cacheSave('d' + fid, cd); }      // 端末の控えも元に戻す
+    setItemDone.msg = (e && e.message) || '';
     toast(`「${(it.edi || it.prod || '').trim()}」${(e && e.message) || '保存できませんでした'}`, true);
     return false;
   } finally {
@@ -2665,7 +2668,7 @@ async function doneCands() {
   if (!list.length) { toast(c.cands.some(x => x.dbl) ? 'チェックする候補を選んでください' : '完了にする候補を選んでください', true); return; }
   const h3s = list.filter(x => is3H(x, c.tag)).map(x => Object.assign({ place: c.tag.place, tag: c.tag.tag }, x));      // 候補は札と同じ納入場所のものだけ。記録に納入場所を残す
   if (h3s.length && (!await h3Scan(c.tag, h3s) || SC.cur !== c)) return;
-  const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff; showScan();
+  const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff, bk = list.map(x => x.ship + '|' + x.key); bk.forEach(k => S.busy[k] = true); showScan();      // 保存中の印（終わる前にほかのアプリへ移るとき知らせる）
   const ok = [], ng = []; let first = '';
   for (const x of list) {
     try {
@@ -2673,6 +2676,7 @@ async function doneCands() {
       if (r.done && r.staff && r.staff !== staff) first = r.staff;
     } catch (e) { ng.push(x); }
   }
+  render(); await null; bk.forEach(k => delete S.busy[k]); S.again = false; render();
   const n1 = ok.filter(isFirst).length, n2 = ok.length - n1;
   addLog(c.tag, ng.length ? 'ng' : 'ok', [n2 || !n1 ? `${n2}件完了` : '', n1 ? `1回目${n1}件` : '', ng.length ? `${ng.length}件失敗` : ''].filter(Boolean).join('・'), n2);
   if (first) toast(`${first}さんが先に完了にしたものがあります`, true);
@@ -2828,7 +2832,8 @@ $('#photo').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   if (!window.jsQR) { toast('読み取り部品を読み込めませんでした', true); return; }
-  const t = await decodePhoto(f).catch(() => null);
+  const my = SC.open, t = await decodePhoto(f).catch(() => null);
+  if (my !== SC.open) return;      // 読んでいる間に閉じた
   if (t) onCode(t, true);
   else { SC.cur = { state: 'ng', tag: {}, msg: 'QRが見つかりませんでした。QRを大きく、ピントを合わせて撮ってください' }; beep(false); showScan(); }
 });
@@ -2852,7 +2857,7 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'toggle') toggle(item.dataset.key);
   if (b.dataset.act === 'note') editNote(item.dataset.key);
 });
-$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); window.scrollTo(0, 0); });
+$('#date').addEventListener('change', e => { const id = e.target.value, ok = S.data && S.data.fileId === id && !S.stale && Date.now() - S.readAt < 60000; S.fileId = id; S.picked = true; if (S.day !== todayId()) S.day = ''; clearRecent(); if (ok) render(); else { S.data = null; loadFile(); } window.scrollTo(0, 0); });      // 読んだばかりの日は読み直さない
 $('#maker').addEventListener('change', e => { S.maker = e.target.value; clearRecent(); render(); });
 $('#find').addEventListener('click', toggleFind);
 $('#q').addEventListener('input', e => { S.q = e.target.value; if (S.q) setFind(true); clearTimeout(S.qt); S.qt = setTimeout(render, 200); });      // 打ち終わりを少し待つ
