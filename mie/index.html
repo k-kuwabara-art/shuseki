@@ -2957,15 +2957,14 @@ init();
   sm.id = 'sm'; sm.type = 'button'; sm.setAttribute('aria-haspopup', 'true'); P.id = 'smP'; D.id = 'smD'; hd.className = 'hd'; title.className = 'ht';
   fac.before(P); fil.prepend(sm); P.append(hd, D, title, nav); q('.top').append(bar); B.classList.add('sm-all');
   P.append(h2); if (pl) P.append(pl); P.append(fac); if (mk) P.append(mk);
-  // ③④ ほかに選べるもの（集積場所・工場・納入場所・作成場所）。候補が 2 つ以上あるときだけ聞く
-  const K = document.createElement('div'), h3 = h(''), M = document.createElement('div'), ORD = ['pl', 'fac', 'mk']; K.id = 'smB'; h3.className = 'hs'; M.id = 'smM'; h2.before(K, h3); P.append(M);
+  // ③④ ほかに選べるもの（集積場所・工場・納入場所）。候補が 2 つ以上あるときだけ聞く。作成場所は聞かない（2027-01-02 ユーザー指定。あとからボタンの中でしぼれる）
+  const K = document.createElement('div'), h3 = h(''), ORD = KEY === 'kom' ? [] : ['pl', 'fac']; K.id = 'smB'; h3.className = 'hs'; h2.before(K, h3);
   let st = '', pass = false; const cur = () => st;
   const its = () => { const s = S.data && curSheet(); return s ? s.items : []; }, kinds = a => new Set(a).size;
   const inFac = i => !S.factory || (KEY === 'gousei' ? i.cust : KEY === 'kom' ? makerOf(i) : KEY !== 'mie' ? i.factory : fac.classList.contains('teis') ? i.tei || '（邸名なし）' : placeOf(i)) === S.factory;
   const inPl = i => !(pl && pl.children.length && S.place) || (i.place || '未登録') === S.place;
-  const mks = () => mk ? [...new Set(its().filter(inFac).map(i => i.maker).filter(Boolean))].sort() : [];
-  const has = x => its().some(i => !i.done) && (x === 'pl' ? !!pl && pl.children.length > 0 && kinds(its().map(i => i.place || '未登録')) > 1 : x === 'fac' ? fac.children.length > 2 : KEY !== 'gousei' && mks().length > 1);
-  const nameOf = x => x === 'pl' ? '集積場所' : x === 'mk' || KEY === 'kom' ? '作成場所' : KEY !== 'mie' ? '工場' : fac.classList.contains('teis') ? '邸名' : '納入場所';
+  const has = x => its().some(i => !i.done) && (x === 'pl' ? !!pl && pl.children.length > 0 && kinds(its().map(i => i.place || '未登録')) > 1 : fac.children.length > 2);
+  const nameOf = x => x === 'pl' ? '集積場所' : KEY !== 'mie' ? '工場' : fac.classList.contains('teis') ? '邸名' : '納入場所';
   const go = x => { st = x; B.classList.toggle('smst', !!x); ORD.forEach(o => B.classList.toggle('st-' + o, o === x)); B.classList.toggle('smpp', x === 'pl' && !!S.place); if (x) P.scrollTop = 0; };
   const next = k => {
     for (const x of ORD.slice(ORD.indexOf(k) + 1)) {
@@ -2980,9 +2979,6 @@ init();
     const t = bk.map(b => `<button type="button" data-go="${b[0]}"><small>◀ 選び直す</small><span>${b[1]}</span></button>`).join(''); if (stage.b !== t) { stage.b = t; K.innerHTML = t; }
     const s = `${'③④⑤'[before.length]} ${nameOf(st)}をえらぶ`; if (h3.textContent !== s) h3.textContent = s;
     if (KEY === 'gousei' && st === 'fac') fac.querySelectorAll('button').forEach(e => { const n = its().filter(i => !i.done && inPl(i) && (!e.dataset.factory || i.cust === e.dataset.factory)).length || '✓'; if (e.dataset.n !== '' + n) e.dataset.n = n; });
-    if (st !== 'mk') return;
-    const a = its().filter(inFac), m = [''].concat(mks()).map(v => { const l = a.filter(i => !v || i.maker === v), n = l.filter(i => !i.done).length; return `<button type="button" class="fb${n ? '' : ' fin'}" data-mk="${esc(v).replace(/"/g, '&quot;')}"><b>${v ? esc(v) : 'すべて'}</b><span class="n">${n || '✓'}</span></button>`; }).join('');
-    if (stage.m !== m) { stage.m = m; M.innerHTML = m; }
   };
   if (KEY === 'kom') {   // 菰野材料も、検索はボタンを押したときだけ出す（ほかの 3 つと同じ）
     const f = document.createElement('button'), i = q('#q'), set = on => { fil.classList.toggle('finding', on); f.textContent = on ? '✕' : '🔍'; f.setAttribute('aria-label', on ? '検索を閉じる' : '検索'); };
@@ -3045,9 +3041,8 @@ init();
       if (d) { stop(); if (d.dataset.day !== day || !ready()) { sel.value = d.dataset.day; sel.dispatchEvent(new Event('change', { bubbles: true })); } return; }
       if (t.closest('#tabs .tab')) { if (ready()) setTimeout(() => next(''), 0); else stop(); return; }
       if (st) {
-        const b = t.closest('#smB button'), m = t.closest('#smM button');
+        const b = t.closest('#smB button');
         if (b) { stop(); go(b.dataset.go); step(); return; }
-        if (m) { stop(); mk.value = m.dataset.mk; mk.dispatchEvent(new Event('change', { bubbles: true })); chosen(); return; }
         if (t.closest(st === 'pl' ? '#places button' : '#factories button')) { const x = st; setTimeout(() => next(x), 0); return; }
       }
       if (t.closest('header, #apBox')) return;
