@@ -1528,6 +1528,30 @@ body header #staff.need{box-shadow:inset 0 -3px 0 #7c140d;background-color:#c426
 @media (max-width:640px){.app-komono .item:not(.trow) .notebtn{top:24px;height:23px}.app-komono .item:not(.trow) .qty{top:-1px}}
 @media (min-width:1001px) and (min-height:481px){.app-komono .filters #find{display:none}.app-komono .filters #q{display:block;flex:0 1 260px;order:5}}
 @media (max-width:350px){.smfirst #smP .listbar .tab,.smfirst #smP .listbar .tab[style*="--bg"]{padding-left:6px;padding-right:5px;gap:2px}.smfirst #smP .listbar .tab .tl,.smfirst #smP .listbar .tab > b,.smfirst #smP .listbar .tab .tl b,.smfirst.app-komono #smP .listbar .tab{font-size:16px}.smfirst #smP .listbar .tab .tl small{font-size:10px}.smfirst #smP .listbar .tab .cnt small{font-size:10px}.smfirst #smP .listbar .tab .up{margin-left:1px;padding:0 2px}}
+/* ③④ ほかに選べるもの */
+#smP .hs,#smB,#smM{display:none}
+.smfirst.smst #smP .hd,.smfirst.smst #smD,.smfirst.smst #smP .ht,.smfirst.smst #smP .listbar{display:none!important}
+.smfirst.smst #smP .hs{display:block!important;margin-top:12px}
+.smfirst.smst #smB{display:flex;gap:7px}
+#smB button{flex:1 1 0;min-width:0;height:46px;margin:0;padding:0 9px 4px;border:1px solid #8b99ae;border-radius:9px;background:#dfe6ef;color:#14203a;font:inherit;text-align:left;line-height:18px;cursor:pointer;box-shadow:inset 0 -4px 0 #a9b6c7}
+#smB button>small{display:block;font-size:11px;line-height:14px;font-weight:700;color:#3b4a63}#smB button>span{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#smB button>span small{font-size:12px}
+.smfirst.st-pl #smP #places,.smfirst.st-fac #smP #factories,.smfirst.st-mk #smP #smM{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none;overflow:visible}
+.smfirst.smst #smP #places button,.smfirst.smst #smP #factories button,.smfirst.smst #smP #smM button{height:56px;font-size:18px;cursor:pointer}
+.smfirst.smst #smP #places button>b,.smfirst.smst #smP #factories button>b,.smfirst.smst #smP #smM button>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:18px}
+.smfirst.smst #smP #places button:first-child,.smfirst.smst #smP #factories button:first-child,.smfirst.smst #smP #smM button:first-child{grid-column:1/-1;border-left-color:#24406f}
+.smfirst.smst #smP #places button.on,.smfirst.smst #smP #factories button.on{background:#fff;border:1px solid #8b99ae;border-left:7px solid var(--dk,#24406f);color:#14203a;padding:0 11px 4px;box-shadow:inset 0 -4px 0 #b3bfce!important}
+.smfirst.smst #smP #places button.on .n,.smfirst.smst #smP #factories button.on .n,.smfirst.smst #smP #factories button.on small{color:#14203a}
+.smfirst.smpp #smP #places button.on{position:relative;background:#fff6d2!important;padding-top:8px}
+.smfirst.smpp #smP #places button.on::before{content:"前回";position:absolute;left:8px;top:2px;font-size:11px;line-height:14px;font-weight:800;color:#7a4b00;background:none}
+@media (min-width:641px){.smfirst.st-pl #smP #places,.smfirst.st-fac #smP #factories,.smfirst.st-mk #smP #smM{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-height:480px){.smfirst.st-pl #smP #places,.smfirst.st-fac #smP #factories,.smfirst.st-mk #smP #smM{grid-template-columns:repeat(4,minmax(0,1fr))}.smfirst.smst #smP #places button,.smfirst.smst #smP #factories button,.smfirst.smst #smP #smM button{height:46px}}
+@media (max-width:350px){.smfirst.smst #smP #places button>b,.smfirst.smst #smP #factories button>b,.smfirst.smst #smP #smM button>b,.smfirst.smst #smP #factories button{font-size:16px}}
+.app-komono #smP #factories button small{font-size:19px;font-weight:800}
+.smfirst.st-fac #smP #factories button[data-n]::after{content:attr(data-n);position:static;inset:auto;margin-left:auto;font-size:19px;font-weight:800;color:#14203a}
+/* 長い邸名は切らずに折り返す */
+.smfirst.smst #smP #places button,.smfirst.smst #smP #factories button,.smfirst.smst #smP #smM button{height:auto;min-height:56px}
+.smfirst.smst #smP #places button>b,.smfirst.smst #smP #factories button>b,.smfirst.smst #smP #smM button>b{white-space:normal;overflow-wrap:anywhere;line-height:1.2}.smfirst.smst #smP #factories.teis button:not(:first-child)>b{font-size:15px}
+@media (max-height:480px){.smfirst.smst #smP #places button,.smfirst.smst #smP #factories button,.smfirst.smst #smP #smM button{min-height:46px}}
 </style>
 </head>
 <body class="app-mie">
@@ -2933,6 +2957,33 @@ init();
   sm.id = 'sm'; sm.type = 'button'; sm.setAttribute('aria-haspopup', 'true'); P.id = 'smP'; D.id = 'smD'; hd.className = 'hd'; title.className = 'ht';
   fac.before(P); fil.prepend(sm); P.append(hd, D, title, nav); q('.top').append(bar); B.classList.add('sm-all');
   P.append(h2); if (pl) P.append(pl); P.append(fac); if (mk) P.append(mk);
+  // ③④ ほかに選べるもの（集積場所・工場・納入場所・作成場所）。候補が 2 つ以上あるときだけ聞く
+  const K = document.createElement('div'), h3 = h(''), M = document.createElement('div'), ORD = ['pl', 'fac', 'mk']; K.id = 'smB'; h3.className = 'hs'; M.id = 'smM'; h2.before(K, h3); P.append(M);
+  let st = '', pass = false; const cur = () => st;
+  const its = () => { const s = S.data && curSheet(); return s ? s.items : []; }, kinds = a => new Set(a).size;
+  const inFac = i => !S.factory || (KEY === 'gousei' ? i.cust : KEY === 'kom' ? makerOf(i) : KEY !== 'mie' ? i.factory : fac.classList.contains('teis') ? i.tei || '（邸名なし）' : placeOf(i)) === S.factory;
+  const inPl = i => !(pl && pl.children.length && S.place) || (i.place || '未登録') === S.place;
+  const mks = () => mk ? [...new Set(its().filter(inFac).map(i => i.maker).filter(Boolean))].sort() : [];
+  const has = x => its().some(i => !i.done) && (x === 'pl' ? !!pl && pl.children.length > 0 && kinds(its().map(i => i.place || '未登録')) > 1 : x === 'fac' ? fac.children.length > 2 : KEY !== 'gousei' && mks().length > 1);
+  const nameOf = x => x === 'pl' ? '集積場所' : x === 'mk' || KEY === 'kom' ? '作成場所' : KEY !== 'mie' ? '工場' : fac.classList.contains('teis') ? '邸名' : '納入場所';
+  const go = x => { st = x; B.classList.toggle('smst', !!x); ORD.forEach(o => B.classList.toggle('st-' + o, o === x)); B.classList.toggle('smpp', x === 'pl' && !!S.place); if (x) P.scrollTop = 0; };
+  const next = k => {
+    for (const x of ORD.slice(ORD.indexOf(k) + 1)) {
+      if (has(x)) { go(x); step(); return; }
+      if (x === 'pl' && S.place && pl && pl.children.length) { pass = true; pl.querySelector('[data-place=""]').click(); pass = false; }      // 聞かないときに、前に選んだ場所でしぼったままにしない
+    }
+    chosen();
+  };
+  const stage = () => {   // ③④ の見出し・戻るボタン・作成場所のボタン
+    const before = ORD.slice(0, ORD.indexOf(st)).filter(has), o = sel.selectedOptions[0], dt = o ? (o.textContent.match(/\d+\/\d+\s*\(.\)/) || [o.textContent])[0] : '', on = q('#tabs .tab.on'), nm = on && (on.querySelector('.tl') || on.querySelector(':scope > b'));
+    const val = x => esc((x === 'pl' ? S.place : S.factory) || 'すべて'), bk = [['', esc(dt) + '　' + (nm ? nm.innerHTML : on ? esc(on.firstChild.textContent) : '')]].concat(before.map(x => [x, val(x)]));
+    const t = bk.map(b => `<button type="button" data-go="${b[0]}"><small>◀ 選び直す</small><span>${b[1]}</span></button>`).join(''); if (stage.b !== t) { stage.b = t; K.innerHTML = t; }
+    const s = `${'③④⑤'[before.length]} ${nameOf(st)}をえらぶ`; if (h3.textContent !== s) h3.textContent = s;
+    if (KEY === 'gousei' && st === 'fac') fac.querySelectorAll('button').forEach(e => { const n = its().filter(i => !i.done && inPl(i) && (!e.dataset.factory || i.cust === e.dataset.factory)).length || '✓'; if (e.dataset.n !== '' + n) e.dataset.n = n; });
+    if (st !== 'mk') return;
+    const a = its().filter(inFac), m = [''].concat(mks()).map(v => { const l = a.filter(i => !v || i.maker === v), n = l.filter(i => !i.done).length; return `<button type="button" class="fb${n ? '' : ' fin'}" data-mk="${esc(v).replace(/"/g, '&quot;')}"><b>${v ? esc(v) : 'すべて'}</b><span class="n">${n || '✓'}</span></button>`; }).join('');
+    if (stage.m !== m) { stage.m = m; M.innerHTML = m; }
+  };
   if (KEY === 'kom') {   // 菰野材料も、検索はボタンを押したときだけ出す（ほかの 3 つと同じ）
     const f = document.createElement('button'), i = q('#q'), set = on => { fil.classList.toggle('finding', on); f.textContent = on ? '✕' : '🔍'; f.setAttribute('aria-label', on ? '検索を閉じる' : '検索'); };
     f.id = 'find'; f.type = 'button'; q('#todo').after(f); set(false);
@@ -2946,12 +2997,13 @@ init();
   const ask = () => {
     if (was !== today()) { was = today(); need = true; }
     if (first || !need || !sel.options.length || !q('#scanner').hidden || [...document.querySelectorAll('.h3w')].some(e => !e.hidden)) return;
-    first = true; day = ''; seen = false; B.classList.add('smfirst'); open(true); P.scrollTop = 0; clearInterval(timer); timer = setInterval(step, 200); step();
+    first = true; day = ''; seen = false; go(''); B.classList.add('smfirst'); open(true); P.scrollTop = 0; clearInterval(timer); timer = setInterval(step, 200); step();
   };
   const step = () => {
     if (!first) return;
     if (!S.picked && S.fileId) def = S.fileId;
     if (day && S.fileId !== day) day = '';
+    if (st && !ready()) go('');
     const t = [...sel.options].map(o => {
       const m = o.textContent.match(/(\d+\/\d+)\s*\((.)\)/) || ['', o.textContent, ''], f = S.files.find(x => x.id === o.value) || {}, a = KEY === 'kom' && f.arr ? '着' + dateLabel(f.arr).replace(/\(.*/, '') : '', n = o.value === def;
       return `<button type="button" data-day="${esc(o.value)}" class="${o.value === day ? 'on' : ''}${n ? ' now' : ''}${m[2] === '土' ? ' sat' : ''}"><span>${esc(m[1])}<small>(${esc(m[2])})</small></span>${a || n ? `<i>${a}${n ? ' 今の分' : ''}</i>` : ''}</button>`;
@@ -2962,39 +3014,51 @@ init();
     B.classList.toggle('smday', !day); B.classList.toggle('smwait', !ok); B.classList.toggle('smprev', !!(ok && on && prev && on.dataset.sheet === prev));
     const tt = `② ${WHAT}をえらぶ` + (ng ? '　読み込めませんでした。上の ↻ を押してください' : day && !ok ? '　読み込み中…' : ''); if (title.textContent !== tt) title.textContent = tt;
     if (ok && !now.length) return chosen();      // 選ぶものが無い日
-    if (ok && !seen) { seen = true; if (now[now.length - 1].getBoundingClientRect().bottom > P.getBoundingClientRect().bottom) P.scrollTop = title.offsetTop - 6; }
+    if (st && !has(st)) { next(st); return; }
+    if (st) stage();
+    if (ok && !seen && !st) { seen = true; if (now[now.length - 1].getBoundingClientRect().bottom > P.getBoundingClientRect().bottom) P.scrollTop = title.offsetTop - 6; }
     draw();
   };
-  const chosen = () => { first = need = false; clearInterval(timer); B.classList.remove('smfirst', 'smprev', 'smday', 'smwait'); title.textContent = WHAT; open(false); draw(); };
+  const chosen = () => { first = need = false; clearInterval(timer); go(''); B.classList.remove('smfirst', 'smprev', 'smday', 'smwait'); title.textContent = WHAT; open(false); draw(); };
   const draw = () => {
-    const on = q('#tabs .tab.on'), tx = q('#ptxt'), p2 = tx && tx.querySelector('.p2'), fr = tx && tx.textContent.match(/(\d+)\s*\/\s*(\d+)/), rest = fr ? fr[2] - fr[1] : 0;
+    const on = q('#tabs .tab.on'), tx = q('#ptxt'), p2 = tx && tx.querySelector('.p2'), sub = !first && (mk && mk.value || S.factory && (KEY === 'kom' || KEY === 'gousei')) ? its().filter(i => inPl(i) && inFac(i) && (!mk || !mk.value || i.maker === mk.value)) : null,      // しぼったときは、しぼった分の残りを出す
+      fr = sub ? [0, sub.filter(i => i.done).length, sub.length] : tx && tx.textContent.match(/(\d+)\s*\/\s*(\d+)/), rest = fr ? fr[2] - fr[1] : 0;
     const pick = [pl, fac].map(e => e && e.querySelector('.on')).filter(e => e && (e.dataset.place || e.dataset.factory)).map(e => (e.querySelector('b') || e.firstChild).textContent.trim());
     if (mk && mk.value) pick.push(mk.value);
     const up = [...document.querySelectorAll('#tabs .up')].reduce((n, e) => n + (+(e.textContent.match(/\d+/) || [0])[0]), 0), nm = on && (on.querySelector('.tl') || on.querySelector(':scope > b'));
-    const name = first ? (day ? WHAT : '納期') + 'をえらんでください' : on ? (nm ? nm.innerHTML : esc(on.firstChild.textContent)) : '読み込み中';
+    const name = first ? (cur() ? nameOf(cur()) : day ? WHAT : '納期') + 'をえらんでください' : on ? (nm ? nm.innerHTML : esc(on.firstChild.textContent)) : '読み込み中';
     const st = on && !first ? on.getAttribute('style') || '' : ''; if (sm.getAttribute('style') !== st) sm.setAttribute('style', st);
-    const zan = p2 ? p2.innerHTML : !fr ? '' : rest ? `残り<b>${rest}</b>件` : +fr[2] ? '✓ 完了' : '0件';
-    const t = `<span class="s1">${name}${up && !first ? `<span class="su">増${up}</span>` : ''}</span><span class="s2">${first ? '' : (pick.length ? `<span class="sf">${esc(pick.join('・'))}</span>` : '') + zan + (fr ? `<i>${fr[1]}/${fr[2]}</i>` : '')}</span><span class="sb"><i style="width:${first ? 0 : q('#pfill').style.width || 0}"></i></span>`;
+    const zan = p2 && !sub ? p2.innerHTML : !fr ? '' : rest ? `残り<b>${rest}</b>件` : +fr[2] ? '✓ 完了' : '0件';
+    const t = `<span class="s1">${name}${up && !first ? `<span class="su">増${up}</span>` : ''}</span><span class="s2">${first ? '' : (pick.length ? `<span class="sf">${esc(pick.join('・'))}</span>` : '') + zan + (fr ? `<i>${fr[1]}/${fr[2]}</i>` : '')}</span><span class="sb"><i style="width:${first ? 0 : sub ? (sub.length ? fr[1] / fr[2] * 100 : 0) + '%' : q('#pfill').style.width || 0}"></i></span>`;
     if (draw.old !== t) { draw.old = t; sm.innerHTML = t; }
     h2.style.display = fac.children.length || pl && pl.children.length ? '' : 'none';
   };
   const mo = new MutationObserver(() => { ask(); draw(); }), o = { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] };
   [q('#tabs'), fac, pl, q('#ptxt'), q('#pfill'), mk].forEach(e => e && mo.observe(e, o)); mo.observe(sel, { childList: true });
   if (mk) mk.addEventListener('change', () => { draw(); open(false); });
-  sel.addEventListener('change', () => { if (first) { day = sel.value; seen = false; step(); } });
+  sel.addEventListener('change', () => { if (first) { day = sel.value; seen = false; go(''); step(); } });
   document.addEventListener('click', e => {
-    const t = e.target; if (!t.closest) return;
+    const t = e.target; if (!t.closest || pass) return;
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     if (first) {   // 選び終わるまでは、上の帯（担当者・更新・アプリ一覧）だけ使える
       const d = t.closest('#smD button');
       if (d) { stop(); if (d.dataset.day !== day || !ready()) { sel.value = d.dataset.day; sel.dispatchEvent(new Event('change', { bubbles: true })); } return; }
-      if (t.closest('#tabs .tab')) { if (ready()) setTimeout(chosen, 0); else stop(); return; }
+      if (t.closest('#tabs .tab')) { if (ready()) setTimeout(() => next(''), 0); else stop(); return; }
+      if (st) {
+        const b = t.closest('#smB button'), m = t.closest('#smM button');
+        if (b) { stop(); go(b.dataset.go); step(); return; }
+        if (m) { stop(); mk.value = m.dataset.mk; mk.dispatchEvent(new Event('change', { bubbles: true })); chosen(); return; }
+        if (t.closest(st === 'pl' ? '#places button' : '#factories button')) { const x = st; setTimeout(() => next(x), 0); return; }
+      }
       if (t.closest('header, #apBox')) return;
       stop(); if (t.closest('#scan')) toast(`先に 納期 と ${WHAT} をえらんでください`, true);
       return;
     }
     if (t.closest('#sm')) { open(!bar.classList.contains('smopen')); return; }
     if (!bar.classList.contains('smopen')) return;
+    if (t.closest('#tabs .tab') && S.data) {   // あとで工場・リストを変えたときも、選べるものがあれば続けて聞く
+      setTimeout(() => { first = true; seen = true; day = S.fileId; B.classList.add('smfirst'); clearInterval(timer); timer = setInterval(step, 200); next(''); }, 0); return;
+    }
     if (t.closest('#smP button')) { setTimeout(() => { open(false); sm.classList.add('an-tab'); setTimeout(() => sm.classList.remove('an-tab'), 200); }, 0); return; }
     if (!t.closest('#smP')) { open(false); if (!t.closest('.filters')) stop(); }      // 外を押したら閉じるだけ（下の行を押したことにしない）
   }, true);
