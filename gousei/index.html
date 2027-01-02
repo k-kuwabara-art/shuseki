@@ -7,7 +7,7 @@
 <title>集中合成チェック</title>
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --ink: #1c2230; --sub: #5d6676; --line: #dcdfe5;
@@ -1807,10 +1807,12 @@ function showBoot(r, stale) {
 async function prefetch(r) {
   if (prefetch.done) return; prefetch.done = true;
   const ids = r.files.map(f => f.id), i = Math.max(0, ids.indexOf(r.pick));
-  for (const id of [...ids.slice(i + 1, i + 4), ...ids.slice(Math.max(0, i - 1), i)]) {
-    const t0 = Date.now();
-    try { cacheSave('d' + id, keepMine(await api('getFileData', id), t0)); } catch (e) {}
-  }
+  const want = [...ids.slice(i + 1, i + 4), ...ids.slice(Math.max(0, i - 1), i)];
+  const one = async () => { while (want.length) {      // 2 日分ずつ。変わっていない日は中身を送ってもらわない
+    const id = want.shift(), t0 = Date.now();
+    try { const c = cacheLoad('d' + id), d = await api('getFileData', id, c && c.ver ? { ver: c.ver } : null); if (!d.same) cacheSave('d' + id, keepMine(d, t0)); } catch (e) {}
+  } };
+  await Promise.all([one(), one()]);
 }
 
 const isBusy = id => Object.keys(S.busy).some(k => k.startsWith(id + '|'));        // その日の保存がまだ終わっていない
@@ -2408,6 +2410,7 @@ function tick() {
       const r = SC.n++ % 5 ? decodeFrom(v, viewRect(v), 960, 'dontInvert') : decodeFrom(v, [0, 0, v.videoWidth, v.videoHeight], 960);
       if (r) onCode(r);
     } catch (e) { console.error(e); }
+    SC.lastFrame = Date.now();      // 遅い端末でも、読み取りの合間に画面を操作できるように
   }
   SC.raf = requestAnimationFrame(tick);
 }
@@ -2766,7 +2769,7 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'toggle') toggle(item.dataset.key);
   if (b.dataset.act === 'note') editNote(item.dataset.key);
 });
-$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); window.scrollTo(0, 0); loadFile(); });
+$('#date').addEventListener('change', e => { const id = e.target.value, ok = S.data && S.data.fileId === id && !S.stale && Date.now() - S.readAt < 60000; S.fileId = id; S.picked = true; if (S.day !== nowStr().slice(0, 10)) S.day = ''; clearRecent(); window.scrollTo(0, 0); if (ok) render(); else { S.data = null; loadFile(); } });      // 読んだばかりの日は読み直さない
 $('#find').addEventListener('click', toggleFind);
 $('#q').addEventListener('input', e => { S.q = e.target.value; if (S.q) setFind(true); clearTimeout(S.qt); S.qt = setTimeout(render, 200); });
 $('#staff').addEventListener('change', async e => {
