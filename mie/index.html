@@ -2252,12 +2252,16 @@ const itemOf = m => findItem(m.sheet, m.key);
 // 携帯の電波・圏外と分かるのは Android だけ。iPhone は圏外のときだけ分かる
 function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
 let zumenWarnAt = 0;
+// iPhone・iPad は携帯の電波かどうかを見分けられないので、知らせを出して聞く。もう一度押すと開き、そのあと 30 分は聞かない（2027-01-02 ユーザー指定）
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let zumenOkAt = 0; window.addEventListener('offline', () => { zumenOkAt = 0; });
+const askWifi = () => IOS && Date.now() - zumenOkAt > 30 * 60000;
 document.addEventListener('click', e => {      // 一覧の「図面」：開けない画面へ行く前に知らせる。すぐもう一度押せば、そのまま開く
   const a = e.target.closest && e.target.closest('a.zumen');
-  if (!a || a.closest('#h3, #dim') || !offWifi()) return;
-  if (Date.now() - zumenWarnAt < 5000) { zumenWarnAt = 0; return; }
+  const off = offWifi(); if (!a || a.closest('#h3, #dim') || !(off || askWifi())) return;
+  if (Date.now() - zumenWarnAt < (off ? 5000 : 10000)) { zumenWarnAt = 0; if (!off) zumenOkAt = Date.now(); return; }
   zumenWarnAt = Date.now(); e.preventDefault();
-  toast('図面は社内 Wi-Fi でだけ見られます。Wi-Fi につないでください（それでも開くときは、もう一度押す）', true);
+  toast(off ? '図面は社内 Wi-Fi でだけ見られます。Wi-Fi につないでください（それでも開くときは、もう一度押す）' : '図面は社内 Wi-Fi でだけ見られます。つないでいれば、もう一度押してください', true);
 }, true);
 // ===== 3H の図面確認（2026-12-28 ユーザー指定）=====
 // 3H の品目は、図面を開くまでチェックを付けられない。社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのままチェックできる（「そのままチェック入れたい」）
@@ -2290,7 +2294,7 @@ function h3Draw() {
     st === 1 ? '<span>✓ 図面を開きました</span>' + (z ? '<button class="zno">図面が出ない</button>' : '')
     : st === 0 ? 'この記号の図面は登録されていません'
     : st === 3 ? '⚠ 社内 Wi-Fi なし：図面は見られません'
-    : st === 4 ? '⚠ もう一度開くか、図面を見ずにチェックできます' : '先に図面を見てください'}</div>`;
+    : st === 4 ? '⚠ もう一度開くか、図面を見ずにチェックできます' : '先に図面を見てください' + (IOS ? '（社内 Wi-Fi で見られます）' : '')}</div>`;
   y.disabled = st < 0; y.classList.toggle('noz', st >= 3); y.textContent = st >= 3 ? '図面を見ずにチェック' : '確認した・チェック';
 }
 function h3Close(yes) {
