@@ -1719,10 +1719,11 @@ async function prefetch(r) {
   const ids = r.files.map(f => f.id);
   const i = Math.max(0, ids.indexOf(r.pick));
   const want = ids.slice(i + 1, i + 5).concat(ids.slice(Math.max(0, i - 1), i));      // よく使う次の日から先に
-  for (const id of want) {
-    if (id === S.fileId) continue;
-    try { const t0 = Date.now(), d = await api('getFileData', id); cacheSave('d' + id, keepMine(d, t0)); } catch (e) {}
-  }
+  const one = async () => { while (want.length) {      // 2 日分ずつ。変わっていない日は中身を送ってもらわない
+    const id = want.shift(); if (id === S.fileId) continue;
+    try { const t0 = Date.now(), c = cacheLoad('d' + id), d = await api('getFileData', id, { ver: c && c.ver || '' }); if (!d.same) cacheSave('d' + id, keepMine(d, t0)); } catch (e) {}
+  } };
+  await Promise.all([one(), one()]);
 }
 
 // タブは展開ブックの「判定」。ここに無い判定も後ろに出る
@@ -2084,6 +2085,8 @@ async function setItemDone(sheet, it, to) {
     return true;
   } catch (e) {
     Object.assign(it, prev); S.again = true;
+    { const cd = S.data && S.data.fileId === fid ? S.data : data; cd.sheets.forEach(s => s.items.forEach(x => { if (x.key === it.key) Object.assign(x, prev); })); cacheSave('d' + fid, cd); }      // 端末の控えも元に戻す
+   
     toast(`「${(it.edi || it.prod || '').trim()}」${(e && e.message) || '保存できませんでした'}`, true);
     return false;
   } finally {
@@ -2367,7 +2370,7 @@ async function doneCands() {
   const c = SC.cur; if (!c || c.state !== 'cands') return;
   const list = c.cands.filter(x => c.sel[x.key] && !x.done);
   if (!list.length) { toast('完了にする候補を選んでください', true); return; }
-  const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff; showScan();
+  const mine = SC.cur = Object.assign({}, c, { state: 'csaving' }), staff = S.staff, bk = list.map(x => x.ship + '|' + x.key); bk.forEach(k => S.busy[k] = true); showScan();      // 保存中の印（終わる前にほかのアプリへ移るとき知らせる）
   const ok = [], ng = []; let first = '';
   for (const x of list) {
     try {
@@ -2375,6 +2378,7 @@ async function doneCands() {
       if (r.done && r.staff && r.staff !== staff) first = r.staff;
     } catch (e) { ng.push(x); }
   }
+  render(); await null; bk.forEach(k => delete S.busy[k]); S.again = false; render();
   addLog(c.tag, ng.length ? 'ng' : 'ok', ng.length ? `${ok.length}件完了・${ng.length}件失敗` : `${ok.length}件完了`, ok.length);
   if (first) toast(`${first}さんが先に完了にしたものがあります`, true);
   if (ng.length) beep(false);
@@ -2537,7 +2541,8 @@ $('#photo').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   if (!window.jsQR) { toast('読み取り部品を読み込めませんでした', true); return; }
-  const t = await decodePhoto(f).catch(() => null);
+  const my = SC.open, t = await decodePhoto(f).catch(() => null);
+  if (my !== SC.open) return;      // 読んでいる間に閉じた
   if (t) onCode(t, true);
   else { SC.cur = { state: 'ng', tag: {}, msg: 'QRが見つかりませんでした。QRを大きく、ピントを合わせて撮ってください' }; beep(false); showScan(); }
 });
@@ -2562,7 +2567,7 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'toggle') toggle(item.dataset.key);
   if (b.dataset.act === 'note') editNote(item.dataset.key);
 });
-$('#date').addEventListener('change', e => { S.fileId = e.target.value; S.picked = true; S.data = null; clearRecent(); loadFile(); window.scrollTo(0, 0); });
+$('#date').addEventListener('change', e => { const id = e.target.value, ok = S.data && S.data.fileId === id && !S.stale && Date.now() - S.readAt < 60000; S.fileId = id; S.picked = true; if (S.day !== todayId()) S.day = ''; clearRecent(); if (ok) render(); else { S.data = null; loadFile(); } window.scrollTo(0, 0); });      // 読んだばかりの日は読み直さない
 $('#q').addEventListener('input', e => { S.q = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(render, 200); });      // 打ち終わりを少し待つ
 $('#staff').addEventListener('change', e => {
   let v = e.target.value;
